@@ -64,7 +64,8 @@ export function blocksFromSections(sections: LegacySection[]): Block[] {
   for (const { r, id } of points) blocks.push({ id, type: "feature", text: r.a, ...(r.b.trim() ? { detail: r.b } : {}) });
   filled(uses?.rows)
     .slice(0, 3)
-    .forEach((r, i) => blocks.push({ id: `legacy-uses-${i}`, type: "use", text: r.a || r.b }));
+    // Keep the detail line ("Education" alone doesn't say much; "Education · Pneumatic mechanism training" does).
+    .forEach((r, i) => blocks.push({ id: `legacy-uses-${i}`, type: "use", text: r.a || r.b, ...(r.a.trim() && r.b.trim() ? { detail: r.b } : {}) }));
   return blocks;
 }
 

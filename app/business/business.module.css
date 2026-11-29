@@ -61,54 +61,24 @@
   color: #c9cfdd;
 }
 
-/* Auto / manual switch (top right). */
-.modeSwitch {
-  position: absolute;
-  right: 215px;
-  top: 12px;
-  z-index: 3;
-  display: flex;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 999px;
-  background: rgba(12, 15, 28, 0.5);
-}
-
-.modeSwitch button {
-  height: 28px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #aeb4c6 !important;
-}
-
-.modeSwitch button[aria-selected="true"] {
-  background: #c8d8ff;
-  color: #1b2036 !important;
-}
-
 .guide {
   position: absolute;
   left: 80px;
-  top: 78px;
+  top: 70px;
   max-width: 840px;
 }
 
 .guide h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .guide p {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 14px;
   color: #b9c0d3;
   white-space: nowrap;
   overflow: hidden;
@@ -132,7 +102,7 @@
 }
 
 .progressCount {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: #9aa0b3;
@@ -141,7 +111,8 @@
 .progressName {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: 0.02em;
   color: #eef1f8;
 }
@@ -188,13 +159,16 @@
 /* Where it sits: on the right, level with the page title (screens with a title); at the top of the editor's sidebar. */
 .progressAt {
   position: absolute;
-  right: 114px;
-  top: 88px;
-  width: 280px;
+  left: 80px; /* the step's name and progress take the place of a page title */
+  top: 64px;
+  z-index: 3;
+  width: 440px;
 }
 
-.railProgress {
-  margin-bottom: 18px;
+.progressNext {
+  margin-left: auto;
+  font-size: 11px;
+  color: #b9c0d3;
 }
 
 .progressSeg:focus-visible {
@@ -365,7 +339,7 @@
 
 .footRight {
   position: absolute;
-  right: 114px;
+  right: 80px;
   top: 621px;
   display: flex;
   align-items: center;
@@ -490,15 +464,15 @@
 .autoUploads {
   position: absolute;
   left: 80px;
-  top: 170px;
-  width: 1086px;
+  top: 108px;
+  width: 1120px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
 }
 
 .autoUploads > .card {
-  height: 380px;
+  height: 468px;
   padding: 25px 29px;
   display: flex;
   flex-direction: column;
@@ -531,7 +505,7 @@
 }
 
 .drop {
-  height: 266px;
+  height: 354px;
   font-size: 17px;
 }
 
@@ -547,7 +521,7 @@
 }
 
 .dropDone {
-  height: 266px;
+  height: 354px;
   border: 1px solid rgba(200, 216, 255, 0.55);
   background: rgba(200, 216, 255, 0.08);
   gap: 12px;
@@ -580,7 +554,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 568px;
+  top: 600px;
   margin: 0;
   text-align: center;
   font-size: 15px;
@@ -834,17 +808,17 @@
 .manualLeft {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 108px;
   width: 440px;
-  height: 434px;
+  height: 532px;
 }
 
 .manualRight {
   position: absolute;
-  left: 561px;
-  top: 168px;
-  width: 607px;
-  height: 434px;
+  left: 548px;
+  top: 108px;
+  width: 652px;
+  height: 532px;
   border-radius: 24px;
   background: #1b2036;
 }
@@ -1064,18 +1038,19 @@
 /* ---- Interactions 1 · gesture list ---- */
 .listTools {
   position: absolute;
-  right: 114px;
-  top: 133px;
+  right: 100px; /* inside the gesture card's top-right corner */
+  top: 120px;
+  z-index: 2;
   display: flex;
   gap: 10px;
 }
 
 .gestureCard {
   position: absolute;
-  left: 476px;
-  top: 183px;
-  width: 690px;
-  height: 420px;
+  left: 488px;
+  top: 108px;
+  width: 712px;
+  height: 532px;
   padding: 19px 25px 16px;
   display: flex;
   flex-direction: column;
@@ -1230,9 +1205,9 @@
 .viewer {
   position: absolute;
   left: 80px;
-  top: 183px;
+  top: 108px;
   width: 380px;
-  height: 420px;
+  height: 532px;
   overflow: hidden;
 }
 
@@ -1692,8 +1667,8 @@
 
 .restartBtn {
   position: absolute;
-  right: 397px;
-  top: 12px; /* same height and line as the Auto/Manual switch and Account */
+  right: 215px;
+  top: 12px; /* same height and line as Account */
   z-index: 3;
   height: 36px;
   padding: 0 14px;
@@ -2071,7 +2046,7 @@
 .authCard {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 108px;
   width: 440px;
   padding: 26px 29px;
   display: flex;
@@ -2140,10 +2115,10 @@
 
 .leadsCard {
   position: absolute;
-  left: 561px;
-  top: 168px;
-  width: 607px;
-  height: 434px;
+  left: 548px;
+  top: 108px;
+  width: 652px;
+  height: 532px;
   padding: 20px 22px;
   background: #1b2036;
   display: flex;
@@ -2307,9 +2282,9 @@
 .boothCard {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 108px;
   width: 440px;
-  height: 434px;
+  height: 532px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -2379,8 +2354,8 @@
 /* Left sidebar beside the kiosk: back, the page's status in full, the AI tools, Check gestures at the bottom. */
 .reviewRail {
   position: absolute;
-  left: 28px;
-  top: 58px;
+  left: 80px;
+  top: 108px;
   width: 184px;
   display: flex;
   flex-direction: column;
@@ -2543,7 +2518,14 @@
   gap: 8px;
 }
 
-.reviewTools > button {
+.reviewTools > button,
+.reviewTools > label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
   height: auto;
   min-height: 36px;
   padding: 8px 12px;
@@ -2618,8 +2600,8 @@
 
 .reviewCanvas {
   position: absolute;
-  left: 226px;
-  top: 58px;
+  left: 278px;
+  top: 108px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -2636,6 +2618,10 @@
 
 /* A page inside the one above (Explore the parts: Parts, Key specs), indented like a sub-heading. */
 .railSub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 26px;
   margin-left: 14px;
   padding: 0 10px;
@@ -2710,12 +2696,345 @@
   font-size: 13px !important;
 }
 
-/* The kiosk's grid, on the places people type and the manual preview. */
-.inputBox,
+/* The kiosk's grid, on the manual preview only (not where people type). */
 .previewCard {
   background-color: rgba(255, 255, 255, 0.03);
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* ---- Interactions: a gesture played on the whole product (GestureDemo), over the parts slider ---- */
+.gestureRow[data-playable] {
+  cursor: pointer;
+}
+
+.gestureRow[data-playable]:hover {
+  background: rgba(200, 216, 255, 0.05);
+}
+
+.gdemo {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  background-color: #151a2c;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 70% at 50% 45%, #262e4a 0%, #151a2c 80%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+  animation: gdemoIn 220ms ease-out;
+}
+
+@keyframes gdemoIn {
+  from { opacity: 0; }
+}
+
+.gdemoStage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The model box: square, centred a little above the middle (the caption sits below). */
+.gdemoZoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 24px 110px;
+  box-sizing: border-box;
+}
+
+.gdemoZoom canvas {
+  width: auto !important;
+  height: 100% !important;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.gdemoImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.gdemoTop {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gdemoChip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b9c0d3;
+  background: rgba(12, 15, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.gdemoChip[data-on] {
+  color: #c8d8ff;
+  border-color: rgba(200, 216, 255, 0.45);
+}
+
+.gdemoBtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gdemoBtn {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 15, 28, 0.6);
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.gdemoBtn:hover,
+.gdemoClose:hover {
+  border-color: #c8d8ff;
+}
+
+.gdemoClose {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(12, 15, 28, 0.6);
+  font-size: 16px !important;
+  line-height: 1;
+}
+
+.gdemoBtn:focus-visible,
+.gdemoClose:focus-visible {
+  outline: 2px solid #c8d8ff;
+  outline-offset: 2px;
+}
+
+/* What the kiosk shows for this gesture, like the kiosk's panel. */
+.gdemoCaption {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(12, 15, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  opacity: 0.75;
+  transition: opacity 250ms ease, border-color 250ms ease;
+}
+
+.gdemoCaption[data-on] {
+  opacity: 1;
+  border-color: rgba(200, 216, 255, 0.3);
+}
+
+.gdemoPart {
+  font-size: 15px;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+.gdemoSays {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c9cfdd;
+}
+
+.gdemoSays[data-empty] {
+  color: #9aa0b3;
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gdemoZoom,
+  .gdemo {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* The wheel / swipe still reaches the parts slider underneath; only the buttons take clicks. */
+.gdemo {
+  pointer-events: none;
+}
+
+.gdemoBtns {
+  pointer-events: auto;
+}
+
+/* ---- One frame for every setup step: 80 px each side, title row at 78, content from 168, buttons ending at 671. */
+
+/* Manual: the page as visitors see it, live and editable (same as the Auto editor's preview). */
+.livePreviewCard {
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.livePreviewBox {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.livePreviewHint {
+  margin: 0;
+  font-size: 12px;
+  color: #9aa0b3;
+}
+
+/* The editor's sidebar starts a little below the step's subtitle. */
+.reviewRail .railNav {
+  padding-top: 0;
+}
+
+/* Editor: back and next, like every other step's footer, at the bottom of the sidebar. */
+.railNext {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.railNextBtn {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.1);
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.railNextBtn:hover {
+  background: rgba(200, 216, 255, 0.18);
+}
+
+.railNextNote {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #9aa0b3;
+}
+
+.railBack {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #c9cfdd;
+}
+
+.railBack:hover {
+  color: #ffffff;
+}
+
+/* The editor sidebar fits beside the preview: a little tighter spacing. */
+.reviewRail {
+  gap: 8px;
+}
+
+.reviewRail .railFoot {
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.reviewRail .railNextBtn {
+  height: 34px;
+}
+
+.reviewRail .railItem {
+  min-height: 30px;
+}
+
+.reviewRail .railSub {
+  min-height: 24px;
+}
+
+/* Bottom buttons: the same 36 px height as the top bar's buttons, leaving more room for each step's content. */
+.backLink,
+.footRight,
+.primaryBtn {
+  top: 660px;
+}
+
+.backLink {
+  height: 36px;
+}
+
+.footRight .outlineBtn,
+.footRight .outlineBtnDim {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 18px;
+  font-size: 12px !important;
+  letter-spacing: 0.16em;
+}
+
+.primaryBtn {
+  height: 36px;
+  padding: 0 22px;
+  border-radius: 18px;
+  font-size: 12px !important;
+}
+
+/* Interactions: how gestures work, as a banner along the bottom of the table (like the editor preview's footer). */
+.gestureBanner {
+  margin: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(19, 24, 38, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.gestureBanner svg {
+  flex: none;
+  color: #c8d8ff;
 }
