@@ -354,7 +354,11 @@ export function Hub(props: {
   const gestureText: GestureText = demo ? (demo.gestureText ?? { whole: "", parts: {} }) : SAMPLE_GESTURE_TEXT;
   // Explore the parts: pointing at (or zooming into) a part shows just that part's details on the right.
   const focusPart = zoomPart ?? hoverPart;
-  const focusText = focusPart ? gestureText.parts[focusPart] : undefined;
+  const focusRaw = focusPart ? gestureText.parts[focusPart] : undefined;
+  // Text for gestures the business removed for this part isn't shown.
+  const focusText = focusRaw && focusRaw.off?.length
+    ? { ...focusRaw, pinch: focusRaw.off.includes("pinch") ? "" : focusRaw.pinch, specs: focusRaw.off.includes("pinch") || focusRaw.off.includes("specs") ? "" : focusRaw.specs }
+    : focusRaw;
   const focusName = focusPart ? (demo ? focusPart : (SAMPLE_PART_NAMES[focusPart] ?? focusPart)) : "";
   const isOverview = view.id === "overview";
   // Overview: selling points on the left of the product; use cases, specs and other text on the right.

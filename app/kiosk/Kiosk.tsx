@@ -482,6 +482,7 @@ export default function Kiosk() {
     if (s.zoomed || s.screen !== "hub" || !PART_TOPICS.has(TOPICS[s.topic].id) || !overModel(x, y, ZOOM_MARGIN)) return false;
     const near = nearestPart(x, y);
     if (!near) return false;
+    if (demoRef.current?.gestureText?.parts[near.part]?.off?.includes("pinch")) return false; // pinch removed for this part
     s.zoomed = true;
     s.zoomPart = near.part;
     s.zoomShift = [0, 0];
@@ -572,6 +573,8 @@ export default function Kiosk() {
     if (!part && hit instanceof HTMLCanvasElement && hit.hasAttribute("data-live-model")) part = livePickers.get(hit)?.(x, y) ?? null;
     // Steady the highlight: a new part (or leaving the parts) only takes over once the pointer has stayed on it a
     // moment, so a hand wobbling on the edge between two parts doesn't make them flicker.
+    // A part whose hover the business removed doesn't light up.
+    if (part && demoRef.current?.gestureText?.parts[part]?.off?.includes("hover")) part = null;
     if (part !== s.partCand) {
       s.partCand = part;
       s.partSince = now;

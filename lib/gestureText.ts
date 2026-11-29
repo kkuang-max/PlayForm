@@ -6,7 +6,9 @@
 //                  Pinch        → zooms in, shows `pinch` (one or two sentences) and `specs` (optional).
 //                  Open palm    → resets the demo (always on, nothing to write).
 
-export type PartText = { hover: string; pinch: string; specs: string };
+/** `off`: gestures the business removed for this part (pinch off also hides the specs). */
+export type PartGesture = "hover" | "pinch" | "specs";
+export type PartText = { hover: string; pinch: string; specs: string; off?: PartGesture[] };
 export type GestureText = { whole: string; parts: Record<string, PartText> };
 
 export const EMPTY_PART_TEXT: PartText = { hover: "", pinch: "", specs: "" };
