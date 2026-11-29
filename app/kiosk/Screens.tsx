@@ -312,7 +312,8 @@ export function Hub(props: {
   /** Business portal preview only: edit the topic's text in place. */
   edit?: HubEdit;
   /** Business portal preview only: leave out what's only there to guide visitors: the instructions (hold a hand
-   *  over…) and the Explore the parts / Back to overview button (the portal's sidebar switches views). */
+   *  over…), the Explore the parts / Back to overview button and the Key specs / Parts toggle (the portal's sidebar
+   *  switches between those). */
   editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
@@ -449,9 +450,11 @@ export function Hub(props: {
             <button type="button" className={styles.editAdd} data-editor-only="" onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
           )}
         </div>
-        <HandButton className={styles.specsLink} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(t.id === "how" ? "specs" : "how"))}>
-          {t.id === "how" ? <>KEY SPECS <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> PARTS</>}
-        </HandButton>
+        {!props.editorPreview && (
+          <HandButton className={styles.specsLink} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(t.id === "how" ? "specs" : "how"))}>
+            {t.id === "how" ? <>KEY SPECS <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> PARTS</>}
+          </HandButton>
+        )}
       </section>
       )}
 

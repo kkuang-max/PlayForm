@@ -9,7 +9,7 @@ import { EMPTY_PART_TEXT, type PartText } from "@/lib/gestureText";
 import { MAX_ROWS, publishDemo, publishModelFile, savePreviewDemo, shrinkImage, type PublishedDemo } from "@/lib/published";
 import { authHeader, supabase, supabaseEnabled, UPLOADS } from "@/lib/supabase";
 import { AccountMenu, BoothsAndLeads, KioskIcon, SignIn, useAccount } from "./Account";
-import KioskCanvas, { type KioskAction } from "../kiosk/KioskCanvas";
+import KioskCanvas, { type CanvasScreen, type KioskAction } from "../kiosk/KioskCanvas";
 import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import styles from "./business.module.css";
@@ -805,8 +805,10 @@ export default function BusinessPage() {
     } else go({ name: "a-edit", id: id === "what" || id === "different" || id === "uses" ? "overview" : id });
   };
   const ACTION_SCREENS: Record<KioskAction, string> = { team: "Talk to our team", brochure: "Get digital brochure", contact: "Give us your contact" };
-  const onPreviewAction = (a: KioskAction) => setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean } = {}) => (
+  // On the workspace, the preview's bottom bar opens that follow-up page; elsewhere it just says what it does.
+  const onPreviewAction = (a: KioskAction) =>
+    screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void } = {}) => (
     <KioskCanvas
       demo={liveDemo}
       modelFile={liveFile}
@@ -816,6 +818,8 @@ export default function BusinessPage() {
       onAction={onPreviewAction}
       edit={edit}
       attract={opts.attract}
+      screen={opts.screen}
+      onBack={opts.onBack}
       onOverflow={opts.measure ? (px) => setOverflow((o) => (o[topicId] === px ? o : { ...o, [topicId]: px })) : undefined}
     />
   );
@@ -993,7 +997,9 @@ export default function BusinessPage() {
   if (screen.name === "a-edit") {
     // The workspace: the business sidebar (what to edit, its status, preview and publish) beside the live kiosk.
     const view = screen.id === "what" || screen.id === "different" || screen.id === "uses" ? "overview" : screen.id;
-    const topicId = view === "overview" ? "what" : view === "idle" ? STORY[idleAt % STORY.length] : view;
+    const FOLLOW_UP: Record<string, KioskAction> = { team: "team", brochure: "brochure", contact: "contact" };
+    const followUp = FOLLOW_UP[view] as KioskAction | undefined; // a follow-up screen, shown as visitors see it
+    const topicId = view === "idle" ? STORY[idleAt % STORY.length] : view === "how" || view === "specs" ? view : "what";
     const s = config.sections.find((x) => x.id === topicId) ?? config.sections[0];
     const busy = formatting === s.id;
     const gestureStatus: Status = interactionStatus();
@@ -1050,52 +1056,75 @@ export default function BusinessPage() {
         focusId: focusBlock,
       },
     };
-    const NAV: { id: string; label: string; status?: Status; disabled?: string }[] = [
+    // The sidebar, like a document outline: what visitors can see, then the follow-up screens.
+    type NavItem = { id: string; label: string; status?: Status; sub?: boolean };
+    const EXPERIENCE: NavItem[] = [
       { id: "overview", label: "Overview", status: statusFor("overview") },
       { id: "how", label: "Explore the parts", status: statusFor("explore") },
+      { id: "how", label: "Parts", sub: true },
+      { id: "specs", label: "Key specs", sub: true },
       { id: "idle", label: "Idle animation" },
-      { id: "followup", label: "Visitor follow-up", disabled: "Coming next: previews of Talk to our team, the brochure and the contact form" },
+    ];
+    const FOLLOW_NAV: NavItem[] = [
+      { id: "team", label: "Talk to our team" },
+      { id: "brochure", label: "Digital brochure" },
+      { id: "contact", label: "Contact form" },
     ];
     const reviewW = reviewWidth(stageW);
-    const navOn = (id: string) => (id === "how" ? view === "how" || view === "specs" : view === id);
+    // "Explore the parts" is lit for both of its pages; its sub-items only for their own.
+    const navOn = (n: NavItem) => (n.sub ? view === n.id : n.id === "how" ? view === "how" || view === "specs" : view === n.id);
+    const navButton = (n: NavItem, i: number) => (
+      <button
+        key={`${n.id}-${i}`}
+        type="button"
+        className={n.sub ? styles.railSub : styles.railItem}
+        aria-current={navOn(n) ? "page" : undefined}
+        title={n.status ? `${n.label}: ${STATUS_TEXT[n.status]}` : undefined}
+        onClick={() => go({ name: "a-edit", id: n.id })}
+      >
+        {n.label}
+        {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
+      </button>
+    );
     const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
+    const notes = [...problems.map((p) => p.text), ...(overNote ? [overNote] : [])];
+    const toCheck = notes.length + aiNotes.length;
     body = (
       <>
-        {/* The business sidebar: what to edit, the shown page's status, and preview / publish. Outside the kiosk. */}
+        {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
+            follow-up screens; at the bottom, what the shown page still needs, and preview / publish. */}
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
-          <nav className={styles.railNav} aria-label="Experience">
+          <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
-            {NAV.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                className={styles.railItem}
-                aria-current={navOn(n.id) ? "page" : undefined}
-                disabled={!!n.disabled}
-                title={n.disabled ?? (n.status ? `${n.label}: ${STATUS_TEXT[n.status]}` : undefined)}
-                onClick={() => go({ name: "a-edit", id: n.id })}
-              >
-                {n.label}
-                {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
-              </button>
-            ))}
+            {EXPERIENCE.map(navButton)}
+            <span className={styles.railDivider} />
+            <span className={styles.railLabel}>VISITOR FOLLOW-UP</span>
+            {FOLLOW_NAV.map(navButton)}
           </nav>
 
           <div className={styles.railBody}>
             {view === "idle" ? (
-              <p className={styles.reviewNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit. Building the scenes from your blocks and parts comes next.</p>
+              <p className={styles.reviewNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
+            ) : followUp ? (
+              <p className={styles.reviewNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
             ) : (
-              <div className={styles.reviewStatus}>
-                <StatusLabel status={status} />
-                {[...problems.map((p) => p.text), ...(overNote ? [overNote] : [])].map((t) => <p key={t} className={styles.reviewNote}>{t}</p>)}
-                {aiNotes.map((x) => (
-                  <div key={x.id} className={styles.aiNote}>
-                    <p className={styles.reviewNote}><b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}</p>
-                    <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
-                  </div>
-                ))}
-                {status === "good" && <p className={styles.reviewNote}>{view === "overview" ? "Click any text on the kiosk to change it. Hover a block for its tools; + Add content block adds more." : "Ready. Click any text on the kiosk to change it."}</p>}
-              </div>
+              // What this page still needs: open by default, folds away with a click.
+              <details className={styles.checks} open>
+                <summary>
+                  <StatusLabel status={status} />
+                  {toCheck > 0 && <span className={styles.checksCount}>{toCheck}</span>}
+                </summary>
+                <div className={styles.reviewStatus}>
+                  {notes.map((t) => <p key={t} className={styles.reviewNote}>{t}</p>)}
+                  {aiNotes.map((x) => (
+                    <div key={x.id} className={styles.aiNote}>
+                      <p className={styles.reviewNote}><b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}</p>
+                      <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                    </div>
+                  ))}
+                  {status === "good" && <p className={styles.reviewNote}>{view === "overview" ? "Click any text on the kiosk to change it. Hover a block for its tools; + Add content block adds more." : "Ready. Click any text on the kiosk to change it."}</p>}
+                </div>
+              </details>
             )}
             {(view === "how" || view === "specs") && (
               <div className={styles.reviewTools}>
@@ -1121,9 +1150,14 @@ export default function BusinessPage() {
           </div>
         </aside>
 
-        {/* The visitor kiosk itself, drawn from this draft: click Explore the parts / Back to switch, any text to edit. */}
+        {/* The visitor kiosk itself, drawn from this draft: any text to edit; the bottom bar opens its follow-up page. */}
         <div className={styles.reviewCanvas}>
-          {livePreview(topicId, reviewW, editTopic, view === "idle" ? undefined : edit, { attract: view === "idle", measure: view !== "idle" })}
+          {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
+            attract: view === "idle",
+            measure: view !== "idle" && !followUp,
+            screen: followUp ?? "hub",
+            onBack: () => go({ name: "a-edit", id: "overview" }),
+          })}
           {busy && (
             <div className={styles.previewBusy} role="status">
               <span className={styles.spinner} />

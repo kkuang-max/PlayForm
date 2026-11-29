@@ -12,7 +12,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { PART_TOPICS, TOPICS } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
-import { DemoContext, Hub, ModelFileContext, type HubEdit } from "./Screens";
+import { Brochure, Contact, DemoContext, Hub, ModelFileContext, Team, type HubEdit } from "./Screens";
+import { newSession, type Session } from "@/lib/session";
 import styles from "./kiosk.module.css";
 
 const STAGE_W = 1280;
@@ -31,12 +32,20 @@ const IDLE_GUIDE = { title: "RAISE A HAND TO START", sub: "Pick what you want to
 
 export type KioskAction = "team" | "brochure" | "contact";
 
-export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onAction, edit, attract, onOverflow, width, className }: {
+/** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
+export type CanvasScreen = "hub" | KioskAction;
+
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, width, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
   /** The topic shown (what: the Overview; how: Parts; specs: Key specs). */
   topicId: string;
+  /** The follow-up screens (Talk to our team, the brochure, the contact form) show as visitors see them; what's typed
+   *  into them stays in this preview (nothing is sent or saved). */
+  screen?: CanvasScreen;
+  /** A follow-up screen's Back was clicked. */
+  onBack?: () => void;
   /** Explore the parts, Back to overview, Key specs or Parts was clicked. */
   onPickTopic?: (id: string) => void;
   /** Talk to our team, Get digital brochure or Give us your contact was clicked. */
@@ -59,6 +68,15 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
   const scale = width / STAGE_W;
+  // The follow-up screens' form, kept only in this preview.
+  const [session, setSession] = useState<Session>(newSession);
+  const follow = {
+    session,
+    onChange: (patch: Partial<Session>) => setSession((s) => ({ ...s, ...patch })),
+    onSent: () => { /* a preview: nothing is sent or saved */ },
+    onBack: () => onBack?.(),
+    accent: ACCENT,
+  };
 
   // Does the text fit? Measured after every render (typing changes it), in stage px, so the scaling doesn't matter.
   const stageRef = useRef<HTMLDivElement>(null);
@@ -92,7 +110,10 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
-            <Hub
+            {screen === "team" && <Team key="team" {...follow} />}
+            {screen === "brochure" && <Brochure key="brochure" {...follow} />}
+            {screen === "contact" && <Contact key="contact" {...follow} onBrochure={() => onAction?.("brochure")} />}
+            {screen === "hub" && <Hub
               topic={index}
               onPick={(i) => onPickTopic?.(TOPICS[i].id)}
               activeRow={activeRow}
@@ -108,7 +129,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
               onContact={() => onAction?.("contact")}
               edit={edit}
               editorPreview={!!edit}
-            />
+            />}
             {onOverflow && over > 0 && (
               // Editor only: where the text has to end, so the business can see how much to cut.
               <div className={styles.overflowLine} style={{ top: PANEL_LIMIT }} aria-hidden="true">
