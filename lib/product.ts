@@ -99,24 +99,25 @@ export const TOPICS: Topic[] = [
 /** Topics whose rows are interactive: hover a row, or swipe up / down through them, to light up that part. */
 export const PART_TOPICS = new Set(["how", "specs"]);
 
-// The kiosk offers visitors two choices. Each shows some of the topics above as pages that turn like cards (a hand
-// held over a page's name, a tap, or a swipe left / right). The topics themselves (and their ids, which visits and
-// leads record) don't change: this is only how they are grouped.
-export type View = { id: string; n: string; label: string; pages: string[] };
+// The kiosk offers visitors two views. Overview is one composition of content blocks (lib/overview.ts) beside the
+// assembled model; Explore the parts is the interactive model with its parts list (the "how" topic) and key specs (the
+// "specs" topic). The topic ids underneath don't change, so visits and leads keep recording what they always did:
+// time on Overview counts as "what", Explore as "how" / "specs".
+export type View = { id: string; label: string; pages: string[] };
 export const VIEWS: View[] = [
-  { id: "overview", n: "01", label: "OVERVIEW", pages: ["what", "different", "uses"] },
-  { id: "explore", n: "02", label: "EXPLORE THE PARTS", pages: ["how", "specs"] },
+  { id: "overview", label: "OVERVIEW", pages: ["what", "different", "uses"] },
+  { id: "explore", label: "EXPLORE THE PARTS", pages: ["how", "specs"] },
 ];
-/** Each page's name inside its view. */
+/** Each page's name. */
 export const PAGE_LABEL: Record<string, string> = {
-  what: "What it is",
-  different: "Why it’s different",
-  uses: "Where it’s used",
+  what: "Overview",
+  different: "Overview",
+  uses: "Overview",
   how: "Parts",
-  specs: "Specs",
+  specs: "Key specs",
 };
-/** Nobody at the kiosk: the pages it flips through, as a story (what, why, where), then a look inside. */
-export const STORY = ["what", "different", "uses", "how", "specs"];
+/** Overview → Parts → Key specs: the order swipes move through, and the idle loop flips through (every 5 s). */
+export const STORY = ["what", "how", "specs"];
 export const viewOf = (topicId: string): View => VIEWS.find((v) => v.pages.includes(topicId)) ?? VIEWS[0];
 export const topicIndex = (id: string) => Math.max(0, TOPICS.findIndex((t) => t.id === id));
 

@@ -4,11 +4,11 @@
 // preview of the draft: it is the same Hub component the kiosk shows, so what the business sees is what visitors see.
 //
 // It is only the picture. No camera, hand tracking, idle timers or window-wide keyboard / mouse listeners (those live
-// in Kiosk.tsx), so typing in the portal never reaches it, and nothing is recorded or sent. Topics and rows respond to
-// clicks so the business can look around, the same way a visitor's touch would. With `edit`, the topic's text can be
-// typed into where it appears.
+// in Kiosk.tsx), so typing in the portal never reaches it, and nothing is recorded or sent. Buttons and rows respond to
+// clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
+// into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { PART_TOPICS, TOPICS } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -17,34 +17,36 @@ import styles from "./kiosk.module.css";
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
+/** The panel's text must end above this line (stage px), clear of Get digital brochure / Give us your contact. */
+export const PANEL_LIMIT = 612;
 const ACCENT = "#BFD8FF";
 /** Nobody's hand on the model: it keeps turning, nothing is zoomed. */
 const STILL: HoldState = { holding: false, part: null, zoomed: false, zoomPart: null, origin: "50% 50%", shift: [0, 0], scale: 1.6 };
 
-// The kiosk's own guide text for a visitor using it with the camera on (Kiosk.tsx).
-const GUIDE = { title: "HOLD YOUR HAND OVER A TOPIC", sub: "It opens after a second · pick in any order", tip: false };
+// The kiosk's own guide text (Kiosk.tsx): a visitor with the camera on, and nobody there (the idle loop).
+const GUIDE = { title: "HOLD YOUR HAND OVER EXPLORE THE PARTS", sub: "It opens after a second", tip: false };
 const PART_GUIDE = { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up", tip: false };
+const IDLE_GUIDE = { title: "RAISE A HAND TO START", sub: "Pick what you want to know, in any order", tip: false };
 
 export type KioskAction = "team" | "brochure" | "contact";
 
-/** Where a topic button sits on the 1280×720 stage (stage px). */
-type Spot = { id: string; x: number; y: number };
-
-export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onAction, badges, edit, width, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onAction, edit, attract, onOverflow, width, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
-  /** The topic shown (a section id: what, how, different, uses, specs). */
+  /** The topic shown (what: the Overview; how: Parts; specs: Key specs). */
   topicId: string;
-  /** A topic was clicked on the preview. */
+  /** Explore the parts, Back to overview, Key specs or Parts was clicked. */
   onPickTopic?: (id: string) => void;
   /** Talk to our team, Get digital brochure or Give us your contact was clicked. */
   onAction?: (action: KioskAction) => void;
-  /** Editor only: marks laid over the kiosk, keyed by view id (overview, explore: drawn on the two choices) or topic id
-   *  (drawn on its page tab), e.g. what it still needs. Not part of the kiosk, so the visitor kiosk never shows them. */
-  badges?: Record<string, ReactNode>;
-  /** Editor only: make the shown topic's headline and points editable where they appear. */
+  /** Editor only: make the shown text editable where it appears. */
   edit?: HubEdit;
+  /** Show it as the idle loop does (nobody at the kiosk). */
+  attract?: boolean;
+  /** Editor only: how far (stage px) the text runs past the bottom of its space; 0 when it fits. With it, an
+   *  overflowing panel is marked with a line where the text has to end. */
+  onOverflow?: (px: number) => void;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
   className?: string;
@@ -52,38 +54,27 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
   const index = Math.max(0, TOPICS.findIndex((t) => t.id === topicId));
   const id = TOPICS[index].id;
   const interactive = PART_TOPICS.has(id);
-  // The row clicked on How it works / Specs lights its part, until another topic shows.
+  // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
   const scale = width / STAGE_W;
 
-  // Find the topic buttons on the stage so the badges can sit on them (layout px, so the scaling doesn't matter).
+  // Does the text fit? Measured after every render (typing changes it), in stage px, so the scaling doesn't matter.
   const stageRef = useRef<HTMLDivElement>(null);
-  const [spots, setSpots] = useState<Spot[]>([]);
-  const hasBadges = !!badges;
+  const [over, setOver] = useState(0);
+  const report = useRef(onOverflow);
   useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || !hasBadges) return;
-    const measure = () => {
-      // A mark at the right end of each choice (data-view) and each page name (data-page).
-      const els = stage.querySelectorAll<HTMLElement>("[data-view], [data-page]");
-      const next: Spot[] = [];
-      els.forEach((b) => {
-        let x = 0;
-        let y = 0;
-        for (let n: HTMLElement | null = b; n && n !== stage; n = n.offsetParent as HTMLElement | null) {
-          x += n.offsetLeft;
-          y += n.offsetTop;
-        }
-        next.push({ id: b.dataset.view ?? b.dataset.page ?? "", x: x + b.offsetWidth - 30, y: y + b.offsetHeight / 2 });
-      });
-      setSpots((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, [hasBadges, id]);
+    report.current = onOverflow;
+  });
+  useLayoutEffect(() => {
+    if (!report.current) return;
+    const panel = stageRef.current?.querySelector<HTMLElement>("[data-panel]");
+    const px = panel ? Math.max(0, Math.ceil(panel.offsetTop + panel.offsetHeight - PANEL_LIMIT)) : 0;
+    if (px !== over) setOver(px);
+  });
+  useLayoutEffect(() => {
+    report.current?.(over);
+  }, [over]);
 
   return (
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: STAGE_H * scale }}>
@@ -100,19 +91,22 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
               onRow={(i) => setRow({ topic: id, i })}
               explode={interactive ? 1 : 0}
               accent={ACCENT}
-              guide={interactive ? PART_GUIDE : GUIDE}
-              attract={false}
+              guide={attract ? IDLE_GUIDE : interactive ? PART_GUIDE : GUIDE}
+              attract={!!attract}
               onTeam={() => onAction?.("team")}
               onBrochure={() => onAction?.("brochure")}
               onContact={() => onAction?.("contact")}
               edit={edit}
             />
+            {onOverflow && over > 0 && (
+              // Editor only: where the text has to end, so the business can see how much to cut.
+              <div className={styles.overflowLine} style={{ top: PANEL_LIMIT }} aria-hidden="true">
+                <span>Text must end above this line · {over} px over</span>
+              </div>
+            )}
           </ModelFileContext.Provider>
         </DemoContext.Provider>
       </div>
-      {badges && spots.map((p) => badges[p.id] && (
-        <span key={p.id} className={styles.canvasBadge} style={{ left: p.x * scale, top: p.y * scale }}>{badges[p.id]}</span>
-      ))}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PART_TOPICS, STORY, TOPICS, topicIndex, viewOf } from "@/lib/product";
+import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
@@ -24,8 +24,7 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
-const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through the pages like a pamphlet on a stand
-const PAGE_TURN_MS = 9000; // someone here on Overview: its cards turn on their own, until they turn one themselves
+const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through Overview, Parts and Key specs like a pamphlet on a stand
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -75,12 +74,12 @@ const edgeOf = (x: number, y: number): Edge | null =>
 export type HoldState = { holding: boolean; part: string | null; zoomed: boolean; zoomPart: string | null; origin: string; shift: [number, number]; scale: number };
 const NO_HOLD: HoldState = { holding: false, part: null, zoomed: false, zoomPart: null, origin: "50% 50%", shift: [0, 0], scale: 1.6 };
 /** Where the model sits on the 1280×720 stage (matches .modelZone). */
-const MODEL_AREA = { x: 400, y: 70, w: 460, h: 495 };
+const MODEL_AREA = { x: 90, y: 70, w: 560, h: 500 };
 /** A zoomed part is centred here and fits inside this box, between the topics and the text (stage px). */
-// A pinch a little outside the model still zooms (into the nearest part). Stage px; less on the left, where the topics are.
-const ZOOM_MARGIN = { l: 40, r: 100, t: 60, b: 70 };
-const ZOOM_CENTER = { x: 630, y: 320 };
-const ZOOM_FIT = { w: 360, h: 400 };
+// A pinch a little outside the model still zooms (into the nearest part). Stage px; less on the right, where the text is.
+const ZOOM_MARGIN = { l: 60, r: 40, t: 60, b: 40 };
+const ZOOM_CENTER = { x: 370, y: 320 };
+const ZOOM_FIT = { w: 440, h: 420 };
 
 /** A part's box on screen right now (sample earbud or uploaded model). */
 function partBox(part: string): { l: number; t: number; r: number; b: number } | null {
@@ -298,8 +297,6 @@ export default function Kiosk() {
     present: false,
     lastActive: 0, // last time a hand, touch or mouse was seen
     lastCycle: 0,
-    pageAt: 0, // when the page last changed (Overview's cards turn on their own after a while)
-    pagePicked: false, // the visitor turned a page themselves in this view: stop turning them on their own
     hasPos: false,
     x: 0,
     y: 0,
@@ -343,7 +340,6 @@ export default function Kiosk() {
     s.lastActive = now;
     if (!s.present) {
       s.present = true;
-      s.pageAt = now; // a visitor gets a full read of the card in front of them before it turns
       setPresent(true);
       if (!session.current.start) session.current.start = Date.now();
     }
@@ -357,9 +353,6 @@ export default function Kiosk() {
         // A new topic starts with no row picked (re-picking the same topic keeps it).
         setActiveRow(null);
         ix.current.activeRow = null;
-        ix.current.pageAt = performance.now();
-        // Turning a page within the same view on purpose stops the automatic page turns; opening a view restarts them.
-        if (byVisitor) ix.current.pagePicked = viewOf(TOPICS[i].id).id === viewOf(TOPICS[ix.current.topic].id).id;
       }
       ix.current.topic = i;
       setTopic(i);
@@ -389,7 +382,7 @@ export default function Kiosk() {
     // The visitor is done: a booth's kiosk records what they did (not in a Try it preview).
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
-    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, pagePicked: false });
+    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0 });
     setHold(NO_HOLD);
     ix.current.screen = "hub";
     setScreen("hub");
@@ -424,12 +417,11 @@ export default function Kiosk() {
       // or screens: visitors pick those by holding a hand over them.
       const s = ix.current;
       const tp = TOPICS[s.topic];
-      // Left / right turn the pages of the view (Overview's cards; Parts and Specs).
+      // Left / right step through Overview → Parts → Key specs (left goes on, right goes back).
       if (s.screen === "hub" && !s.zoomed && (dir === "left" || dir === "right")) {
-        const pages = viewOf(tp.id).pages;
-        const at = pages.indexOf(tp.id);
-        const to = pages[(at + (dir === "left" ? 1 : -1) + pages.length) % pages.length];
-        if (to !== tp.id) pickTopic(topicIndex(to));
+        const at = Math.max(0, STORY.indexOf(tp.id));
+        const to = STORY[at + (dir === "left" ? 1 : -1)];
+        if (to) pickTopic(topicIndex(to));
         return;
       }
       if (s.screen !== "hub" || !PART_TOPICS.has(tp.id) || (dir !== "up" && dir !== "down")) return;
@@ -916,12 +908,6 @@ export default function Kiosk() {
         if (s.screen === "hub") {
           const id = TOPICS[s.topic].id;
           session.current.time[id] = (session.current.time[id] ?? 0) + dt;
-          // Overview's cards turn on their own while someone reads, until they turn one themselves.
-          const view = viewOf(id);
-          if (view.id === "overview" && !s.pagePicked && now - s.pageAt > PAGE_TURN_MS) {
-            s.pageAt = now;
-            pickTopic(topicIndex(view.pages[(view.pages.indexOf(id) + 1) % view.pages.length]), false);
-          }
         }
         if (idle > PRESENT_MS) {
           s.present = false;
@@ -964,19 +950,19 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH OR HOVER OVER A TOPIC", sub: "Pick in any order" }
+      ? { title: "TOUCH EXPLORE THE PARTS", sub: "Or swipe left · touch the model to stop it turning" }
       : swipeMode
-        ? { title: "HOLD YOUR HAND OVER A TOPIC", sub: "Swipe left or right to turn pages · up or down through the parts" }
-        : { title: "HOLD YOUR HAND OVER A TOPIC", sub: "It opens after a second · pick in any order" };
+        ? { title: "SWIPE LEFT TO EXPLORE THE PARTS", sub: "Left goes on, right goes back · up or down through the parts" }
+        : { title: "HOLD YOUR HAND OVER EXPLORE THE PARTS", sub: "It opens after a second" };
 
-  // On How it works / Specs, tell visitors the rows respond.
+  // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
       ? { title: "TOUCH OR HOVER OVER A PART", sub: "On the model or in the list: the other lights up too" }
       : swipeMode
-        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Hold your hand over a topic to switch" }
+        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
         : { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic

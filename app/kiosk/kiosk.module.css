@@ -491,8 +491,8 @@ video.camVideo {
 .panel {
   position: absolute;
   right: 80px;
-  top: 150px;
-  width: 350px;
+  top: 104px;
+  width: 480px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1255,10 +1255,10 @@ video.camVideo {
 /* The area the kiosk treats as "over the model" (hit-tested by position, so it never blocks the parts). */
 .modelZone {
   position: absolute;
-  left: 400px;
+  left: 90px;
   top: 70px;
-  width: 460px;
-  height: 495px;
+  width: 560px;
+  height: 500px;
   pointer-events: none;
 }
 
@@ -1310,6 +1310,26 @@ video.camVideo {
 }
 
 /* Zoomed in: only the model area shows the model, so other parts don't slide over the topics or the text. */
+/* The topic screen's model, larger and further left now there's no topic list (Kiosk.tsx MODEL_AREA matches).
+   Only here: the team / brochure screens show the model in their own place. */
+.modelZoomClip .modelPicture {
+  left: 90px;
+  top: 70px;
+  width: 560px;
+  height: 500px;
+}
+
+.modelZoomClip .modelWrap {
+  left: 140px;
+  top: 72px;
+}
+
+.modelZoomClip .modelShadow {
+  left: 170px;
+  top: 520px;
+  width: 400px;
+}
+
 .modelZoomClip {
   position: absolute;
   inset: 0;
@@ -1589,14 +1609,6 @@ video.camVideo {
   height: 72px;
 }
 
-/* KioskCanvas badges: editor marks over the preview (never part of the visitor kiosk). Clicks pass through. */
-.canvasBadge {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  pointer-events: none;
-}
-
 /* Editing in place (business portal preview only): the topic's text, styled as the kiosk shows it, with a light
    outline so it reads as editable. */
 .editText {
@@ -1687,7 +1699,8 @@ video.camVideo {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.rows .editAdd {
+.rows .editAdd,
+.addBlock .editAdd {
   align-self: flex-start;
   margin-top: 10px;
   padding: 8px 14px;
@@ -1701,6 +1714,317 @@ video.camVideo {
   cursor: pointer;
 }
 
-.rows .editAdd:hover {
+.rows .editAdd:hover,
+.addBlock .editAdd:hover {
   background: rgba(191, 216, 255, 0.08);
+}
+
+/* ---- Overview and Explore the parts ---------------------------------------------------------------------------- */
+
+/* Under the model: Explore the parts (from the Overview) or Back to overview (from Explore). */
+.stage .exploreBtn {
+  position: absolute;
+  left: 370px;
+  top: 584px;
+  transform: translateX(-50%);
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.7);
+  background: rgba(191, 216, 255, 0.1);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage .exploreBtn:hover,
+.stage .exploreBtn[data-dwelling] {
+  background: rgba(191, 216, 255, 0.2);
+}
+
+/* Explore: Key specs → / ← Parts, at the end of the list. */
+.stage .specsLink {
+  position: relative;
+  align-self: flex-start;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: #dfe6f5;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+}
+
+.stage .specsLink:hover,
+.stage .specsLink[data-dwelling] {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Overview: the product's name, then its blocks. */
+.productName {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #bfd8ff;
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.blocks .panelTitle {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* A selling point: a short accent bar beside it. */
+.block[data-type="feature"] {
+  padding-left: 14px;
+  border-left: 2px solid rgba(191, 216, 255, 0.55);
+}
+
+.blockDesc {
+  font-size: 17px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.blockText {
+  font-size: 15px;
+  line-height: 1.45;
+  color: #dfe3ee;
+}
+
+.blockUse {
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.block[data-type="use"] {
+  margin-top: -6px;
+}
+
+.blockSpec {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: -6px;
+}
+
+.blockSpecName {
+  font-size: 14px;
+  color: #a9b0c3;
+}
+
+.blockSpecValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  text-align: right;
+}
+
+/* Above a run of use cases or specs. */
+.runLabel {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #a9b0c3;
+}
+
+/* ---- Editing the Overview's blocks in place (business portal preview only) ---- */
+.productName.editText {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #bfd8ff;
+}
+
+.blocks .panelTitle.editText {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.blockDesc.editText {
+  font-size: 17px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.blockText.editText {
+  font-size: 15px;
+  line-height: 1.45;
+  color: #dfe3ee;
+}
+
+.blockUse.editText {
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.blockSpecName.editText {
+  font-size: 14px;
+  color: #a9b0c3;
+}
+
+.blockSpecValue.editText {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  text-align: right;
+}
+
+.blockSpec.editBlock .editText {
+  width: auto;
+  flex: 1;
+  margin: 0;
+}
+
+/* The block's tools sit just above its top-right corner, shown while it is hovered or being typed in. */
+.editBlock .blockTools {
+  position: absolute;
+  right: -8px;
+  top: -26px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 8px;
+  background: #2a3350;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.editBlock:hover .blockTools,
+.editBlock:focus-within .blockTools {
+  display: flex;
+}
+
+.blockKind {
+  margin-right: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a9b0c3;
+}
+
+.editBlock .blockTools button {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: #dfe6f5;
+  cursor: pointer;
+}
+
+.editBlock .blockTools .blockToolText {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.editBlock .blockTools button:hover:not(:disabled),
+.editBlock .blockTools button:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.editBlock .blockTools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.addBlock {
+  position: relative;
+  align-self: flex-start;
+}
+
+.addBlock .editAdd {
+  margin-top: 2px !important;
+}
+
+/* Opens upwards: the Overview's end is near the bottom of the screen. */
+.addMenu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a3350;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+
+.addBlock .addMenu button {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.addBlock .addMenu button:hover,
+.addBlock .addMenu button:focus-visible {
+  background: rgba(191, 216, 255, 0.12);
+}
+
+/* KioskCanvas (editor only): where the panel's text has to end, shown when it runs past. */
+.overflowLine {
+  position: absolute;
+  left: 700px;
+  right: 60px;
+  z-index: 5;
+  border-top: 2px dashed #ff9d7a;
+  pointer-events: none;
+}
+
+.overflowLine span {
+  position: absolute;
+  right: 0;
+  top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ff9d7a;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1b1f30;
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, STORY, TOPICS, VIEWS, topicIndex, viewOf, type PartId } from "@/lib/product";
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, STORY, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
+import { BLOCK_KINDS, blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
 import { TypingPanel } from "./Keyboard";
@@ -129,16 +130,38 @@ function HandButton(props: { className: string; onClick: () => void; children: R
 /** Given only by the business portal's live preview: the topic's text becomes editable where visitors read it. The
  *  visitor kiosk never passes it. */
 export type HubEdit = {
+  // Explore the parts (Parts, Key specs): the topic's headline and rows.
   onTitle: (v: string) => void;
   onRow: (i: number, patch: { a?: string; b?: string }) => void;
   onAddRow: () => void;
   onRemoveRow: (i: number) => void;
   maxRows: number;
+  // Overview: the product name and its content blocks.
+  blocks?: {
+    onName: (v: string) => void;
+    onText: (id: string, v: string) => void;
+    /** undefined removes the block's detail line. */
+    onDetail: (id: string, v: string | undefined) => void;
+    onAdd: (type: BlockType) => void;
+    onRemove: (id: string) => void;
+    onMove: (id: string, by: -1 | 1) => void;
+    /** A block just added: its text box takes the cursor. */
+    focusId?: string | null;
+  };
 };
 
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
- *  field: Enter doesn't add a line. */
-function EditText({ value, onChange, className, placeholder, label, onFocus }: { value: string; onChange: (v: string) => void; className: string; placeholder: string; label: string; onFocus?: () => void }) {
+ *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
+function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove }: {
+  value: string;
+  onChange: (v: string) => void;
+  className: string;
+  placeholder: string;
+  label: string;
+  onFocus?: () => void;
+  autoFocus?: boolean;
+  onMove?: (by: -1 | 1) => void;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -146,6 +169,9 @@ function EditText({ value, onChange, className, placeholder, label, onFocus }: {
     el.style.height = "0px";
     el.style.height = `${el.scrollHeight + 2}px`;
   }, [value]);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus]);
   return (
     <textarea
       ref={ref}
@@ -157,8 +183,109 @@ function EditText({ value, onChange, className, placeholder, label, onFocus }: {
       spellCheck
       onFocus={onFocus}
       onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
-      onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.preventDefault();
+        if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          e.preventDefault();
+          onMove(e.key === "ArrowUp" ? -1 : 1);
+        }
+      }}
     />
+  );
+}
+
+// ---- Overview content blocks ----------------------------------------------------------------
+/** Each block type's look: the class of its main text and of its detail line. */
+const BLOCK_TEXT: Record<BlockType, string> = {
+  headline: styles.panelTitle,
+  description: styles.blockDesc,
+  feature: styles.rowA,
+  use: styles.blockUse,
+  spec: styles.blockSpecName,
+  text: styles.blockText,
+};
+const BLOCK_DETAIL: Record<BlockType, string> = {
+  headline: styles.rowB,
+  description: styles.rowB,
+  feature: styles.rowB,
+  use: styles.rowB,
+  spec: styles.blockSpecValue,
+  text: styles.rowB,
+};
+
+/** A block as visitors see it (empty blocks show nothing). */
+function ShowBlock({ b }: { b: Block }) {
+  if (!b.text.trim() && !(b.detail ?? "").trim()) return null;
+  if (b.type === "headline") return <h1 className={styles.panelTitle}>{b.text}</h1>;
+  if (b.type === "spec")
+    return (
+      <div className={styles.blockSpec}>
+        <span className={styles.blockSpecName}>{b.text}</span>
+        <span className={styles.blockSpecValue}>{b.detail}</span>
+      </div>
+    );
+  return (
+    <div className={styles.block} data-type={b.type}>
+      <span className={BLOCK_TEXT[b.type]}>{b.text}</span>
+      {b.detail?.trim() && <span className={BLOCK_DETAIL[b.type]}>{b.detail}</span>}
+    </div>
+  );
+}
+
+/** A block in the business portal's preview: its text typed in place, with small tools (move, detail, remove) that
+ *  show on hover or focus. */
+function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: boolean; edit: NonNullable<HubEdit["blocks"]> }) {
+  const kind = kindOf(b.type);
+  const spec = b.type === "spec";
+  const move = (by: -1 | 1) => { if (!(by < 0 ? first : last)) edit.onMove(b.id, by); };
+  return (
+    <div className={`${spec ? styles.blockSpec : styles.block} ${styles.editBlock}`} data-type={b.type}>
+      <EditText
+        className={BLOCK_TEXT[b.type]}
+        value={b.text}
+        placeholder={kind.placeholder}
+        label={kind.label}
+        autoFocus={edit.focusId === b.id}
+        onChange={(v) => edit.onText(b.id, v)}
+        onMove={move}
+      />
+      {(spec || b.detail !== undefined) && (
+        <EditText
+          className={BLOCK_DETAIL[b.type]}
+          value={b.detail ?? ""}
+          placeholder={spec ? "Value" : "Supporting detail"}
+          label={`${kind.label} ${spec ? "value" : "detail"}`}
+          onChange={(v) => edit.onDetail(b.id, v)}
+          onMove={move}
+        />
+      )}
+      <div className={styles.blockTools} role="toolbar" aria-label={`${kind.label}: tools`}>
+        <span className={styles.blockKind}>{kind.label}</span>
+        <button type="button" aria-label="Move up" title="Move up (Alt + ↑)" disabled={first} onClick={() => move(-1)}>↑</button>
+        <button type="button" aria-label="Move down" title="Move down (Alt + ↓)" disabled={last} onClick={() => move(1)}>↓</button>
+        {kind.detail && !spec && (b.detail === undefined
+          ? <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, "")}>+ detail</button>
+          : <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, undefined)}>− detail</button>)}
+        <button type="button" aria-label={`Remove this ${kind.label.toLowerCase()}`} title="Remove" onClick={() => edit.onRemove(b.id)}>×</button>
+      </div>
+    </div>
+  );
+}
+
+/** "+ Add content block": pick what kind. */
+function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.addBlock}>
+      <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add content block</button>
+      {open && (
+        <div className={styles.addMenu} role="menu" aria-label="Add a content block">
+          {BLOCK_KINDS.map((k) => (
+            <button key={k.type} type="button" role="menuitem" onClick={() => { setOpen(false); onAdd(k.type); }}>{k.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -190,6 +317,9 @@ export function Hub(props: {
   const base = TOPICS[props.topic];
   const view = viewOf(base.id); // Overview or Explore the parts
   const edit = props.edit;
+  const be = edit?.blocks; // editing the Overview's blocks (business portal preview only)
+  // The Overview's blocks: the demo's own, or one built from its topic sections (older demos, and the built-in sample).
+  const blocks: Block[] = demo ? overviewBlocks(demo) : blocksFromSections(TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })));
   const published = demo?.sections.find((x) => x.id === base.id);
   // A demo from the portal shows exactly what was filled in, even if that's nothing; the built-in sample shows only
   // when nothing has been published.
@@ -226,60 +356,9 @@ export function Hub(props: {
         TALK TO OUR TEAM
       </HandButton>
 
-      <nav className={styles.topics} aria-label="Topics">
-        <span className={styles.topicsLabel}>WHAT DO YOU WANT TO KNOW?</span>
-        {VIEWS.map((v) => {
-          const on = v.id === view.id;
-          return (
-            <button
-              key={v.id}
-              type="button"
-              className={styles.topic}
-              data-view={v.id}
-              data-dwell={DWELL_TOPIC_MS}
-              data-dwell-mouse=""
-              data-current={on ? "" : undefined}
-              aria-current={on ? "true" : undefined}
-              onClick={() => { if (!on) props.onPick(topicIndex(v.pages[0])); }}
-            >
-              <span className={styles.topicNum}>
-                <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-                  <circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />
-                  <circle cx="20" cy="20" r="18" fill="none" stroke={props.accent} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="113" className={styles.dwellRing} />
-                </svg>
-                {v.n}
-              </span>
-              <span className={styles.topicLabel}>{v.label}</span>
-            </button>
-          );
-        })}
-        {/* The current choice's pages, turning like cards: hold a hand over one, tap it, or swipe left / right.
-            Below both choices, so those two never move. */}
-        <div className={styles.pages} role="tablist" aria-label={view.label}>
-          {view.pages.map((id) => {
-            const on = id === base.id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                className={styles.page}
-                data-page={id}
-                data-dwell={DWELL_TOPIC_MS}
-                data-current={on ? "" : undefined}
-                onClick={() => { if (!on) props.onPick(topicIndex(id)); }}
-              >
-                {PAGE_LABEL[id] ?? id}
-                <span className={styles.dwellBar} aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* The model: holding over it stops it turning (and on How it works / Specs pulls the pointed part out);
-          pinching zooms in on that part. data-model-zone is the area the kiosk treats as "over the model". */}
+      {/* The model, larger now there's no topic list: holding over it stops it turning (and in Explore the parts pulls
+          the pointed part out); pinching zooms in on that part. data-model-zone is the area the kiosk treats as "over
+          the model". */}
       <div className={styles.modelZone} data-model-zone="" aria-hidden="true" />
       <div className={styles.modelZoomClip}>
       <div
@@ -291,12 +370,20 @@ export function Hub(props: {
       </div>
       </div>
 
+      {/* Between the two views: Explore the parts from the Overview, back from Explore. */}
+      {!zoomPart && (view.id === "overview" ? (
+        <HandButton className={styles.exploreBtn} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex("how"))}>
+          EXPLORE THE PARTS <span aria-hidden="true">→</span>
+        </HandButton>
+      ) : (
+        <HandButton className={styles.exploreBtn} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex("what"))}>
+          <span aria-hidden="true">←</span> BACK TO OVERVIEW
+        </HandButton>
+      ))}
 
       {zoomPart ? (
-      <section key={`zoom-${zoomPart}`} className={styles.panel} aria-live="polite">
-        <span className={styles.panelKicker}>
-          {view.label} · {PAGE_LABEL[t.id] ?? t.label}
-        </span>
+      <section key={`zoom-${zoomPart}`} className={styles.panel} data-panel="" aria-live="polite">
+        <span className={styles.panelKicker}>EXPLORE THE PARTS</span>
         <h1 className={styles.panelTitle}>{zoomName}</h1>
         <div className={styles.partDetail}>
           {zoomText?.hover && <span className={styles.partDetailLead}>{zoomText.hover}</span>}
@@ -309,20 +396,43 @@ export function Hub(props: {
           )}
         </div>
       </section>
+      ) : view.id === "overview" ? (
+      // The Overview: one composition of content blocks.
+      <section key="overview" className={styles.panel} data-panel="" aria-live="polite">
+        {be ? (
+          <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
+        ) : (
+          <span className={styles.productName}>{productName}</span>
+        )}
+        <div className={styles.blocks}>
+          {blocks.map((b, i) => {
+            const kind = kindOf(b.type);
+            // A label above a run of use cases or specs (on the kiosk, only when the run has something in it).
+            const runStart = !!kind.runLabel && blocks[i - 1]?.type !== b.type && (!!be || blocks.slice(i).some((x) => x.type === b.type && !!x.text.trim()));
+            return (
+              <Fragment key={b.id}>
+                {runStart && <span className={styles.runLabel}>{kind.runLabel}</span>}
+                {be ? <EditBlock b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock b={b} />}
+              </Fragment>
+            );
+          })}
+          {be && <AddBlock onAdd={be.onAdd} />}
+        </div>
+      </section>
       ) : (
-      <section key={view.id} className={styles.panel} aria-live="polite">
-        <span className={styles.panelKicker}>{(PAGE_LABEL[t.id] ?? t.label).toUpperCase()}</span>
-        <div key={t.id} className={styles.pageBody}>
+      // Explore the parts: the parts list (pointing at or swiping to a row lights its part), or the key specs.
+      <section key={t.id} className={styles.panel} data-panel="" aria-live="polite">
+        <span className={styles.panelKicker}>EXPLORE THE PARTS · {(PAGE_LABEL[t.id] ?? t.label).toUpperCase()}</span>
         {edit ? (
           <EditText className={styles.panelTitle} value={t.title} placeholder="Write a headline" label="Headline" onChange={edit.onTitle} />
-        ) : t.title ? <h1 className={styles.panelTitle}>{t.title}</h1> : <h1 className={styles.panelTitle} data-empty="">Not filled in yet</h1>}
+        ) : t.title ? <h1 className={styles.panelTitle}>{t.title}</h1> : null}
         <div className={styles.rows}>
           {t.rows.map((r, i) => edit ? (
             // Keyed by position, so a row keeps its text box (and the cursor) while it is typed in.
             <div key={i} className={`${styles.row} ${styles.editRow}`} data-active={rowLit(r, i) ? "" : undefined}>
-              <EditText className={styles.rowA} value={r.a} placeholder="Point" label={`Point ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <EditText className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Point ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <button type="button" className={styles.editRemove} aria-label={`Remove point ${i + 1}`} title="Remove this point" onClick={() => edit.onRemoveRow(i)}>×</button>
+              <EditText className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <button type="button" className={styles.editRemove} aria-label={`Remove row ${i + 1}`} title="Remove this row" onClick={() => edit.onRemoveRow(i)}>×</button>
             </div>
           ) : (
             <div
@@ -337,10 +447,12 @@ export function Hub(props: {
             </div>
           ))}
           {edit && t.rows.length < edit.maxRows && (
-            <button type="button" className={styles.editAdd} onClick={edit.onAddRow}>+ Add point</button>
+            <button type="button" className={styles.editAdd} onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
           )}
         </div>
-        </div>
+        <HandButton className={styles.specsLink} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(t.id === "how" ? "specs" : "how"))}>
+          {t.id === "how" ? <>KEY SPECS <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> PARTS</>}
+        </HandButton>
       </section>
       )}
 

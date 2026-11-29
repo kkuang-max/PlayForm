@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { PAGE_LABEL, TOPICS, VIEWS } from "@/lib/product";
+import { PAGE_LABEL, STORY, TOPICS } from "@/lib/product";
 import { buildModelParts, MODEL_ACCEPT, MODEL_EXT, STEP_EXT, type LoadedModel } from "@/lib/modelParts";
 import { deleteFile, loadFile, saveFile } from "@/lib/fileStore";
 import { EMPTY_PART_TEXT, type PartText } from "@/lib/gestureText";
@@ -11,6 +11,7 @@ import { authHeader, supabase, supabaseEnabled, UPLOADS } from "@/lib/supabase";
 import { AccountMenu, BoothsAndLeads, KioskIcon, SignIn, useAccount } from "./Account";
 import KioskCanvas, { type KioskAction } from "../kiosk/KioskCanvas";
 import type { HubEdit } from "../kiosk/Screens";
+import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import styles from "./business.module.css";
 
 // Business portal: exhibitors set up their kiosk demo. Two ways in:
@@ -44,6 +45,9 @@ type BusinessConfig = {
   notes: Record<string, string>; // manual: what was pasted per section
   sectionFiles: Record<string, string>; // manual: pdf chosen per section
   aiBuilt?: boolean; // sections were drafted by the AI from the product doc
+  /** The Overview's content blocks, once the business has edited them. Until then they are built from the What it is,
+   *  What's different and Where it's used sections (which are always kept, and still published for older kiosks). */
+  overview?: { blocks: Block[] };
 };
 type Screen =
   | { name: "a-upload" }
@@ -70,13 +74,6 @@ const EMPTY_SECTIONS: Section[] = TOPICS.map((t) => emptySection(t.id));
 const GESTURES = ["1 swipe right", "2 swipes right", "3 swipes right", "4 swipes right", "Swipe up", "Swipe down", "Swipe left", "Point / hover"];
 
 // What each section asks for (the subtitle on the section editor).
-const HINTS: Record<string, string> = {
-  what: "Add a headline and 3 or less points",
-  how: "Add a headline and 1 row per model part",
-  different: "Add a headline and 3 points",
-  uses: "Add a headline and 3–5 scenes",
-  specs: "Add a headline and up to 5 rows",
-};
 const PROMPTS: Record<string, string> = {
   what: "Describe what your product is",
   how: "Explain how your product works, in any order",
@@ -96,9 +93,13 @@ const defaultConfig: BusinessConfig = {
   sectionFiles: {},
 };
 
+/** The draft's Overview blocks: its own, or (not edited yet) built from its sections. */
+const currentBlocks = (config: BusinessConfig): Block[] => config.overview?.blocks ?? blocksFromSections(config.sections);
+
 /** What the kiosk shows from a draft. Shared by the live preview, Try it and Publish, so they always match. */
 const draftContent = (config: BusinessConfig) => ({
   productName: config.productName,
+  overview: { blocks: currentBlocks(config) },
   sections: config.sections.map(({ id, title, rows }) => ({ id, title, rows: rows.slice(0, MAX_ROWS) })),
   mappings: config.mappings,
   gestureText: {
@@ -368,16 +369,24 @@ export default function BusinessPage() {
   // Live kiosk preview: the uploaded model's file for its 3D view, and whether the preview is shown large.
   const [liveModelFile, setLiveModelFile] = useState<{ name: string; data: ArrayBuffer } | null>(null);
   const [enlarged, setEnlarged] = useState<string | null>(null); // the topic shown in the large preview
+  const [focusBlock, setFocusBlock] = useState<string | null>(null); // a block just added: its text box takes the cursor
+  // How far each page's text runs past its space on the kiosk (stage px), as measured on the preview.
+  const [overflow, setOverflow] = useState<Record<string, number>>({});
+  const [idleAt, setIdleAt] = useState(0); // Idle animation preview: which page of the loop is showing
   // Signed-in business (Supabase): the draft and uploaded files follow the account, not just this browser.
   const { user, ready } = useAccount();
   const userId = user?.id ?? null;
   const cloudTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // What the draft status in the sidebar says: kept in this browser only, saving to the account, saved, or failed.
+  const [saveState, setSaveState] = useState<"local" | "saving" | "saved" | "error">("local");
   const cloudSave = (next: BusinessConfig) => {
     if (!userId) return;
+    setSaveState("saving");
     clearTimeout(cloudTimer.current);
     cloudTimer.current = setTimeout(() => {
       supabase().from("demos").upsert({ business_id: userId, draft: next, updated_at: new Date().toISOString() }).then(({ error }) => {
         if (error) setNotice("Couldn't save to your account. Changes are kept in this browser.");
+        setSaveState(error ? "error" : "saved");
       });
     }, 800);
   };
@@ -506,6 +515,14 @@ export default function BusinessPage() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [enlarged]);
+
+  // Idle animation preview: turn to the next page of the loop every 5 s, as the kiosk does.
+  const idlePreview = screen.name === "a-edit" && screen.id === "idle";
+  useEffect(() => {
+    if (!idlePreview) return;
+    const t = setInterval(() => setIdleAt((i) => (i + 1) % STORY.length), 5000);
+    return () => clearInterval(t);
+  }, [idlePreview]);
 
   // Fit the 1280×720 artboard to any window.
   useEffect(() => {
@@ -640,7 +657,8 @@ export default function BusinessPage() {
         const prev = partText[t.part] ?? EMPTY_PART_TEXT;
         partText[t.part] = { hover: prev.hover || t.hover || "", pinch: prev.pinch || t.pinch || "", specs: prev.specs || t.specs || "" };
       }
-      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true });
+      // A whole new build: the Overview is built afresh from the new sections.
+      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true, overview: undefined });
       setNotice(`Built from ${docFile.name}. Check anything marked “Needs attention”.`);
       go({ name: "a-edit", id: config.sections[0].id });
     } catch {
@@ -739,25 +757,22 @@ export default function BusinessPage() {
     if (screen.name === "m-section") {
       const i = config.sections.findIndex((x) => x.id === id);
       if (i >= 0) go({ name: "m-section", index: i });
-    } else go({ name: "a-edit", id });
+    } else go({ name: "a-edit", id: id === "what" || id === "different" || id === "uses" ? "overview" : id });
   };
   const ACTION_SCREENS: Record<KioskAction, string> = { team: "Talk to our team", brochure: "Get digital brochure", contact: "Give us your contact" };
   const onPreviewAction = (a: KioskAction) => setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  // Status drawn on the preview itself (editor only), so nothing is listed twice: each page tab gets its topic's, and
-  // each of the two choices (Overview, Explore the parts) the worst of its pages'.
-  const RANK: Record<Status, number> = { good: 0, attention: 1, insufficient: 2 };
-  const statusOf = (id: string): Status => { const x = config.sections.find((y) => y.id === id); return x ? sectionStatus(x) : "insufficient"; };
-  const topicBadges: Record<string, ReactNode> = {};
-  for (const x of config.sections) {
-    const st = sectionStatus(x);
-    topicBadges[x.id] = <StatusIcon status={st} label={`${PAGE_LABEL[x.id] ?? x.label}: ${STATUS_TEXT[st]}`} />;
-  }
-  for (const v of VIEWS) {
-    const st = v.pages.map(statusOf).reduce<Status>((a, b) => (RANK[b] > RANK[a] ? b : a), "good");
-    topicBadges[v.id] = <StatusIcon status={st} label={`${v.label}: ${STATUS_TEXT[st]}`} />;
-  }
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit) => (
-    <KioskCanvas demo={liveDemo} modelFile={liveFile} topicId={topicId} width={width} onPickTopic={onPick} onAction={onPreviewAction} badges={topicBadges} edit={edit} />
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean } = {}) => (
+    <KioskCanvas
+      demo={liveDemo}
+      modelFile={liveFile}
+      topicId={topicId}
+      width={width}
+      onPickTopic={onPick}
+      onAction={onPreviewAction}
+      edit={edit}
+      attract={opts.attract}
+      onOverflow={opts.measure ? (px) => setOverflow((o) => (o[topicId] === px ? o : { ...o, [topicId]: px })) : undefined}
+    />
   );
   // Publish: the kiosk shows these sections, gestures and model pictures from now on.
   const [publishing, setPublishing] = useState(false);
@@ -789,8 +804,14 @@ export default function BusinessPage() {
   };
   const finish = async () => {
     if (PREVIEW_DEPLOYMENT) { setNotice("Publishing is off on preview links so the live kiosk can't change. Use Try it to test."); return; }
-    const empty = config.sections.filter((x) => sectionStatus(x) === "insufficient");
-    if (empty.length) { setNotice(`Fill in ${empty.map((x) => x.label).join(", ")} before publishing.`); return; }
+    // The Overview needs a headline; Parts and Key specs need their content; nothing may run past its space.
+    const missing = [
+      ...(overviewProblems(currentBlocks(config)).some((p) => p.level === "insufficient") ? ["the Overview’s headline"] : []),
+      ...config.sections.filter((x) => (x.id === "how" || x.id === "specs") && sectionStatus(x) === "insufficient").map((x) => PAGE_LABEL[x.id] ?? x.label),
+    ];
+    if (missing.length) { setNotice(`Fill in ${missing.join(" and ")} before publishing.`); return; }
+    const long = Object.entries(overflow).filter(([, px]) => px > 0).map(([id]) => (id === "what" ? "the Overview" : PAGE_LABEL[id] ?? id));
+    if (long.length) { setNotice(`Text runs past the bottom of the kiosk on ${long.join(" and ")}. Shorten it before publishing.`); return; }
     setPublishing(true);
     try {
       const demo = await buildDemo(false);
@@ -925,54 +946,146 @@ export default function BusinessPage() {
   }
 
   if (screen.name === "a-edit") {
-    const at = Math.max(0, config.sections.findIndex((x) => x.id === screen.id));
-    const s = config.sections[at];
-    const status = sectionStatus(s);
+    // The workspace: the business sidebar (what to edit, its status, preview and publish) beside the live kiosk.
+    const view = screen.id === "what" || screen.id === "different" || screen.id === "uses" ? "overview" : screen.id;
+    const topicId = view === "overview" ? "what" : view === "idle" ? STORY[idleAt % STORY.length] : view;
+    const s = config.sections.find((x) => x.id === topicId) ?? config.sections[0];
     const busy = formatting === s.id;
     const gestureStatus: Status = interactionStatus();
-    // Typing on the kiosk preview edits this topic.
+    const blocks = currentBlocks(config);
+    const over = overflow[topicId] ?? 0;
+    const overNote = over > 0 ? `The text runs ${over} px past the bottom of its space on the kiosk. Shorten it, remove a block, or remove a detail line (− detail) until the dashed line goes.` : null;
+
+    // What the shown page still needs.
+    const aiNotes = view === "overview" ? config.sections.filter((x) => ["what", "different", "uses"].includes(x.id) && x.needsReview) : [];
+    const problems: { level: Status; text: string }[] =
+      view === "overview" ? overviewProblems(blocks) : view === "how" || view === "specs" ? (sectionStatus(s) === "good" ? [] : [{ level: sectionStatus(s), text: statusNote(s) }]) : [];
+    const status: Status = problems.some((p) => p.level === "insufficient") ? "insufficient" : problems.length || overNote || aiNotes.length ? "attention" : "good";
+    const statusFor = (v: string): Status => {
+      if (v === "overview") {
+        const p = overviewProblems(blocks);
+        return p.some((x) => x.level === "insufficient") ? "insufficient" : p.length || (overflow.what ?? 0) > 0 ? "attention" : "good";
+      }
+      const worst = ["how", "specs"].map((id) => config.sections.find((x) => x.id === id)).filter(Boolean).map((x) => sectionStatus(x as Section));
+      return worst.includes("insufficient") ? "insufficient" : worst.includes("attention") || (overflow.how ?? 0) > 0 || (overflow.specs ?? 0) > 0 ? "attention" : "good";
+    };
+
+    // Typing on the kiosk preview edits what it shows.
+    const setBlocks = (next: Block[]) => save({ ...config, overview: { blocks: next } });
     const edit: HubEdit = {
       maxRows: MAX_ROWS,
       onTitle: (v) => updateSection(s.id, (x) => ({ ...x, title: v })),
       onRow: (i, patch) => updateSection(s.id, (x) => ({ ...x, rows: x.rows.map((y, j) => (j === i ? { ...y, ...patch } : y)) })),
       onAddRow: () => updateSection(s.id, (x) => ({ ...x, rows: [...x.rows, { a: "", b: "" }].slice(0, MAX_ROWS) })),
       onRemoveRow: (i) => updateSection(s.id, (x) => ({ ...x, rows: x.rows.filter((_, j) => j !== i) })),
+      blocks: {
+        onName: (v) => save({ ...config, productName: v }),
+        onText: (id, v) => setBlocks(blocks.map((b) => (b.id === id ? { ...b, text: v } : b))),
+        onDetail: (id, v) =>
+          setBlocks(blocks.map((b) => {
+            if (b.id !== id) return b;
+            const next: Block = { ...b, detail: v };
+            if (v === undefined) delete next.detail;
+            return next;
+          })),
+        onAdd: (type: BlockType) => {
+          const b: Block = { id: newBlockId(), type, text: "" };
+          setFocusBlock(b.id);
+          setBlocks([...blocks, b]);
+        },
+        onRemove: (id) => setBlocks(blocks.filter((b) => b.id !== id)),
+        onMove: (id, by) => {
+          const i = blocks.findIndex((b) => b.id === id);
+          const j = i + by;
+          if (i < 0 || j < 0 || j >= blocks.length) return;
+          const next = [...blocks];
+          [next[i], next[j]] = [next[j], next[i]];
+          setBlocks(next);
+        },
+        focusId: focusBlock,
+      },
     };
+    const NAV: { id: string; label: string; status?: Status; disabled?: string }[] = [
+      { id: "overview", label: "Overview", status: statusFor("overview") },
+      { id: "how", label: "Explore the parts", status: statusFor("explore") },
+      { id: "idle", label: "Idle animation" },
+      { id: "followup", label: "Visitor follow-up", disabled: "Coming next: previews of Talk to our team, the brochure and the contact form" },
+    ];
+    const navOn = (id: string) => (id === "how" ? view === "how" || view === "specs" : view === id);
+    const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
     body = (
       <>
-        {/* Left sidebar: back, what this page still needs, the AI tools for it, and on to the gestures. */}
-        <aside className={styles.reviewRail} aria-label={`${PAGE_LABEL[s.id] ?? s.label}: status and tools`}>
-          <button type="button" className={styles.reviewBack} onClick={() => go({ name: "a-upload" })} title="Back to the uploads"><Arrow dir="left" /> BACK</button>
-          <div className={styles.reviewStatus}>
-            <span className={styles.railLabel}>{(PAGE_LABEL[s.id] ?? s.label).toUpperCase()}</span>
-            <StatusLabel status={status} />
-            <p className={styles.reviewNote}>{statusNote(s)}</p>
+        {/* The business sidebar: what to edit, the shown page's status, and preview / publish. Outside the kiosk. */}
+        <aside className={styles.reviewRail} aria-label="Edit your demo">
+          <nav className={styles.railNav} aria-label="Experience">
+            <span className={styles.railLabel}>EXPERIENCE</span>
+            {NAV.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className={styles.railItem}
+                aria-current={navOn(n.id) ? "page" : undefined}
+                disabled={!!n.disabled}
+                title={n.disabled ?? (n.status ? `${n.label}: ${STATUS_TEXT[n.status]}` : undefined)}
+                onClick={() => go({ name: "a-edit", id: n.id })}
+              >
+                {n.label}
+                {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
+              </button>
+            ))}
+            <span className={styles.railLabel}>ASSETS</span>
+            <button type="button" className={styles.railItemSmall} onClick={() => go({ name: "a-upload" })}>3D model{config.modelName ? ` · ${config.modelName}` : ""}</button>
+            <button type="button" className={styles.railItemSmall} onClick={() => go({ name: "a-upload" })}>Product document{config.documentName ? ` · ${config.documentName}` : ""}</button>
+          </nav>
+
+          <div className={styles.railBody}>
+            {view === "idle" ? (
+              <p className={styles.reviewNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit. Building the scenes from your blocks and parts comes next.</p>
+            ) : (
+              <div className={styles.reviewStatus}>
+                <StatusLabel status={status} />
+                {[...problems.map((p) => p.text), ...(overNote ? [overNote] : [])].map((t) => <p key={t} className={styles.reviewNote}>{t}</p>)}
+                {aiNotes.map((x) => (
+                  <div key={x.id} className={styles.aiNote}>
+                    <p className={styles.reviewNote}><b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}</p>
+                    <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                  </div>
+                ))}
+                {status === "good" && <p className={styles.reviewNote}>{view === "overview" ? "Click any text on the kiosk to change it. Hover a block for its tools; + Add content block adds more." : "Ready. Click any text on the kiosk to change it."}</p>}
+              </div>
+            )}
+            {(view === "how" || view === "specs") && (
+              <div className={styles.reviewTools}>
+                <button type="button" className={styles.outlineSmall} disabled={!docFile || busy} title={docFile ? `Write ${PAGE_LABEL[s.id]} again from ${docFile.name}` : "Upload a product doc to regenerate with AI"} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
+                {s.quote && (
+                  <button type="button" className={styles.outlineSmall} onClick={() => setMore({ title: `From your document${s.source ? ` · ${s.source}` : ""}`, content: <blockquote className={styles.quote}>“{s.quote}”</blockquote> })}>
+                    SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
+                  </button>
+                )}
+                <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
+                  <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> GESTURES <Arrow />
+                </button>
+              </div>
+            )}
           </div>
-          <div className={styles.reviewTools}>
-            <button type="button" className={styles.outlineSmall} disabled={!docFile || busy} title={docFile ? `Write ${s.label} again from ${docFile.name}` : "Upload a product doc to regenerate with AI"} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
-            <button
-              type="button"
-              className={styles.outlineSmall}
-              disabled={!s.quote}
-              title={s.quote ? "The passage of your document this page came from" : "No source passage yet: it shows once the AI builds this page"}
-              onClick={() => setMore({ title: `From your document${s.source ? ` · ${s.source}` : ""}`, content: <blockquote className={styles.quote}>“{s.quote}”</blockquote> })}
-            >
-              SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
-            </button>
+
+          <div className={styles.railFoot}>
+            <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
+            <div className={styles.railFootButtons}>
+              <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded.">PREVIEW ↗</button>
+              <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
+            </div>
           </div>
-          <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
-            <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> CHECK GESTURES <Arrow />
-          </button>
         </aside>
 
-        {/* The visitor kiosk itself, drawn from this draft: click a topic to switch, click any text to edit it. */}
+        {/* The visitor kiosk itself, drawn from this draft: click Explore the parts / Back to switch, any text to edit. */}
         <div className={styles.reviewCanvas}>
-          {livePreview(s.id, REVIEW_W, editTopic, edit)}
+          {livePreview(topicId, REVIEW_W, editTopic, view === "idle" ? undefined : edit, { attract: view === "idle", measure: view !== "idle" })}
           {busy && (
             <div className={styles.previewBusy} role="status">
               <span className={styles.spinner} />
               <b>Reading {docFile?.name}…</b>
-              <span>The AI is writing {s.label} again.</span>
+              <span>The AI is writing {PAGE_LABEL[s.id]} again.</span>
             </div>
           )}
         </div>

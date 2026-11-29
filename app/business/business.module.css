@@ -2360,7 +2360,133 @@
   height: 562px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
+}
+
+/* The flat business navigation: Overview, Explore the parts, Idle animation, Visitor follow-up; then the assets. */
+.railNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railNav .railLabel {
+  margin: 8px 0 4px;
+}
+
+.railNav .railLabel:first-child {
+  margin-top: 0;
+}
+
+.railItem,
+.railItemSmall {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  font-size: 14px !important;
+  color: #dfe3ee !important;
+  cursor: pointer;
+}
+
+.railItemSmall {
+  display: block;
+  min-height: 0;
+  padding: 5px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px !important;
+  color: #a9b0c3 !important;
+}
+
+.railItem:hover:not(:disabled),
+.railItemSmall:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.railItem[aria-current="page"] {
+  background: rgba(200, 216, 255, 0.14);
+  font-weight: 600;
+  color: #ffffff !important;
+}
+
+.railItem:disabled {
+  color: #6d7388 !important;
+  cursor: default;
+}
+
+/* The shown page's status and tools: scrolls if the notes are long, so preview / publish stay put. */
+.railBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.aiNote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.aiNote .textLink {
+  font-size: 12px !important;
+}
+
+.railFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.saveState {
+  font-size: 12px;
+  color: #8e94a8;
+}
+
+.saveState[data-state="error"] {
+  color: #ffb27a;
+}
+
+.railFootButtons {
+  display: flex;
+  gap: 6px;
+}
+
+.railFootButtons > button {
+  flex: 1;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 11px !important;
+}
+
+.publishBtn {
+  border: none;
+  border-radius: 999px;
+  background: #c8d8ff;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #121728 !important;
+  cursor: pointer;
+}
+
+.publishBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .reviewStatus {
@@ -2400,7 +2526,6 @@
 }
 
 .reviewRail .gestureGlow {
-  margin-top: auto;
   justify-content: center;
   height: auto;
   min-height: 40px;
