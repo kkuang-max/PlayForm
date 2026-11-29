@@ -138,7 +138,21 @@ export async function loadPublishedDemo(): Promise<PublishedDemo | null> {
     /* offline: expo Wi-Fi */
   }
   const newest = local && remote ? (Date.parse(remote.publishedAt) >= Date.parse(local.publishedAt) ? remote : local) : (remote ?? local);
-  return newest && capRows(newest);
+  return newest ? capRows(newest) : loadBuiltinDemo();
+}
+
+/** The built-in example the kiosk shows until something is published: the radial pneumatic engine (its PRD and 3D
+ *  model, in public/samples/radial-engine). Swap those two files to change the default. */
+const BUILTIN_DEMO = "/samples/radial-engine/demo.json";
+export async function loadBuiltinDemo(): Promise<PublishedDemo | null> {
+  try {
+    const res = await fetch(BUILTIN_DEMO);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return isDemo(d) ? capRows(d) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** "Try it": keep the portal's current draft for the kiosk preview tab, and tell an open preview to reload. */
@@ -226,6 +240,15 @@ export async function loadPublishedModelFile(demo: PublishedDemo): Promise<{ nam
     // The draft's model is the one the portal is working on.
     const draft = await loadFile("model");
     return draft && draft.name === file.name ? { name: draft.name, data: draft.data } : null;
+  }
+  // The built-in example's model ships with the site.
+  if (file.path?.startsWith("/samples/")) {
+    try {
+      const res = await fetch(file.path);
+      return res.ok ? { name: file.name, data: await res.arrayBuffer() } : null;
+    } catch {
+      return null;
+    }
   }
   if (file.path) {
     try {
