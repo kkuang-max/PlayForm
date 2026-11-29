@@ -2375,16 +2375,16 @@ video.camVideo {
 /* The product, centred and large, between the two columns. */
 .hub[data-view="overview"] .modelZoomClip .modelWrap {
   left: 410px;
-  top: 200px;
-  transform: scale(0.82);
+  top: 190px;
+  transform: scale(0.92);
   transform-origin: 50% 0;
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelPicture {
-  left: 440px;
-  top: 200px;
-  width: 400px;
-  height: 400px;
+  left: 420px;
+  top: 190px;
+  width: 440px;
+  height: 440px;
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelShadow {
