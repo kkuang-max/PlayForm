@@ -24,7 +24,7 @@ const ACCENT = "#BFD8FF";
 const STILL: HoldState = { holding: false, part: null, zoomed: false, zoomPart: null, origin: "50% 50%", shift: [0, 0], scale: 1.6 };
 
 // The kiosk's own guide text (Kiosk.tsx): a visitor with the camera on, and nobody there (the idle loop).
-const GUIDE = { title: "HOLD YOUR HAND OVER EXPLORE THE PARTS", sub: "It opens after a second", tip: false };
+const GUIDE = { title: "HOLD A HAND OVER A BUTTON", sub: "It opens after a second", tip: false };
 const PART_GUIDE = { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up", tip: false };
 const IDLE_GUIDE = { title: "RAISE A HAND TO START", sub: "Pick what you want to know, in any order", tip: false };
 
@@ -68,8 +68,17 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
   });
   useLayoutEffect(() => {
     if (!report.current) return;
+    // The bottom of the visitor's text: editor-only controls (+ Add content block) don't count.
     const panel = stageRef.current?.querySelector<HTMLElement>("[data-panel]");
-    const px = panel ? Math.max(0, Math.ceil(panel.offsetTop + panel.offsetHeight - PANEL_LIMIT)) : 0;
+    let bottom = 0;
+    if (panel) for (const el of Array.from(panel.querySelectorAll<HTMLElement>(":scope > *, [data-panel] > * > *"))) {
+      // Skip editor-only controls, and any box holding one (its own children are measured instead).
+      if (el.closest("[data-editor-only]") || el.querySelector("[data-editor-only]")) continue;
+      let y = el.offsetHeight;
+      for (let n: HTMLElement | null = el; n && n !== stageRef.current; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      bottom = Math.max(bottom, y);
+    }
+    const px = Math.max(0, Math.ceil(bottom - PANEL_LIMIT));
     if (px !== over) setOver(px);
   });
   useLayoutEffect(() => {
@@ -97,6 +106,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
               onBrochure={() => onAction?.("brochure")}
               onContact={() => onAction?.("contact")}
               edit={edit}
+              hideGuide={!!edit}
             />
             {onOverflow && over > 0 && (
               // Editor only: where the text has to end, so the business can see how much to cut.

@@ -1725,9 +1725,9 @@ video.camVideo {
 .stage .exploreBtn {
   position: absolute;
   left: 370px;
-  top: 584px;
+  top: 566px;
   transform: translateX(-50%);
-  min-height: 52px;
+  min-height: 48px;
   padding: 0 26px;
   border-radius: 999px;
   border: 1px solid rgba(191, 216, 255, 0.7);

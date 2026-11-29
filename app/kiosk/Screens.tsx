@@ -276,7 +276,7 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
 function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={styles.addBlock}>
+    <div className={styles.addBlock} data-editor-only="">
       <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add content block</button>
       {open && (
         <div className={styles.addMenu} role="menu" aria-label="Add a content block">
@@ -311,6 +311,8 @@ export function Hub(props: {
   onContact: () => void;
   /** Business portal preview only: edit the topic's text in place. */
   edit?: HubEdit;
+  /** Business portal preview only: leave out the visitor instructions (hold your hand over…). */
+  hideGuide?: boolean;
 }) {
   const demo = useContext(DemoContext);
   const productName = useProductName();
@@ -447,7 +449,7 @@ export function Hub(props: {
             </div>
           ))}
           {edit && t.rows.length < edit.maxRows && (
-            <button type="button" className={styles.editAdd} onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
+            <button type="button" className={styles.editAdd} data-editor-only="" onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
           )}
         </div>
         <HandButton className={styles.specsLink} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(t.id === "how" ? "specs" : "how"))}>
@@ -456,6 +458,7 @@ export function Hub(props: {
       </section>
       )}
 
+      {!props.hideGuide && (
       <div className={styles.guide}>
         <span key={props.guide.title} className={styles.guideTitle}>
           {props.guide.title}
@@ -471,6 +474,7 @@ export function Hub(props: {
           </span>
         )}
       </div>
+      )}
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />

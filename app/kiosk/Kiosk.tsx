@@ -950,10 +950,10 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH EXPLORE THE PARTS", sub: "Or swipe left · touch the model to stop it turning" }
+      ? { title: "TOUCH A BUTTON", sub: "Or swipe left to explore" }
       : swipeMode
-        ? { title: "SWIPE LEFT TO EXPLORE THE PARTS", sub: "Left goes on, right goes back · up or down through the parts" }
-        : { title: "HOLD YOUR HAND OVER EXPLORE THE PARTS", sub: "It opens after a second" };
+        ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
+        : { title: "HOLD A HAND OVER A BUTTON", sub: "It opens after a second" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);

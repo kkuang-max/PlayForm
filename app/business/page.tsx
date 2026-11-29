@@ -60,7 +60,7 @@ type Screen =
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Live kiosk preview widths on the 1280×720 artboard (the kiosk keeps its 16:9 shape).
-const REVIEW_W = 1000; // Review: the kiosk fills the screen beside the left sidebar
+const REVIEW_W = 1090; // Review: the kiosk fills the screen beside the left sidebar, from the top bar to the bottom
 const MANUAL_LIVE_W = 524; // Manual
 const LARGE_W = 1056; // Enlarge
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
@@ -1033,9 +1033,6 @@ export default function BusinessPage() {
                 {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
               </button>
             ))}
-            <span className={styles.railLabel}>ASSETS</span>
-            <button type="button" className={styles.railItemSmall} onClick={() => go({ name: "a-upload" })}>3D model{config.modelName ? ` · ${config.modelName}` : ""}</button>
-            <button type="button" className={styles.railItemSmall} onClick={() => go({ name: "a-upload" })}>Product document{config.documentName ? ` · ${config.documentName}` : ""}</button>
           </nav>
 
           <div className={styles.railBody}>
