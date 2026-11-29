@@ -99,6 +99,28 @@ export const TOPICS: Topic[] = [
 /** Topics whose rows are interactive: hover a row, or swipe up / down through them, to light up that part. */
 export const PART_TOPICS = new Set(["how", "specs"]);
 
+// The kiosk offers visitors two views. Overview is one composition of content blocks (lib/overview.ts) beside the
+// assembled model; Explore the parts is the interactive model with its parts list (the "how" topic) and key specs (the
+// "specs" topic). The topic ids underneath don't change, so visits and leads keep recording what they always did:
+// time on Overview counts as "what", Explore as "how" / "specs".
+export type View = { id: string; label: string; pages: string[] };
+export const VIEWS: View[] = [
+  { id: "overview", label: "OVERVIEW", pages: ["what", "different", "uses"] },
+  { id: "explore", label: "EXPLORE THE PARTS", pages: ["how", "specs"] },
+];
+/** Each page's name. */
+export const PAGE_LABEL: Record<string, string> = {
+  what: "Overview",
+  different: "Overview",
+  uses: "Overview",
+  how: "Parts",
+  specs: "Key specs",
+};
+/** Overview → Parts → Key specs: the order swipes move through, and the idle loop flips through (every 5 s). */
+export const STORY = ["what", "how", "specs"];
+export const viewOf = (topicId: string): View => VIEWS.find((v) => v.pages.includes(topicId)) ?? VIEWS[0];
+export const topicIndex = (id: string) => Math.max(0, TOPICS.findIndex((t) => t.id === id));
+
 // Staff shown when a visitor asks for a team member (placeholders for the exhibitor to fill in).
 export const STAFF = [
   { initials: "JL", name: "Jordan Lee" },

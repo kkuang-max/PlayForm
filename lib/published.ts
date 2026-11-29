@@ -2,6 +2,7 @@
 // Stored twice: in this browser's IndexedDB (instant, same device) and, when the deployment has Vercel Blob set up,
 // on the server via /api/kiosk-config so a kiosk on another device picks it up.
 
+import type { Block } from "./overview";
 import { loadFile, saveFile } from "./fileStore";
 import type { GestureText } from "./gestureText";
 
@@ -17,6 +18,9 @@ export type PublishedDemo = {
   publishedAt: string;
   productName: string;
   sections: PublishedSection[];
+  /** The Overview as content blocks (lib/overview.ts). Older demos don't have it: the kiosk builds one from `sections`,
+   *  which are always published too, so older kiosks keep working. */
+  overview?: { blocks: Block[] };
   mappings: PublishedMapping[];
   /** What hold (hover) and pinch show on the model, per part. Older demos don't have it. */
   gestureText?: GestureText;

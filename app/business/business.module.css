@@ -2348,3 +2348,339 @@
   text-align: center;
 }
 
+
+/* ---- Review: the visitor kiosk, drawn from the draft, filling the screen ------------------------------------
+   Its text is edited in place (app/kiosk/KioskCanvas.tsx with `edit`). Above it, what the shown topic still needs. */
+/* Left sidebar beside the kiosk: back, the page's status in full, the AI tools, Check gestures at the bottom. */
+.reviewRail {
+  position: absolute;
+  left: 28px;
+  top: 58px;
+  width: 184px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The flat business navigation: Overview, Explore the parts, Idle animation, Visitor follow-up; then the assets. */
+.railNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railNav .railLabel {
+  margin: 8px 0 4px;
+}
+
+.railNav .railLabel:first-child {
+  margin-top: 0;
+}
+
+.railItem,
+.railItemSmall {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  font-size: 14px !important;
+  color: #dfe3ee !important;
+  cursor: pointer;
+}
+
+.railItemSmall {
+  display: block;
+  min-height: 0;
+  padding: 5px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px !important;
+  color: #a9b0c3 !important;
+}
+
+.railItem:hover:not(:disabled),
+.railItemSmall:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.railItem[aria-current="page"] {
+  background: rgba(200, 216, 255, 0.14);
+  font-weight: 600;
+  color: #ffffff !important;
+}
+
+.railItem:disabled {
+  color: #6d7388 !important;
+  cursor: default;
+}
+
+/* The shown page's status and tools: scrolls if the notes are long, so preview / publish stay put. */
+.railBody {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.aiNote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.aiNote .textLink {
+  font-size: 12px !important;
+}
+
+.railFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.saveState {
+  font-size: 12px;
+  color: #8e94a8;
+}
+
+.saveState[data-state="error"] {
+  color: #ffb27a;
+}
+
+.railFootButtons {
+  display: flex;
+  gap: 6px;
+}
+
+.railFootButtons > button {
+  flex: 1;
+  height: 36px;
+  letter-spacing: 0.08em !important;
+  padding: 0 6px;
+  font-size: 11px !important;
+}
+
+.publishBtn {
+  border: none;
+  border-radius: 999px;
+  background: #c8d8ff;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #121728 !important;
+  cursor: pointer;
+}
+
+.publishBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.reviewStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.railLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #c8d8ff;
+}
+
+.reviewNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.reviewTools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reviewTools > button {
+  height: auto;
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 11px !important;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.reviewRail .gestureGlow {
+  justify-content: center;
+  height: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  white-space: normal;
+}
+
+.reviewBack {
+  flex: none;
+  align-self: flex-start;
+  height: 34px;
+  padding: 0 12px 0 0;
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #c9cfdd !important;
+}
+
+.reviewBack:hover {
+  color: #ffffff !important;
+}
+
+/* Check gestures: the next step, so it glows a little. */
+.gestureGlow {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid #c8d8ff;
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  color: #eef1f8 !important;
+  animation: gesture-glow 2.4s ease-in-out infinite;
+}
+
+.gestureGlow:hover {
+  background: rgba(200, 216, 255, 0.18);
+}
+
+@keyframes gesture-glow {
+  0%, 100% { box-shadow: 0 0 6px rgba(191, 216, 255, 0.25); }
+  50% { box-shadow: 0 0 16px rgba(191, 216, 255, 0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gestureGlow {
+    animation: none;
+    box-shadow: 0 0 10px rgba(191, 216, 255, 0.4);
+  }
+}
+
+.reviewCanvas {
+  position: absolute;
+  left: 226px;
+  top: 58px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+/* The sidebar's status wraps rather than being cut off. */
+.railBody .status {
+  white-space: normal;
+}
+
+/* ---- Sidebar as a document outline ---------------------------------------------------------------------------- */
+.railNav .railItem {
+  min-height: 32px;
+}
+
+/* A page inside the one above (Explore the parts: Parts, Key specs), indented like a sub-heading. */
+.railSub {
+  min-height: 26px;
+  margin-left: 14px;
+  padding: 0 10px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13px !important;
+  color: #a9b0c3 !important;
+  cursor: pointer;
+}
+
+.railSub:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.railSub[aria-current="page"] {
+  border-left-color: #c8d8ff;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+/* Between the experience and the follow-up screens. */
+.railDivider {
+  height: 1px;
+  margin: 10px 0 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.checksCount {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(242, 194, 122, 0.18);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  color: #f2c27a;
+}
+
+/* What the shown page still needs, in the preview's footer (where visitors see the follow-up bar). */
+.footerStatus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footerNotes {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footerNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.footerNote b {
+  color: #ffffff;
+}
+
+.footerNote .textLink {
+  font-size: 13px !important;
+}

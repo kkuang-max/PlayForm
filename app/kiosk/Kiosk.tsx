@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PART_TOPICS, TOPICS } from "@/lib/product";
+import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
@@ -24,7 +24,7 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
-const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through the topics like a pamphlet on a stand
+const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through Overview, Parts and Key specs like a pamphlet on a stand
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -74,12 +74,12 @@ const edgeOf = (x: number, y: number): Edge | null =>
 export type HoldState = { holding: boolean; part: string | null; zoomed: boolean; zoomPart: string | null; origin: string; shift: [number, number]; scale: number };
 const NO_HOLD: HoldState = { holding: false, part: null, zoomed: false, zoomPart: null, origin: "50% 50%", shift: [0, 0], scale: 1.6 };
 /** Where the model sits on the 1280×720 stage (matches .modelZone). */
-const MODEL_AREA = { x: 400, y: 70, w: 460, h: 495 };
+const MODEL_AREA = { x: 90, y: 70, w: 560, h: 500 };
 /** A zoomed part is centred here and fits inside this box, between the topics and the text (stage px). */
-// A pinch a little outside the model still zooms (into the nearest part). Stage px; less on the left, where the topics are.
-const ZOOM_MARGIN = { l: 40, r: 100, t: 60, b: 70 };
-const ZOOM_CENTER = { x: 630, y: 320 };
-const ZOOM_FIT = { w: 360, h: 400 };
+// A pinch a little outside the model still zooms (into the nearest part). Stage px; less on the right, where the text is.
+const ZOOM_MARGIN = { l: 60, r: 40, t: 60, b: 40 };
+const ZOOM_CENTER = { x: 370, y: 320 };
+const ZOOM_FIT = { w: 440, h: 420 };
 
 /** A part's box on screen right now (sample earbud or uploaded model). */
 function partBox(part: string): { l: number; t: number; r: number; b: number } | null {
@@ -192,7 +192,7 @@ export default function Kiosk() {
   const [screen, setScreen] = useState<Screen>("hub");
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
-  // On "How it works" and "Specs": the row a visitor is pointing at or swiped to (its part lights up).
+  // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [modelPart, setModelPart] = useState<string | null>(null); // the part of the model under the pointer
   // Holding over the model stops it turning (and on How it works / Specs pulls the pointed part out); pinching zooms in.
@@ -402,7 +402,8 @@ export default function Kiosk() {
     (method: LeadMethod, kind: LeadKind) => {
       if (kind === "brochure") session.current.sent = method;
       else session.current.contacted = true;
-      saveLead(session.current, method, kind, demoRef.current?.preview ? null : (demoRef.current?.booth ?? kioskBooth()));
+      // A Try it preview is the business testing its draft: show the confirmation, but keep no lead.
+      if (!demoRef.current?.preview) saveLead(session.current, method, kind, demoRef.current?.booth ?? kioskBooth());
       bump();
     },
     [bump],
@@ -416,6 +417,13 @@ export default function Kiosk() {
       // or screens: visitors pick those by holding a hand over them.
       const s = ix.current;
       const tp = TOPICS[s.topic];
+      // Left / right step through Overview → Parts → Key specs (left goes on, right goes back).
+      if (s.screen === "hub" && !s.zoomed && (dir === "left" || dir === "right")) {
+        const at = Math.max(0, STORY.indexOf(tp.id));
+        const to = STORY[at + (dir === "left" ? 1 : -1)];
+        if (to) pickTopic(topicIndex(to));
+        return;
+      }
       if (s.screen !== "hub" || !PART_TOPICS.has(tp.id) || (dir !== "up" && dir !== "down")) return;
       const rows = demoRef.current ? (demoRef.current.sections.find((x) => x.id === tp.id)?.rows.length ?? 0) : tp.rows.length;
       const next = dir === "down" ? (s.activeRow === null ? 0 : s.activeRow + 1) : s.activeRow === null ? rows - 1 : s.activeRow - 1;
@@ -424,7 +432,7 @@ export default function Kiosk() {
       s.rowFromHover = false;
       setActiveRow(row);
     },
-    [markPresent],
+    [markPresent, pickTopic],
   );
 
   // ---- Hold and pinch on the model --------------------------------------------
@@ -907,9 +915,9 @@ export default function Kiosk() {
           setPresent(false);
         }
       } else if (s.screen === "hub" && session.current.start === 0 && now - s.lastCycle > ATTRACT_CYCLE_MS) {
-        // Nobody here (and no unfinished visit): flip to the next topic to draw people in.
+        // Nobody here (and no unfinished visit): flip to the next page of the story to draw people in.
         s.lastCycle = now;
-        pickTopic(s.topic + 1, false);
+        pickTopic(topicIndex(STORY[(STORY.indexOf(TOPICS[s.topic].id) + 1) % STORY.length]), false);
       }
       if (session.current.start && !s.present && !(s.zoomed && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
@@ -942,19 +950,19 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH OR HOVER OVER A TOPIC", sub: "Pick in any order" }
+      ? { title: "TOUCH A BUTTON", sub: "Or swipe left to explore" }
       : swipeMode
-        ? { title: "HOLD YOUR HAND OVER A TOPIC", sub: "On How it works and Specs, swipe up or down through the parts" }
-        : { title: "HOLD YOUR HAND OVER A TOPIC", sub: "It opens after a second · pick in any order" };
+        ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
+        : { title: "HOLD A HAND OVER A BUTTON", sub: "It opens after a second" };
 
-  // On How it works / Specs, tell visitors the rows respond.
+  // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
       ? { title: "TOUCH OR HOVER OVER A PART", sub: "On the model or in the list: the other lights up too" }
       : swipeMode
-        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Hold your hand over a topic to switch" }
+        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
         : { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
