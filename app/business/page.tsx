@@ -805,10 +805,10 @@ export default function BusinessPage() {
     } else go({ name: "a-edit", id: id === "what" || id === "different" || id === "uses" ? "overview" : id });
   };
   const ACTION_SCREENS: Record<KioskAction, string> = { team: "Talk to our team", brochure: "Get digital brochure", contact: "Give us your contact" };
-  // On the workspace, the preview's bottom bar opens that follow-up page; elsewhere it just says what it does.
+  // In the preview, Contact's "get the brochure" opens that page; elsewhere the follow-up buttons say what they do.
   const onPreviewAction = (a: KioskAction) =>
     screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void } = {}) => (
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode } = {}) => (
     <KioskCanvas
       demo={liveDemo}
       modelFile={liveFile}
@@ -820,6 +820,7 @@ export default function BusinessPage() {
       attract={opts.attract}
       screen={opts.screen}
       onBack={opts.onBack}
+      footer={opts.footer}
       onOverflow={opts.measure ? (px) => setOverflow((o) => (o[topicId] === px ? o : { ...o, [topicId]: px })) : undefined}
     />
   );
@@ -1092,7 +1093,7 @@ export default function BusinessPage() {
     body = (
       <>
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
-            follow-up screens; at the bottom, what the shown page still needs, and preview / publish. */}
+            follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
@@ -1103,29 +1104,6 @@ export default function BusinessPage() {
           </nav>
 
           <div className={styles.railBody}>
-            {view === "idle" ? (
-              <p className={styles.reviewNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
-            ) : followUp ? (
-              <p className={styles.reviewNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
-            ) : (
-              // What this page still needs: open by default, folds away with a click.
-              <details className={styles.checks} open>
-                <summary>
-                  <StatusLabel status={status} />
-                  {toCheck > 0 && <span className={styles.checksCount}>{toCheck}</span>}
-                </summary>
-                <div className={styles.reviewStatus}>
-                  {notes.map((t) => <p key={t} className={styles.reviewNote}>{t}</p>)}
-                  {aiNotes.map((x) => (
-                    <div key={x.id} className={styles.aiNote}>
-                      <p className={styles.reviewNote}><b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}</p>
-                      <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
-                    </div>
-                  ))}
-                  {status === "good" && <p className={styles.reviewNote}>{view === "overview" ? "Click any text on the kiosk to change it. Hover a block for its tools; + Add content block adds more." : "Ready. Click any text on the kiosk to change it."}</p>}
-                </div>
-              </details>
-            )}
             {(view === "how" || view === "specs") && (
               <div className={styles.reviewTools}>
                 <button type="button" className={styles.outlineSmall} disabled={!docFile || busy} title={docFile ? `Write ${PAGE_LABEL[s.id]} again from ${docFile.name}` : "Upload a product doc to regenerate with AI"} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
@@ -1150,13 +1128,37 @@ export default function BusinessPage() {
           </div>
         </aside>
 
-        {/* The visitor kiosk itself, drawn from this draft: any text to edit; the bottom bar opens its follow-up page. */}
+        {/* The visitor kiosk itself, drawn from this draft: click any text to edit it. Along the bottom, where visitors
+            see the follow-up bar, what this page still needs. */}
         <div className={styles.reviewCanvas}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
             measure: view !== "idle" && !followUp,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
+            footer:
+              view === "idle" ? (
+                <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
+              ) : followUp ? (
+                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
+              ) : (
+                <>
+                  <span className={styles.footerStatus}>
+                    <StatusLabel status={status} />
+                    {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
+                  </span>
+                  <div className={styles.footerNotes}>
+                    {notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>)}
+                    {aiNotes.map((x) => (
+                      <p key={x.id} className={styles.footerNote}>
+                        <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
+                        <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                      </p>
+                    ))}
+                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a block for its tools; + Add content block adds more." : "Ready. Click any text to change it."}</p>}
+                  </div>
+                </>
+              ),
           })}
           {busy && (
             <div className={styles.previewBusy} role="status">

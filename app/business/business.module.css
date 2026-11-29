@@ -2641,32 +2641,6 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* What the shown page still needs: at the bottom of the sidebar, folding open and shut. */
-.checks summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 0 8px;
-  list-style: none;
-  cursor: pointer;
-}
-
-.checks summary::-webkit-details-marker {
-  display: none;
-}
-
-.checks summary::after {
-  content: "▾";
-  font-size: 12px;
-  color: #8e94a8;
-  transition: transform 150ms ease;
-}
-
-.checks:not([open]) summary::after {
-  transform: rotate(-90deg);
-}
-
 .checksCount {
   margin-left: auto;
   min-width: 20px;
@@ -2679,4 +2653,34 @@
   line-height: 20px;
   text-align: center;
   color: #f2c27a;
+}
+
+/* What the shown page still needs, in the preview's footer (where visitors see the follow-up bar). */
+.footerStatus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footerNotes {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footerNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.footerNote b {
+  color: #ffffff;
+}
+
+.footerNote .textLink {
+  font-size: 13px !important;
 }

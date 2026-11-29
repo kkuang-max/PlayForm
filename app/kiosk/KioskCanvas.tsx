@@ -8,7 +8,7 @@
 // clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PART_TOPICS, TOPICS } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -35,7 +35,7 @@ export type KioskAction = "team" | "brochure" | "contact";
 /** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
 export type CanvasScreen = "hub" | KioskAction;
 
-export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, width, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, width, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
@@ -57,6 +57,9 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   /** Editor only: how far (stage px) the text runs past the bottom of its space; 0 when it fits. With it, an
    *  overflowing panel is marked with a line where the text has to end. */
   onOverflow?: (px: number) => void;
+  /** Editor only: shown along the bottom, where visitors see the follow-up bar (the editor's preview leaves that
+   *  out). Drawn at page size, not scaled with the kiosk. */
+  footer?: ReactNode;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
   className?: string;
@@ -139,6 +142,11 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
           </ModelFileContext.Provider>
         </DemoContext.Provider>
       </div>
+      {footer && (
+        <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

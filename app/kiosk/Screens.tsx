@@ -312,8 +312,8 @@ export function Hub(props: {
   /** Business portal preview only: edit the topic's text in place. */
   edit?: HubEdit;
   /** Business portal preview only: leave out what's only there to guide visitors: the instructions (hold a hand
-   *  over…), the Explore the parts / Back to overview button and the Key specs / Parts toggle (the portal's sidebar
-   *  switches between those). */
+   *  over…), the Explore the parts / Back to overview button, the Key specs / Parts toggle and the follow-up bar (the
+   *  portal's sidebar switches between those). */
   editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
@@ -475,7 +475,9 @@ export function Hub(props: {
         )}
       </div>
       )}
-      {/* The ways to follow up, together along the bottom (Talk to our team used to sit top right). */}
+      {/* The ways to follow up, together along the bottom (Talk to our team used to sit top right). The business
+          portal's preview leaves the bar out: its sidebar opens those screens, and its warnings sit here instead. */}
+      {!props.editorPreview && (
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onTeam}>
           <TeamIcon />
@@ -490,6 +492,7 @@ export function Hub(props: {
           GIVE US YOUR CONTACT
         </HandButton>
       </div>
+      )}
     </>
   );
 }
