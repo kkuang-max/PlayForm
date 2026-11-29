@@ -16,19 +16,19 @@ export const liveNearest = new WeakMap<HTMLCanvasElement, (x: number, y: number)
 /** Where a named part is on screen right now (for centring a zoom on it). */
 export const liveBox = new WeakMap<HTMLCanvasElement, (part: string) => { l: number; t: number; r: number; b: number } | null>();
 
-type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean };
+type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number };
 
 const SIZE = 460; // CSS px, the same box as the sample earbud
 const SWAY_S = 14; // one sway cycle, as the sample earbud
 const EASE = 3.5; // how fast explode / camera moves settle (per second)
 
-export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false }: Props) {
+export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const target = useRef({ part, mode, paused, glow, frozen });
+  const target = useRef({ part, mode, paused, glow, frozen, zoomScale });
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    target.current = { part, mode, paused, glow, frozen };
-  }, [part, mode, paused, glow, frozen]);
+    target.current = { part, mode, paused, glow, frozen, zoomScale };
+  }, [part, mode, paused, glow, frozen, zoomScale]);
   const failRef = useRef(onFail);
   useEffect(() => {
     failRef.current = onFail;
@@ -143,6 +143,8 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
       let explode = 0;
       let turn = 0;
+      let turnTo: number | null = null; // while zoomed: the turn that shows the part best
+      let shownRatio = 0;
       let swayClock = performance.now() / 1000;
       let last = performance.now();
       const tick = (now: number) => {
@@ -150,7 +152,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
         const k = 1 - Math.exp(-dt * EASE);
-        const { part: want, mode: how, paused: hold, glow: glowing, frozen } = target.current;
+        const { part: want, mode: how, paused: hold, glow: glowing, frozen, zoomScale: zs } = target.current;
         const litName = want && want !== "Whole product" && want !== "None" ? want : null;
         const focus = info.find((p) => p.name === litName);
         const glowName = glowing && glowing !== "Whole product" && glowing !== "None" ? glowing : null;
@@ -159,11 +161,25 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
           applyLook(litName, glowName);
           shownLook = `${litName}|${glowName}`;
         }
-        // Zoomed in: everything stays exactly where it is, so the part the page centred doesn't drift.
+        // Zoomed in on a part: turn it toward the viewer (quickly, eased), then hold still so the part the page centred
+        // doesn't drift. Rendered at a higher resolution, since the page scales the picture up.
+        const ratio = Math.min((window.devicePixelRatio || 1) * (frozen ? Math.max(zs, 1) : 1), frozen ? 3 : 1.5);
+        if (ratio !== shownRatio) { renderer.setPixelRatio(ratio); renderer.setSize(SIZE, SIZE, false); shownRatio = ratio; }
         if (frozen) {
+          if (focus && turnTo === null) {
+            const c = focus.center;
+            const away = Math.hypot(c.x, c.z);
+            // Rotating by θ about y moves the part's direction (atan2(x, z)) by θ: aim it at the camera's side.
+            let goal = away > radius * 0.08 ? Math.atan2(viewDir.x, viewDir.z) - Math.atan2(c.x, c.z) : 0;
+            while (goal - pivot.rotation.y > Math.PI) goal -= Math.PI * 2;
+            while (goal - pivot.rotation.y < -Math.PI) goal += Math.PI * 2;
+            turnTo = goal;
+          }
+          if (turnTo !== null) pivot.rotation.y += (turnTo - pivot.rotation.y) * (1 - Math.exp(-dt * 12));
           renderer.render(scene, camera);
           return;
         }
+        turnTo = null;
 
         // Explode (set by the topic; pointing at a part never moves anything)
         const wantExplode = how === "Explode apart" ? 1 : 0;
@@ -178,7 +194,8 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         if (!hold) pivot.rotation.y += (sway - pivot.rotation.y) * (how === "Slow turn" ? 1 : k);
 
         // Camera: whole model, or close on the part for Zoom in
-        let wantPos = viewDir.clone().multiplyScalar(dist);
+        // Parts spread apart take more room: pull back so the whole exploded model stays in view.
+        let wantPos = viewDir.clone().multiplyScalar(dist * (1 + 0.6 * explode));
         let wantLook = new THREE.Vector3();
         if (how === "Zoom in" && focus) {
           const c = focus.center.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), pivot.rotation.y);

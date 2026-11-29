@@ -80,6 +80,8 @@ const MODEL_AREA = { x: 90, y: 70, w: 560, h: 500 };
 const ZOOM_MARGIN = { l: 60, r: 40, t: 60, b: 40 };
 const ZOOM_CENTER = { x: 370, y: 320 };
 const ZOOM_FIT = { w: 440, h: 420 };
+const ZOOM_MAX = 3; // never blow a small part up so far that it turns blurry
+const ZOOM_TURN_MS = 480; // the model first turns to an easy angle (see Model3D / LiveModel), then the part is centred
 
 /** A part's box on screen right now (sample earbud or uploaded model). */
 function partBox(part: string): { l: number; t: number; r: number; b: number } | null {
@@ -442,7 +444,7 @@ export default function Kiosk() {
   const pushHold = useCallback(() => {
     const s = ix.current;
     setHold((h) =>
-      h.holding === s.holding && h.part === s.modelPart && h.zoomed === s.zoomed && h.zoomPart === s.zoomPart && h.origin === s.zoomOrigin
+      h.holding === s.holding && h.part === s.modelPart && h.zoomed === s.zoomed && h.zoomPart === s.zoomPart && h.origin === s.zoomOrigin && h.scale === s.zoomScale && h.shift[0] === s.zoomShift[0] && h.shift[1] === s.zoomShift[1]
         ? h
         : { holding: s.holding, part: s.modelPart, zoomed: s.zoomed, zoomPart: s.zoomPart, origin: s.zoomOrigin, shift: s.zoomShift, scale: s.zoomScale },
     );
@@ -468,7 +470,7 @@ export default function Kiosk() {
     const [r, b] = toStage(box.r, box.b);
     const [tx, ty] = s.zoomShift, sc = s.zoomScale;
     const L = (l - tx) / sc, T = (t - ty) / sc, R = (r - tx) / sc, B = (b - ty) / sc;
-    const scale = Math.min(Math.max(Math.min(ZOOM_FIT.w / Math.max(R - L, 1), ZOOM_FIT.h / Math.max(B - T, 1)), 1), 6);
+    const scale = Math.min(Math.max(Math.min(ZOOM_FIT.w / Math.max(R - L, 1), ZOOM_FIT.h / Math.max(B - T, 1)), 1), ZOOM_MAX);
     s.zoomScale = scale;
     s.zoomShift = [ZOOM_CENTER.x - scale * ((L + R) / 2), ZOOM_CENTER.y - scale * ((T + B) / 2)];
     s.zoomOrigin = "0px 0px";
@@ -485,9 +487,9 @@ export default function Kiosk() {
     s.zoomShift = [0, 0];
     s.zoomScale = 1;
     pushHold();
-    // The model freezes as it is the moment the zoom starts; once that has drawn (two frames), move the part to the
-    // centre in one smooth step. Nothing moves after that until the visitor zooms out.
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (ix.current.zoomPart === near.part) aimZoom(); }));
+    // The model stops swaying and turns to an angle where the part is easy to see; once it has settled, the part moves
+    // to the centre of the model area in one smooth step. Nothing moves after that until the visitor zooms out.
+    window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === near.part) aimZoom(); }, ZOOM_TURN_MS);
     if (!session.current.zoomed.includes(near.part)) session.current.zoomed.push(near.part);
     return true;
   }, [aimZoom, pushHold]);
