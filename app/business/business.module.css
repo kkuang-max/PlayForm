@@ -94,21 +94,21 @@
 .guide {
   position: absolute;
   left: 80px;
-  top: 78px;
+  top: 70px;
   max-width: 840px;
 }
 
 .guide h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .guide p {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 14px;
   color: #b9c0d3;
   white-space: nowrap;
   overflow: hidden;
@@ -189,7 +189,7 @@
 .progressAt {
   position: absolute;
   right: 80px;
-  top: 80px;
+  top: 70px;
   z-index: 3;
   width: 440px;
 }
@@ -493,7 +493,7 @@
 .autoUploads {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 1120px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -837,17 +837,17 @@
 .manualLeft {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 440px;
-  height: 434px;
+  height: 466px;
 }
 
 .manualRight {
   position: absolute;
   left: 548px;
-  top: 168px;
+  top: 136px;
   width: 652px;
-  height: 434px;
+  height: 466px;
   border-radius: 24px;
   background: #1b2036;
 }
@@ -1067,8 +1067,9 @@
 /* ---- Interactions 1 · gesture list ---- */
 .listTools {
   position: absolute;
-  right: 80px;
-  top: 124px;
+  right: 100px; /* inside the gesture card's top-right corner */
+  top: 148px;
+  z-index: 2;
   display: flex;
   gap: 10px;
 }
@@ -1076,9 +1077,9 @@
 .gestureCard {
   position: absolute;
   left: 488px;
-  top: 168px;
+  top: 136px;
   width: 712px;
-  height: 434px;
+  height: 466px;
   padding: 19px 25px 16px;
   display: flex;
   flex-direction: column;
@@ -1233,9 +1234,9 @@
 .viewer {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 380px;
-  height: 434px;
+  height: 466px;
   overflow: hidden;
 }
 
@@ -2074,7 +2075,7 @@
 .authCard {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 440px;
   padding: 26px 29px;
   display: flex;
@@ -2144,9 +2145,9 @@
 .leadsCard {
   position: absolute;
   left: 548px;
-  top: 168px;
+  top: 136px;
   width: 652px;
-  height: 434px;
+  height: 466px;
   padding: 20px 22px;
   background: #1b2036;
   display: flex;
@@ -2310,9 +2311,9 @@
 .boothCard {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 440px;
-  height: 434px;
+  height: 466px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -2383,7 +2384,7 @@
 .reviewRail {
   position: absolute;
   left: 80px;
-  top: 168px;
+  top: 136px;
   width: 184px;
   display: flex;
   flex-direction: column;
@@ -2622,7 +2623,7 @@
 .reviewCanvas {
   position: absolute;
   left: 278px;
-  top: 168px;
+  top: 136px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -2934,4 +2935,81 @@
   margin: 0;
   font-size: 12px;
   color: #9aa0b3;
+}
+
+/* The editor's sidebar starts a little below the step's subtitle. */
+.reviewRail .railNav {
+  padding-top: 0;
+}
+
+/* Editor: back and next, like every other step's footer, at the bottom of the sidebar. */
+.railNext {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.railNextBtn {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.1);
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.railNextBtn:hover {
+  background: rgba(200, 216, 255, 0.18);
+}
+
+.railNextNote {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #9aa0b3;
+}
+
+.railBack {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #c9cfdd;
+}
+
+.railBack:hover {
+  color: #ffffff;
+}
+
+/* The editor sidebar fits beside the preview: a little tighter spacing. */
+.reviewRail {
+  gap: 8px;
+}
+
+.reviewRail .railFoot {
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.reviewRail .railNextBtn {
+  height: 34px;
+}
+
+.reviewRail .railItem {
+  min-height: 30px;
+}
+
+.reviewRail .railSub {
+  min-height: 24px;
 }

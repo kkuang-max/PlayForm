@@ -2381,10 +2381,10 @@ video.camVideo {
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelPicture {
-  left: 430px;
-  top: 170px;
-  width: 420px;
-  height: 420px;
+  left: 440px;
+  top: 200px;
+  width: 400px;
+  height: 400px;
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelShadow {

@@ -65,11 +65,13 @@ const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
-const REVIEW_TOP = 168; // where every step's content starts, under its title
+const REVIEW_TOP = 128; // just under the title, so the preview can span to the progress bar's right edge
 const MAX_STAGE_W = 1640;
 const PAGE_X = 80; // side margin on every setup step
 const PAGE_BOTTOM = 49; // the footer buttons end here on every step
 const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - PAGE_X, Math.floor(((STAGE_H - REVIEW_TOP - PAGE_BOTTOM) * 16) / 9));
+/** The preview's top: it ends where every step's buttons end. */
+const reviewTop = (w: number) => STAGE_H - PAGE_BOTTOM - Math.round((w * STAGE_H) / STAGE_W);
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
 
 // Nothing is filled in until the exhibitor uploads, types or asks the AI: every section starts empty.
@@ -151,7 +153,6 @@ function Progress({ steps, current, onJump }: { steps: string[]; current: number
       <span className={styles.progressText}>
         <span className={styles.progressCount}>STEP {current + 1} OF {steps.length}</span>
         <span className={styles.progressName}>{steps[current]}</span>
-        {current < steps.length - 1 && <span className={styles.progressNext}>Next: {steps[current + 1]}</span>}
       </span>
       <span className={styles.progressBar}>
         {steps.map((label, i) => (
@@ -587,7 +588,7 @@ export default function BusinessPage() {
   }, [idlePreview]);
 
   // Fit the artboard to any window: 1280×720, or on the Review workspace as wide as the window's shape allows.
-  const wideStage = screen.name === "a-edit";
+  const wideStage = false; // every step uses the same 1280-wide artboard, so edges line up
   const stageW = wideStage ? Math.min(MAX_STAGE_W, Math.max(STAGE_W, Math.round((STAGE_H * win.w) / win.h))) : STAGE_W;
   const scale = Math.min(win.w / stageW, win.h / STAGE_H);
   useEffect(() => {
@@ -1140,7 +1141,8 @@ export default function BusinessPage() {
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <div className={styles.guide}><h1>EDIT YOUR DEMO</h1><p>Click any text on the kiosk to change it. Pick a page on the left.</p></div>
-        <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
+        <aside className={styles.reviewRail} style={{ top: reviewTop(reviewW), height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
+          <button type="button" className={styles.railBack} onClick={() => go({ name: "a-upload" })}><Arrow dir="left" size={12} /> BACK</button>
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
             {EXPERIENCE.map(navButton)}
@@ -1171,12 +1173,15 @@ export default function BusinessPage() {
               <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded.">PREVIEW ↗</button>
               <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
             </div>
+            <button type="button" className={styles.railNextBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">
+              NEXT: GESTURES <Arrow />
+            </button>
           </div>
         </aside>
 
         {/* The visitor kiosk itself, drawn from this draft: click any text to edit it. Along the bottom, where visitors
             see the follow-up bar, what this page still needs. */}
-        <div className={styles.reviewCanvas}>
+        <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
             measure: view !== "idle" && !followUp,
