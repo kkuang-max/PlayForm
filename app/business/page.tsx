@@ -60,7 +60,12 @@ type Screen =
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Live kiosk preview widths on the 1280×720 artboard (the kiosk keeps its 16:9 shape).
-const REVIEW_W = 984; // Review: the kiosk beside the left sidebar, from just under the top bar
+// Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
+// artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
+const REVIEW_LEFT = 226;
+const REVIEW_TOP = 58;
+const MAX_STAGE_W = 1640;
+const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - 16, Math.floor(((STAGE_H - REVIEW_TOP - 12) * 16) / 9));
 const MANUAL_LIVE_W = 524; // Manual
 const LARGE_W = 1056; // Enlarge
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
@@ -355,7 +360,7 @@ export default function BusinessPage() {
   const [inContext, setInContext] = useState(false); // show that part inside the whole earbud
   const [editingPreview, setEditingPreview] = useState(false);
   const [notice, setNotice] = useState("");
-  const [scale, setScale] = useState(1);
+  const [win, setWin] = useState({ w: STAGE_W, h: STAGE_H }); // the browser window
   const [model, setModel] = useState<LoadedModel | null>(null); // the uploaded 3D model, split into parts
   const [modelBusy, setModelBusy] = useState(false);
   const [docFile, setDocFile] = useState<File | null>(null); // the product doc, kept for the AI
@@ -524,9 +529,12 @@ export default function BusinessPage() {
     return () => clearInterval(t);
   }, [idlePreview]);
 
-  // Fit the 1280×720 artboard to any window.
+  // Fit the artboard to any window: 1280×720, or on the Review workspace as wide as the window's shape allows.
+  const wideStage = screen.name === "a-edit";
+  const stageW = wideStage ? Math.min(MAX_STAGE_W, Math.max(STAGE_W, Math.round((STAGE_H * win.w) / win.h))) : STAGE_W;
+  const scale = Math.min(win.w / stageW, win.h / STAGE_H);
   useEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H));
+    const fit = () => setWin({ w: window.innerWidth, h: window.innerHeight });
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -1011,12 +1019,13 @@ export default function BusinessPage() {
       { id: "idle", label: "Idle animation" },
       { id: "followup", label: "Visitor follow-up", disabled: "Coming next: previews of Talk to our team, the brochure and the contact form" },
     ];
+    const reviewW = reviewWidth(stageW);
     const navOn = (id: string) => (id === "how" ? view === "how" || view === "specs" : view === id);
     const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
     body = (
       <>
         {/* The business sidebar: what to edit, the shown page's status, and preview / publish. Outside the kiosk. */}
-        <aside className={styles.reviewRail} aria-label="Edit your demo">
+        <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Experience">
             <span className={styles.railLabel}>EXPERIENCE</span>
             {NAV.map((n) => (
@@ -1077,7 +1086,7 @@ export default function BusinessPage() {
 
         {/* The visitor kiosk itself, drawn from this draft: click Explore the parts / Back to switch, any text to edit. */}
         <div className={styles.reviewCanvas}>
-          {livePreview(topicId, REVIEW_W, editTopic, view === "idle" ? undefined : edit, { attract: view === "idle", measure: view !== "idle" })}
+          {livePreview(topicId, reviewW, editTopic, view === "idle" ? undefined : edit, { attract: view === "idle", measure: view !== "idle" })}
           {busy && (
             <div className={styles.previewBusy} role="status">
               <span className={styles.spinner} />
@@ -1287,7 +1296,7 @@ export default function BusinessPage() {
     <MoreContext.Provider value={setMore}>
     <CellLayer.Provider value={{ layer: cellLayer, scale }}>
     <main className={styles.viewport}>
-      <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
+      <div className={styles.stage} style={{ transform: `scale(${scale})`, width: stageW }}>
         <div aria-hidden="true" className={styles.frame} />
         <div className={styles.eyebrow}>{config.productName ? `${config.productName.toUpperCase()} / ` : ""}SET UP YOUR DEMO</div>
         {!gate && (user ? (

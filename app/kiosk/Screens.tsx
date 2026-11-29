@@ -354,10 +354,6 @@ export function Hub(props: {
       <div className={styles.eyebrow}>
         {demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
       </div>
-      <HandButton className={styles.teamLink} onClick={props.onTeam}>
-        <TeamIcon />
-        TALK TO OUR TEAM
-      </HandButton>
 
       {/* The model, larger now there's no topic list: holding over it stops it turning (and in Explore the parts pulls
           the pointed part out); pinching zooms in on that part. data-model-zone is the area the kiosk treats as "over
@@ -476,7 +472,12 @@ export function Hub(props: {
         )}
       </div>
       )}
+      {/* The ways to follow up, together along the bottom (Talk to our team used to sit top right). */}
       <div className={styles.hubActions}>
+        <HandButton className={styles.pillBtn} onClick={props.onTeam}>
+          <TeamIcon />
+          TALK TO OUR TEAM
+        </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />
           GET DIGITAL BROCHURE

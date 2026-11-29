@@ -491,8 +491,8 @@ video.camVideo {
 .panel {
   position: absolute;
   right: 80px;
-  top: 96px;
-  width: 480px;
+  top: 64px;
+  width: 520px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2027,4 +2027,69 @@ video.camVideo {
   font-size: 12px;
   font-weight: 600;
   color: #1b1f30;
+}
+
+/* ---- Topic screen: three follow-up buttons along the bottom, and larger text ---------------------------------- */
+.hubActions {
+  gap: 12px;
+}
+
+.hubActions .pillBtn {
+  padding: 0 16px;
+  gap: 8px;
+  letter-spacing: 0.12em;
+}
+
+/* Larger, easier-to-read text in the panel: on the kiosk and in the editor's in-place text boxes alike. */
+.panel .panelKicker {
+  font-size: 13px;
+}
+
+.panel .panelTitle,
+.panel .panelTitle.editText {
+  font-size: 30px;
+}
+
+.panel .blocks .panelTitle,
+.panel .blocks .panelTitle.editText {
+  font-size: 34px;
+  line-height: 1.18;
+}
+
+.panel .productName,
+.panel .productName.editText {
+  font-size: 15px;
+}
+
+.panel .rowA,
+.panel .rowA.editText {
+  font-size: 18px;
+}
+
+.panel .rowB,
+.panel .rowB.editText {
+  font-size: 15.5px;
+}
+
+.panel .blockDesc,
+.panel .blockDesc.editText {
+  font-size: 19px;
+}
+
+.panel .blockText,
+.panel .blockText.editText,
+.panel .blockUse,
+.panel .blockUse.editText {
+  font-size: 17px;
+}
+
+.panel .blockSpecName,
+.panel .blockSpecName.editText,
+.panel .blockSpecValue,
+.panel .blockSpecValue.editText {
+  font-size: 16px;
+}
+
+.panel .runLabel {
+  font-size: 12px;
 }
