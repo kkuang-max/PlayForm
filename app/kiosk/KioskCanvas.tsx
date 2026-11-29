@@ -17,8 +17,9 @@ import styles from "./kiosk.module.css";
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
-/** The panel's text must end above this line (stage px), clear of Get digital brochure / Give us your contact. */
-export const PANEL_LIMIT = 612;
+/** The panel's text must end above this line (stage px), clear of the bottom nav bar (Talk to our team, Get digital
+ *  brochure, Give us your contact). */
+export const PANEL_LIMIT = 628;
 const ACCENT = "#BFD8FF";
 /** Nobody's hand on the model: it keeps turning, nothing is zoomed. */
 const STILL: HoldState = { holding: false, part: null, zoomed: false, zoomPart: null, origin: "50% 50%", shift: [0, 0], scale: 1.6 };

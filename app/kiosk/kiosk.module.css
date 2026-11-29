@@ -2030,14 +2030,61 @@ video.camVideo {
 }
 
 /* ---- Topic screen: three follow-up buttons along the bottom, and larger text ---------------------------------- */
-.hubActions {
-  gap: 12px;
+/* The follow-up buttons as a bottom nav bar: one strip across the kiosk, three equal buttons. */
+.stage .hubActions {
+  left: 40px;
+  right: 40px;
+  top: auto;
+  bottom: 16px;
+  height: 60px;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.22);
+  background: rgba(19, 24, 38, 0.72);
 }
 
 .hubActions .pillBtn {
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
   padding: 0 16px;
-  gap: 8px;
-  letter-spacing: 0.12em;
+  gap: 10px;
+  border-color: transparent;
+  background: transparent;
+  letter-spacing: 0.16em;
+}
+
+.hubActions .pillBtn:hover,
+.hubActions .pillBtn[data-dwelling] {
+  background: rgba(191, 216, 255, 0.12);
+}
+
+/* A thin divider between the bar's buttons. */
+.hubActions .pillBtn + .pillBtn::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: rgba(191, 216, 255, 0.18);
+}
+
+/* With the bar along the bottom, the Explore / Back button and the visitor instructions sit just above it, under the
+   model. */
+.stage .exploreBtn {
+  top: 524px;
+}
+
+.stage .guide {
+  left: 370px;
+  bottom: auto;
+  top: 582px;
+  transform: translateX(-50%);
+  align-items: center;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* Larger, easier-to-read text in the panel: on the kiosk and in the editor's in-place text boxes alike. */
