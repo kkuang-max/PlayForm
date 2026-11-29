@@ -2290,7 +2290,7 @@ video.camVideo {
 .ovHead {
   position: absolute;
   left: 50%;
-  top: 112px;
+  top: 128px;
   width: 820px;
   transform: translateX(-50%);
   display: flex;
@@ -2300,15 +2300,18 @@ video.camVideo {
   text-align: center;
 }
 
+/* The headline: clearly the title, without shouting over the product. */
 .ovHead .panelTitle {
   margin: 0;
-  font-size: 34px;
-  line-height: 1.18;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
 }
 
 .ovHead .blockDesc {
-  font-size: 17px;
-  color: #b9c0d3;
+  font-size: 15px;
+  color: #a9b0c3;
 }
 
 .ovCol {
