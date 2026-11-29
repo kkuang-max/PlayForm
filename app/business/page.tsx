@@ -60,7 +60,7 @@ type Screen =
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Live kiosk preview widths on the 1280×720 artboard (the kiosk keeps its 16:9 shape).
-const REVIEW_W = 1090; // Review: the kiosk fills the screen beside the left sidebar, from the top bar to the bottom
+const REVIEW_W = 984; // Review: the kiosk beside the left sidebar, from just under the top bar
 const MANUAL_LIVE_W = 524; // Manual
 const LARGE_W = 1056; // Enlarge
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
@@ -954,7 +954,7 @@ export default function BusinessPage() {
     const gestureStatus: Status = interactionStatus();
     const blocks = currentBlocks(config);
     const over = overflow[topicId] ?? 0;
-    const overNote = over > 0 ? `The text runs ${over} px past the bottom of its space on the kiosk. Shorten it, remove a block, or remove a detail line (− detail) until the dashed line goes.` : null;
+    const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "block or detail line" : "row"}.` : null;
 
     // What the shown page still needs.
     const aiNotes = view === "overview" ? config.sections.filter((x) => ["what", "different", "uses"].includes(x.id) && x.needsReview) : [];

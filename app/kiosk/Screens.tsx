@@ -311,8 +311,9 @@ export function Hub(props: {
   onContact: () => void;
   /** Business portal preview only: edit the topic's text in place. */
   edit?: HubEdit;
-  /** Business portal preview only: leave out the visitor instructions (hold your hand over…). */
-  hideGuide?: boolean;
+  /** Business portal preview only: leave out what's only there to guide visitors: the instructions (hold a hand
+   *  over…) and the Explore the parts / Back to overview button (the portal's sidebar switches views). */
+  editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
   const productName = useProductName();
@@ -373,7 +374,7 @@ export function Hub(props: {
       </div>
 
       {/* Between the two views: Explore the parts from the Overview, back from Explore. */}
-      {!zoomPart && (view.id === "overview" ? (
+      {!zoomPart && !props.editorPreview && (view.id === "overview" ? (
         <HandButton className={styles.exploreBtn} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex("how"))}>
           EXPLORE THE PARTS <span aria-hidden="true">→</span>
         </HandButton>
@@ -458,7 +459,7 @@ export function Hub(props: {
       </section>
       )}
 
-      {!props.hideGuide && (
+      {!props.editorPreview && (
       <div className={styles.guide}>
         <span key={props.guide.title} className={styles.guideTitle}>
           {props.guide.title}

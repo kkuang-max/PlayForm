@@ -2354,10 +2354,10 @@
 /* Left sidebar beside the kiosk: back, the page's status in full, the AI tools, Check gestures at the bottom. */
 .reviewRail {
   position: absolute;
-  left: 28px;
-  top: 58px;
-  width: 140px;
-  height: 613px;
+  left: 32px;
+  top: 60px;
+  width: 212px;
+  height: 554px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2426,7 +2426,9 @@
 .railBody {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2464,11 +2466,11 @@
 
 .railFootButtons {
   display: flex;
-  flex-direction: column;
   gap: 6px;
 }
 
 .railFootButtons > button {
+  flex: 1;
   height: 36px;
   padding: 0 6px;
   font-size: 11px !important;
@@ -2591,8 +2593,8 @@
 
 .reviewCanvas {
   position: absolute;
-  left: 180px;
-  top: 58px;
+  left: 264px;
+  top: 60px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -2615,4 +2617,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* The sidebar's status wraps rather than being cut off. */
+.railBody .status {
+  white-space: normal;
 }

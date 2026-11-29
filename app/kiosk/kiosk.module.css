@@ -491,7 +491,7 @@ video.camVideo {
 .panel {
   position: absolute;
   right: 80px;
-  top: 104px;
+  top: 96px;
   width: 480px;
   display: flex;
   flex-direction: column;
@@ -576,7 +576,7 @@ video.camVideo {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 11px 0;
+  padding: 9px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   color: #ffffff;
   transition: color 150ms ease;

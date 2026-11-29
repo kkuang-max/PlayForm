@@ -106,7 +106,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, onPickTopic, onA
               onBrochure={() => onAction?.("brochure")}
               onContact={() => onAction?.("contact")}
               edit={edit}
-              hideGuide={!!edit}
+              editorPreview={!!edit}
             />
             {onOverflow && over > 0 && (
               // Editor only: where the text has to end, so the business can see how much to cut.
