@@ -2156,3 +2156,303 @@ video.camVideo {
   background: rgba(19, 24, 38, 0.92);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
+
+/* ===== Hub layout (Overview centred with info either side; Explore: model left, info right) ===== */
+.hub {
+  position: absolute;
+  inset: 0;
+}
+
+/* Pages as tabs along the top, centred. */
+.hubTabs {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.55);
+}
+
+.hubTab {
+  position: relative;
+  overflow: hidden;
+  height: 40px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #b9c0d3;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+
+.hubTab[data-current] {
+  background: rgba(191, 216, 255, 0.16);
+  color: #ffffff;
+}
+
+/* How to use it: one quiet line under the tabs. */
+.hubHint {
+  position: absolute;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 760px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #a9b0c3;
+}
+
+.hubHint b {
+  font-weight: 600;
+  color: #dfe3ee;
+}
+
+.hubHint svg {
+  flex: none;
+  color: #bfd8ff;
+}
+
+/* Back and forward: the same size, on one line, in the same place on every page. */
+.navBtn {
+  position: absolute;
+  top: 556px;
+  z-index: 4;
+  height: 44px;
+  min-width: 190px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(191, 216, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.6);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.navBack {
+  left: 64px;
+}
+
+.navForward {
+  right: 80px;
+}
+
+/* The old in-panel and under-model buttons are replaced by .navBtn. */
+.hub .exploreBtn,
+.hub .specsLink {
+  display: none;
+}
+
+/* Explore the parts: the info panel sits below the tabs and hint. */
+.hub[data-view="explore"] .panel {
+  top: 116px;
+  width: 480px;
+}
+
+.partDetailHint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+/* ---- Overview: the product in the middle ---- */
+.overview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: rise 450ms ease-out both;
+}
+
+.overview > * {
+  pointer-events: auto;
+}
+
+.ovHead {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  width: 820px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.ovHead .panelTitle {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.18;
+}
+
+.ovHead .blockDesc {
+  font-size: 17px;
+  color: #b9c0d3;
+}
+
+.ovCol {
+  position: absolute;
+  top: 290px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ovLeft {
+  left: 120px;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ovRight {
+  right: 120px;
+}
+
+/* Each point on its own line, with a hairline between (no section labels). */
+.ovCol > .block,
+.ovCol > .blockSpec {
+  width: 100%;
+  padding: 11px 0;
+  border-left: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ovCol > :first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.ovCol .rowA,
+.ovCol .blockUse,
+.ovCol .blockText,
+.ovCol .blockSpecName {
+  font-size: 17px;
+  font-weight: 500;
+  color: #eef1f8;
+}
+
+.ovCol .rowB,
+.ovCol .blockSpecValue {
+  font-size: 14px;
+  color: #a9b0c3;
+}
+
+.ovLeft .editBlock textarea,
+.ovLeft .editText {
+  text-align: right;
+}
+
+.hub[data-view="overview"] .runLabel {
+  display: none;
+}
+
+/* The product, centred and a little smaller, between the two columns. */
+.hub[data-view="overview"] .modelZoomClip .modelWrap {
+  left: 410px;
+  top: 236px;
+  transform: scale(0.62);
+  transform-origin: 50% 0;
+}
+
+.hub[data-view="overview"] .modelZoomClip .modelPicture {
+  left: 470px;
+  top: 250px;
+  width: 340px;
+  height: 340px;
+}
+
+.hub[data-view="overview"] .modelZoomClip .modelShadow {
+  left: 520px;
+  top: 548px;
+  width: 240px;
+}
+
+.hub[data-view="overview"] .modelZone {
+  left: 470px;
+  top: 250px;
+  width: 340px;
+  height: 320px;
+}
+
+/* ---- Contact our team: two choices ---- */
+.reachTitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 150px;
+  margin: 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.reachChoices {
+  position: absolute;
+  left: 50%;
+  top: 230px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 28px;
+}
+
+.reachCard {
+  position: relative;
+  overflow: hidden;
+  width: 360px;
+  min-height: 220px;
+  padding: 30px 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.reachCard svg {
+  width: 28px;
+  height: 28px;
+  color: #bfd8ff;
+}
+
+.reachCard:hover,
+.reachCard[data-dwelling] {
+  border-color: rgba(191, 216, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Editing the Overview in the business preview: the headline and description stay centred and full width. */
+.ovHead .editBlock,
+.ovHead .editText {
+  width: 100%;
+  text-align: center;
+}

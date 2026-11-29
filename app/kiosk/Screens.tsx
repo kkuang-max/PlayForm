@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, STORY, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
+import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
 import { BLOCK_KINDS, blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
@@ -20,6 +20,10 @@ export const DWELL_BUTTON_MS = 1200;
 // Button icons, one per job.
 const ICON = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "#BFD8FF", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 /** Talk to our team: a speech bubble with a person. */
+const HandIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" /></svg>
+);
+
 export const TeamIcon = () => (
   <svg {...ICON}>
     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z" />
@@ -348,13 +352,50 @@ export function Hub(props: {
   // A published demo shows only what the business wrote (nothing is made up); before anything is published, the
   // built-in Orbit Earbuds example.
   const gestureText: GestureText = demo ? (demo.gestureText ?? { whole: "", parts: {} }) : SAMPLE_GESTURE_TEXT;
-  const zoomText = zoomPart ? gestureText.parts[zoomPart] : undefined;
-  const zoomName = zoomPart ? (demo ? zoomPart : (SAMPLE_PART_NAMES[zoomPart] ?? zoomPart)) : "";
+  // Explore the parts: pointing at (or zooming into) a part shows just that part's details on the right.
+  const focusPart = zoomPart ?? hoverPart;
+  const focusText = focusPart ? gestureText.parts[focusPart] : undefined;
+  const focusName = focusPart ? (demo ? focusPart : (SAMPLE_PART_NAMES[focusPart] ?? focusPart)) : "";
+  const isOverview = view.id === "overview";
+  // Overview: selling points on the left of the product; use cases, specs and other text on the right.
+  const headBlocks = blocks.filter((b) => b.type === "headline" || b.type === "description");
+  const leftBlocks = blocks.filter((b) => b.type === "feature");
+  const rightBlocks = blocks.filter((b) => b.type !== "headline" && b.type !== "description" && b.type !== "feature");
+  const showBlock = (b: Block) => {
+    const i = blocks.indexOf(b);
+    return be ? <EditBlock key={b.id} b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock key={b.id} b={b} />;
+  };
+  // The same two buttons, in the same place, on every page: back on the left, forward on the right.
+  const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
+  const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <>
+    <div className={styles.hub} data-view={view.id}>
       <div className={styles.eyebrow}>
         {demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
       </div>
+
+      {/* The pages, as tabs along the top. */}
+      {!zoomPart && (
+        <nav className={styles.hubTabs} aria-label="Pages">
+          {[{ id: "what", label: "OVERVIEW" }, { id: "how", label: "PARTS" }, { id: "specs", label: "KEY SPECS" }].map((x) => {
+            const on = isOverview ? x.id === "what" : t.id === x.id;
+            return (
+              <button key={x.id} type="button" className={styles.hubTab} data-dwell={DWELL_TOPIC_MS} data-dwell-mouse="" data-current={on ? "" : undefined} aria-current={on ? "page" : undefined} onClick={() => props.onPick(topicIndex(x.id))}>
+                {x.label}
+                <span className={styles.dwellBar} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* How to use it: one quiet line under the tabs. */}
+      {!props.editorPreview && (
+        <div className={styles.hubHint} role="status">
+          <HandIcon />
+          <span key={props.guide.title}><b>{props.guide.title.charAt(0) + props.guide.title.slice(1).toLowerCase()}</b> · <span style={props.guide.tip ? { color: props.accent } : undefined}>{props.guide.sub}</span></span>
+        </div>
+      )}
 
       {/* The model, larger now there's no topic list: holding over it stops it turning (and in Explore the parts pulls
           the pointed part out); pinching zooms in on that part. data-model-zone is the area the kiosk treats as "over
@@ -370,52 +411,47 @@ export function Hub(props: {
       </div>
       </div>
 
-      {/* Between the two views: Explore the parts from the Overview, back from Explore. */}
-      {!zoomPart && !props.editorPreview && (view.id === "overview" ? (
-        <HandButton className={styles.exploreBtn} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex("how"))}>
-          EXPLORE THE PARTS <span aria-hidden="true">→</span>
+      {!zoomPart && !props.editorPreview && back && (
+        <HandButton className={`${styles.navBtn} ${styles.navBack}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(back.to))}>
+          <span aria-hidden="true">←</span> {back.label}
         </HandButton>
-      ) : (
-        <HandButton className={styles.exploreBtn} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex("what"))}>
-          <span aria-hidden="true">←</span> BACK TO OVERVIEW
+      )}
+      {!zoomPart && !props.editorPreview && forward && (
+        <HandButton className={`${styles.navBtn} ${styles.navForward}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(forward.to))}>
+          {forward.label} <span aria-hidden="true">→</span>
         </HandButton>
-      ))}
+      )}
 
-      {zoomPart ? (
-      <section key={`zoom-${zoomPart}`} className={styles.panel} data-panel="" aria-live="polite">
-        <span className={styles.panelKicker}>EXPLORE THE PARTS</span>
-        <h1 className={styles.panelTitle}>{zoomName}</h1>
+      {focusPart && !isOverview && !edit ? (
+      <section key={`part-${focusPart}`} className={styles.panel} data-panel="" aria-live="polite">
+        <span className={styles.panelKicker}>{zoomPart ? "ZOOMED IN" : "PARTS"}</span>
+        <h1 className={styles.panelTitle}>{focusName}</h1>
         <div className={styles.partDetail}>
-          {zoomText?.hover && <span className={styles.partDetailLead}>{zoomText.hover}</span>}
-          {zoomText?.pinch && <p className={styles.partDetailBody}>{zoomText.pinch}</p>}
-          {zoomText?.specs && (
+          {focusText?.hover && <span className={styles.partDetailLead}>{focusText.hover}</span>}
+          {focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
+          {focusText?.specs && (
             <div className={styles.partDetailSpecs}>
               <span className={styles.partDetailLabel}>SPECS</span>
-              <span>{zoomText.specs}</span>
+              <span>{focusText.specs}</span>
             </div>
           )}
+          {!zoomPart && <span className={styles.partDetailHint}>Spread your fingers to zoom in</span>}
         </div>
       </section>
       ) : view.id === "overview" ? (
-      // The Overview: one composition of content blocks.
-      <section key="overview" className={styles.panel} data-panel="" aria-live="polite">
-        {be ? (
-          <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
-        ) : (
-          <span className={styles.productName}>{productName}</span>
-        )}
-        <div className={styles.blocks}>
-          {blocks.map((b, i) => {
-            const kind = kindOf(b.type);
-            // A label above a run of use cases or specs (on the kiosk, only when the run has something in it).
-            const runStart = !!kind.runLabel && blocks[i - 1]?.type !== b.type && (!!be || blocks.slice(i).some((x) => x.type === b.type && !!x.text.trim()));
-            return (
-              <Fragment key={b.id}>
-                {runStart && <span className={styles.runLabel}>{kind.runLabel}</span>}
-                {be ? <EditBlock b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock b={b} />}
-              </Fragment>
-            );
-          })}
+      // The Overview: the headline above the product, selling points on its left, the rest on its right.
+      <section key="overview" className={styles.overview} data-panel="" aria-live="polite">
+        <div className={styles.ovHead}>
+          {be ? (
+            <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
+          ) : (
+            <span className={styles.productName}>{productName}</span>
+          )}
+          {headBlocks.map(showBlock)}
+        </div>
+        <div className={`${styles.ovCol} ${styles.ovLeft}`}>{leftBlocks.map(showBlock)}</div>
+        <div className={`${styles.ovCol} ${styles.ovRight}`}>
+          {rightBlocks.map(showBlock)}
           {be && <AddBlock onAdd={be.onAdd} />}
         </div>
       </section>
@@ -450,49 +486,49 @@ export function Hub(props: {
             <button type="button" className={styles.editAdd} data-editor-only="" onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
           )}
         </div>
-        {!props.editorPreview && (
-          <HandButton className={styles.specsLink} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(t.id === "how" ? "specs" : "how"))}>
-            {t.id === "how" ? <>KEY SPECS <span aria-hidden="true">→</span></> : <><span aria-hidden="true">←</span> PARTS</>}
-          </HandButton>
-        )}
       </section>
       )}
 
-      {!props.editorPreview && (
-      <div className={styles.guide}>
-        <span key={props.guide.title} className={styles.guideTitle}>
-          {props.guide.title}
-        </span>
-        <span className={styles.guideSub} style={props.guide.tip ? { color: props.accent } : undefined}>
-          {props.guide.sub}
-        </span>
-        {props.attract && (
-          <span className={styles.attractDots} aria-hidden="true">
-            {STORY.map((id) => (
-              <span key={id} data-on={id === base.id ? "" : undefined} />
-            ))}
-          </span>
-        )}
-      </div>
-      )}
       {/* The ways to follow up, together along the bottom (Talk to our team used to sit top right). The business
           portal's preview leaves the bar out: its sidebar opens those screens, and its warnings sit here instead. */}
       {!props.editorPreview && (
       <div className={styles.hubActions}>
-        <HandButton className={styles.pillBtn} onClick={props.onTeam}>
-          <TeamIcon />
-          TALK TO OUR TEAM
-        </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />
           GET DIGITAL BROCHURE
         </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onContact}>
-          <ContactIcon />
-          GIVE US YOUR CONTACT
+          <TeamIcon />
+          CONTACT OUR TEAM
         </HandButton>
       </div>
       )}
+    </div>
+  );
+}
+
+/** One way to reach the team, two choices: someone comes over now, or the team follows up later. */
+export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack: () => void }) {
+  const productName = useProductName();
+  return (
+    <>
+      <div className={styles.eyebrow}>{named(productName, "CONTACT OUR TEAM")}</div>
+      <BackLink onBack={props.onBack} />
+      <h1 className={styles.reachTitle}>HOW WOULD YOU LIKE TO REACH US?</h1>
+      <div className={styles.reachChoices}>
+        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onNow}>
+          <TeamIcon />
+          <span className={styles.leadCardTitle}>TALK TO SOMEONE NOW</span>
+          <span className={styles.leadCardBody}>A team member comes over to you at the booth.</span>
+          <span className={styles.dwellBar} aria-hidden="true" />
+        </button>
+        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onLater}>
+          <ContactIcon />
+          <span className={styles.leadCardTitle}>CONTACT ME LATER</span>
+          <span className={styles.leadCardBody}>Leave your details and we’ll follow up after the event.</span>
+          <span className={styles.dwellBar} aria-hidden="true" />
+        </button>
+      </div>
     </>
   );
 }

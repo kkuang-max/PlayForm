@@ -7,7 +7,7 @@ import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
 import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
-import { Brochure, Contact, DemoContext, Hub, ModelFileContext, Team } from "./Screens";
+import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
 import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
@@ -19,7 +19,7 @@ const ACCENT = "#BFD8FF";
 const STAGE_W = 1280;
 const STAGE_H = 720;
 
-type Screen = "hub" | "staff" | "brochure" | "contact";
+type Screen = "hub" | "reach" | "staff" | "brochure" | "contact";
 const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kiosk goes back here when it starts over)
 
 // Timing.
@@ -1013,8 +1013,11 @@ export default function Kiosk() {
             attract={!present}
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
-            onContact={() => go("contact")}
+            onContact={() => go("reach")}
           />
+        )}
+        {screen === "reach" && (
+          <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}
         {screen === "staff" && (
           <Team session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={ACCENT} />
