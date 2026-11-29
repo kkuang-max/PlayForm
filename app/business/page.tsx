@@ -947,6 +947,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>QUICK SETUP</h1><p>Upload two files. AI builds every section, and you can edit any of it after.</p></div>
+        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.autoUploads}>
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>1 · PRODUCT DOC</h2>
@@ -1106,6 +1107,7 @@ export default function BusinessPage() {
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
+          <div className={styles.railProgress}>{stepper}</div>
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
             {EXPERIENCE.map(navButton)}
@@ -1187,6 +1189,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>UPLOAD</h1><p>Upload a 3D rendering or model of your product</p></div>
+        <div className={styles.progressAt}>{stepper}</div>
         <FileButton accept={MODEL_ACCEPT} className={`${styles.drop} ${styles.manualLeft} ${styles.dropTall}`} onFile={onModelFile}>
           {modelBusy ? <span className={styles.spinner} /> : <UploadIcon w={104} h={132} sw={1.4} />}
           <b>{modelBusy ? "FINDING THE PARTS…" : model ? "REPLACE" : "UPLOAD"}</b>
@@ -1220,6 +1223,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>{s.label.toUpperCase()}</h1><p>{PROMPTS[s.id] ?? "Describe this part of your product"}</p></div>
+        <div className={styles.progressAt}>{stepper}</div>
         <div
           className={`${styles.card} ${styles.manualLeft} ${styles.inputCard}`}
           onDragOver={(e) => e.preventDefault()}
@@ -1320,6 +1324,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>INTERACTIONS</h1><p>Scroll through {model ? `the parts of ${model.fileName}` : "the parts"} and map each gesture</p></div>
+        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.listTools}>
           <button type="button" className={styles.dashedBtn} disabled={!slide} title={slide ? `Add a swipe that shows ${slide.label}` : "Upload a 3D model first"} onClick={() => slide && save({ ...config, mappings: [...config.mappings, { gesture: nextSwipe, sectionId: config.sections[0].id, part: slide.label, mode: "Highlight" }] })}>+ ADD INTERACTION</button>
         </div>
@@ -1404,7 +1409,6 @@ export default function BusinessPage() {
           <button type="button" role="tab" aria-selected={mode === "manual"} onClick={() => switchMode("manual")}>MANUAL</button>
         </div>
         </>)}
-        {!gate && screen.name !== "account" && stepper}
         {body}
         <div ref={setCellLayer} className={styles.cellLayer} />
         {notice && <div role="status" className={styles.toast}>{notice}</div>}

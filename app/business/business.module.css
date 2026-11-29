@@ -117,11 +117,7 @@
 
 /* ---- Progress: a slim segmented bar in the top bar, with the step's name ---- */
 .progress {
-  position: absolute;
-  left: 400px;
-  top: 15px;
-  z-index: 3;
-  width: 300px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -181,13 +177,24 @@
 }
 
 .progressSeg[data-state="done"]::before {
-  background: rgba(200, 216, 255, 0.55);
+  background: rgba(200, 216, 255, 0.45);
 }
 
-/* The current step: full accent and a soft glow, so it stands out by more than colour. */
+/* The current step: the full accent (and the step name above names it, so it isn't colour alone). */
 .progressSeg[data-state="current"]::before {
   background: #c8d8ff;
-  box-shadow: 0 0 8px rgba(200, 216, 255, 0.55);
+}
+
+/* Where it sits: on the right, level with the page title (screens with a title); at the top of the editor's sidebar. */
+.progressAt {
+  position: absolute;
+  right: 114px;
+  top: 88px;
+  width: 280px;
+}
+
+.railProgress {
+  margin-bottom: 18px;
 }
 
 .progressSeg:focus-visible {
