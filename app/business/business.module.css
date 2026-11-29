@@ -2915,3 +2915,23 @@
 }
 
 /* ---- One frame for every setup step: 80 px each side, title row at 78, content from 168, buttons ending at 671. */
+
+/* Manual: the page as visitors see it, live and editable (same as the Auto editor's preview). */
+.livePreviewCard {
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.livePreviewBox {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.livePreviewHint {
+  margin: 0;
+  font-size: 12px;
+  color: #9aa0b3;
+}
