@@ -164,8 +164,8 @@ export function SignIn() {
   };
 
   return (
-    <>
-      <div className={styles.guide}>
+    <div className={styles.authWrap}>
+      <div className={styles.authHead}>
         <h1>{mode === "in" ? "SIGN IN" : "CREATE AN ACCOUNT"}</h1>
         <p>Your demo, your booths and the leads your kiosks collect are saved to your account.</p>
       </div>
@@ -193,7 +193,7 @@ export function SignIn() {
           </button>
         </p>
       </form>
-    </>
+    </div>
   );
 }
 
