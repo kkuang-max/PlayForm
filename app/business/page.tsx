@@ -139,7 +139,7 @@ function GestureIcon({ gesture, compact }: { gesture: string; compact?: boolean 
 // ---- Small building blocks ---------------------------------------------------------
 /** Setup progress, in the top bar: "STEP 2 OF 3 · Edit your demo" over a thin segmented bar. Each segment jumps to
  *  its step. */
-function Progress({ steps, current, onJump }: { steps: string[]; current: number; onJump: (i: number) => void }) {
+function Progress({ steps, current, onJump, reachable = steps.length - 1, lockedNote }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
   return (
     <nav className={styles.progress} aria-label="Setup progress">
       <span className={styles.progressText}>
@@ -153,10 +153,11 @@ function Progress({ steps, current, onJump }: { steps: string[]; current: number
             type="button"
             className={styles.progressSeg}
             data-state={i < current ? "done" : i === current ? "current" : "todo"}
+            disabled={i > reachable}
             onClick={() => onJump(i)}
             aria-label={`Step ${i + 1}: ${label}`}
             aria-current={i === current ? "step" : undefined}
-            title={label}
+            title={i > reachable && lockedNote ? lockedNote : label}
           />
         ))}
       </span>
@@ -949,7 +950,8 @@ export default function BusinessPage() {
   // Progress steps for the current flow.
   const autoStep = screen.name === "a-upload" ? 0 : screen.name === "a-edit" ? 1 : 2;
   const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : { name: "i-list" });
-  const stepper = <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} />;
+  // Nothing past the upload step until there is a 3D model: the parts, gestures and kiosk all come from it.
+  const stepper = <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} reachable={model ? 2 : 0} lockedNote="Upload a 3D model first" />;
   const backFromGestures = () => go({ name: "a-edit", id: config.sections[0].id });
 
   // ---- Screens ----------------------------------------------------------------
@@ -1004,15 +1006,17 @@ export default function BusinessPage() {
           </p>
         ) : (
           <p className={styles.manualHint}>
-            {docFile
+            {docFile && !model
+              ? "Now add the 3D model: its parts are what visitors explore."
+              : docFile
               ? "The AI writes every page from your doc. You can change anything after."
               : model
                 ? "No product doc? Continue and write it yourself. You can generate it with AI from a doc at any time."
-                : "Upload a product doc and the AI writes your demo, or just a 3D model to write it yourself."}
+                : "Upload a 3D model to start. Add a product doc and the AI writes the demo for you."}
           </p>
         )}
         {docFile || !model ? (
-          <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile} title={docFile ? undefined : "Upload a product doc or a 3D model first"}>BUILD MY DEMO <Arrow /></button>
+          <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile || !model} title={!model ? "Upload a 3D model first" : undefined}>BUILD MY DEMO <Arrow /></button>
         ) : (
           <button type="button" className={styles.primaryBtn} onClick={() => go({ name: "a-edit", id: config.sections[0].id })} disabled={modelBusy}>CONTINUE WITHOUT A DOC <Arrow /></button>
         )}

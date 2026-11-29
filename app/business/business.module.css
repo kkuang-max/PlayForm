@@ -143,8 +143,17 @@
   transition: background 0.2s ease;
 }
 
-.progressSeg:hover::before {
+.progressSeg:not(:disabled):hover::before {
   background: rgba(255, 255, 255, 0.3);
+}
+
+/* Not reachable yet (no 3D model): dimmer, and not clickable. */
+.progressSeg:disabled {
+  cursor: not-allowed;
+}
+
+.progressSeg:disabled::before {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .progressSeg[data-state="done"]::before {
