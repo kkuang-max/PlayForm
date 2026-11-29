@@ -890,7 +890,7 @@ export default function BusinessPage() {
   const interactionStatus = (): Status => {
     const pt = config.partText ?? {};
     const names = model?.parts.map((p) => p.name) ?? [];
-    const needed = [pt["Whole product"]?.hover ?? "", ...names.flatMap((n) => [pt[n]?.hover ?? "", pt[n]?.pinch ?? ""])];
+    const needed = [pt["Whole product"]?.hover ?? "", ...names.flatMap((n) => [pt[n]?.off?.includes("hover") ? "off" : pt[n]?.hover ?? "", pt[n]?.off?.includes("pinch") ? "off" : pt[n]?.pinch ?? ""])];
     const filled = needed.filter((t) => t.trim()).length;
     return filled === 0 ? "insufficient" : filled < needed.length ? "attention" : "good";
   };
@@ -967,7 +967,7 @@ export default function BusinessPage() {
             <p className={styles.cardFoot}>PRD, one-pager or spec sheet · pdf (up to 4 MB), txt, md</p>
           </div>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>2 · 3D MODEL</h2>
+            <h2 className={styles.cardTitle}>2 · 3D MODEL <span className={styles.required} title="Required">*</span></h2>
             {modelBusy ? (
               <div className={styles.dropDone}><span className={styles.spinner} /><span className={styles.mutedSmall}>Finding the parts…</span></div>
             ) : model ? (
@@ -1055,7 +1055,6 @@ export default function BusinessPage() {
       { id: "how", label: "Explore the parts", status: statusFor("explore") },
       { id: "how", label: "Parts", sub: true },
       { id: "specs", label: "Key specs", sub: true },
-      { id: "gestures", label: "Gestures", sub: true, status: gestureStatus },
       { id: "idle", label: "Idle animation" },
     ];
     const FOLLOW_NAV: NavItem[] = [
@@ -1186,26 +1185,30 @@ export default function BusinessPage() {
     const whole = !slide || slide.label === "Whole product";
     const text = slide ? { ...EMPTY_PART_TEXT, ...config.partText?.[slide.label] } : EMPTY_PART_TEXT;
     const set = (patch: Partial<PartText>) => slide && setPartText(slide.label, patch);
-    type GRow = { icon: "right" | "reset"; gesture: string; does: string; key?: keyof PartText; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture };
+    type GRow = { icon: "right" | "reset"; gesture: string; does: string; page: string; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
     const rows: GRow[] = whole
       ? [
-          { icon: "right", gesture: "Hover", does: "Pauses the spin", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "—", fixed: "Not used on the whole product" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Pauses the spin", page: "Overview", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "—", page: "—", fixed: "Not used on the whole product" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
         ]
       : [
-          { icon: "right", gesture: "Hover", does: "Lights it up", key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "Zooms in", key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
-          { icon: "right", gesture: "Pinch", does: "Shows specs", key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Lights it up", page: "Parts & specs", removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "Zooms in", page: "Parts & specs", removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
+          { icon: "right", gesture: "Pinch", does: "Shows specs", page: "Parts & specs", removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
         ];
+    // Gestures removed for this part (pinch off takes the specs with it).
+    const off = new Set(text.off ?? []);
+    const isOff = (r: GRow) => !!r.key && !whole && (off.has(r.key) || (r.key === "specs" && off.has("pinch")));
+    const setOff = (k: "hover" | "pinch" | "specs", on: boolean) => { const n = new Set(off); if (on) n.add(k); else n.delete(k); set({ off: [...n] }); if (on) setGestureDemo(null); };
     // The row being played, if it belongs to the part shown.
     // Sliding to another part plays the same gesture on it (or shows the plain slide where that gesture isn't used).
     const playIndex = gestureDemo ? rows.findIndex((r) => r.demo === gestureDemo.demo) : -1;
     const playing = gestureDemo && slide && playIndex >= 0 ? { ...gestureDemo, row: playIndex, part: slide.label } : null;
     const playRow = playing ? rows[playing.row] : undefined;
     const modelPart = slide && model ? model.parts.find((p) => p.name === slide.label) : undefined;
-    const play = (i: number) => { const d = rows[i]?.demo; if (d) setGestureDemo((g) => ({ demo: d, n: (g?.n ?? 0) + 1 })); };
+    const play = (i: number) => { const r = rows[i]; if (r?.demo && !isOff(r)) setGestureDemo((g) => ({ demo: r.demo!, n: (g?.n ?? 0) + 1 })); };
     body = (
       <>
         {slides.length === 0 ? (
@@ -1238,7 +1241,7 @@ export default function BusinessPage() {
         />
         )}
         <div className={`${styles.card} ${styles.gestureCard}`}>
-          <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>WHAT IT SAYS</span></div>
+          <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
             {slide && rows.map((r, i) => (
@@ -1246,18 +1249,32 @@ export default function BusinessPage() {
                 key={`${slide.label}-${i}`}
                 className={styles.gestureRow}
                 data-match={playing ? (playing.row === i ? "" : undefined) : i === 0 ? "" : undefined}
-                data-playable={r.demo ? "" : undefined}
-                title={r.demo ? `Show ${r.gesture.toLowerCase()} on the whole product` : undefined}
+                data-playable={r.demo && !isOff(r) ? "" : undefined}
+                data-off={isOff(r) ? "" : undefined}
+                title={r.demo && !isOff(r) ? `Show ${r.gesture.toLowerCase()} on the whole product` : undefined}
                 onClick={() => play(i)}
               >
                 <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
                 <span className={styles.gestureCell}>{r.gesture}</span>
                 <span className={`${styles.gestureCell} ${styles.gestureDoes}`}>{r.does}</span>
-                {r.key ? (
+                <span className={`${styles.gestureCell} ${styles.gesturePage}`}>{r.page}</span>
+                {isOff(r) ? (
+                  <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>
+                    {r.key === "specs" && off.has("pinch") && !off.has("specs") ? "Off with pinch" : `Removed for ${slide.label}`}
+                  </span>
+                ) : r.key ? (
                   <Cell label={r.label ?? r.gesture} placeholder={r.placeholder} value={text[r.key]} onChange={(v) => set({ [r.key!]: v })} />
                 ) : (
                   <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>{r.fixed}</span>
                 )}
+                {r.removable && r.key ? (
+                  r.key === "specs" && off.has("pinch") ? <span /> :
+                  isOff(r) ? (
+                    <button type="button" className={styles.gestureRestore} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`} title="Add it back">+</button>
+                  ) : (
+                    <button type="button" className={styles.gestureRemove} onClick={(e) => { e.stopPropagation(); setOff(r.key!, true); }} aria-label={`Remove ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) for ${slide.label}`} title={`Remove for ${slide.label}`}>×</button>
+                  )
+                ) : <span />}
               </div>
             ))}
           </div>
@@ -1385,6 +1402,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
   overlay?: ReactNode; // a gesture playing on the whole product, over the slides
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null); // the whole card takes the wheel, so hovering is enough to scroll
   const shown = useRef(index); // the slide the scroll position is on
   const target = useRef(index); // the slide we're scrolling to
   const count = useRef(slides.length);
@@ -1432,13 +1450,14 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       }
     };
     const touchEnd = () => { startY = null; };
-    el.addEventListener("wheel", wheel, { passive: false });
+    const area = card.current ?? el;
+    area.addEventListener("wheel", wheel, { passive: false });
     el.addEventListener("touchstart", touchStart, { passive: true });
     el.addEventListener("touchmove", touchMove, { passive: false });
     el.addEventListener("touchend", touchEnd);
     el.addEventListener("touchcancel", touchEnd);
     return () => {
-      el.removeEventListener("wheel", wheel);
+      area.removeEventListener("wheel", wheel);
       el.removeEventListener("touchstart", touchStart);
       el.removeEventListener("touchmove", touchMove);
       el.removeEventListener("touchend", touchEnd);
@@ -1474,7 +1493,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
   const slide = slides[index];
 
   return (
-    <div className={`${styles.card} ${styles.viewer}`}>
+    <div ref={card} className={`${styles.card} ${styles.viewer}`} onMouseEnter={() => scroller.current?.focus({ preventScroll: true })}>
       <div
         ref={scroller}
         className={styles.viewerScroll}
