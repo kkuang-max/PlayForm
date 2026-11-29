@@ -2313,20 +2313,22 @@ video.camVideo {
 
 .ovCol {
   position: absolute;
-  top: 290px;
-  width: 300px;
+  top: 230px;
+  height: 320px;
+  width: 280px;
   display: flex;
   flex-direction: column;
+  justify-content: center; /* both columns sit level with the product, however many points each has */
 }
 
 .ovLeft {
-  left: 120px;
+  left: 96px;
   align-items: flex-end;
   text-align: right;
 }
 
 .ovRight {
-  right: 120px;
+  right: 96px;
 }
 
 /* Each point on its own line, with a hairline between (no section labels). */
@@ -2367,32 +2369,40 @@ video.camVideo {
   display: none;
 }
 
-/* The product, centred and a little smaller, between the two columns. */
+/* The product, centred and large, between the two columns. */
 .hub[data-view="overview"] .modelZoomClip .modelWrap {
   left: 410px;
-  top: 236px;
-  transform: scale(0.62);
+  top: 200px;
+  transform: scale(0.82);
   transform-origin: 50% 0;
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelPicture {
-  left: 470px;
-  top: 250px;
-  width: 340px;
-  height: 340px;
+  left: 430px;
+  top: 170px;
+  width: 420px;
+  height: 420px;
 }
 
 .hub[data-view="overview"] .modelZoomClip .modelShadow {
-  left: 520px;
+  left: 490px;
   top: 548px;
-  width: 240px;
+  width: 300px;
 }
 
 .hub[data-view="overview"] .modelZone {
-  left: 470px;
-  top: 250px;
-  width: 340px;
-  height: 320px;
+  left: 430px;
+  top: 200px;
+  width: 420px;
+  height: 350px;
+}
+
+/* Explore the parts: the model fills the left half. */
+.hub[data-view="explore"] .modelZoomClip .modelPicture {
+  left: 110px;
+  top: 60px;
+  width: 520px;
+  height: 520px;
 }
 
 /* ---- Contact our team: two choices ---- */

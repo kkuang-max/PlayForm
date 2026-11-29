@@ -135,7 +135,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
       const camera = new THREE.PerspectiveCamera(30, 1, radius / 100, radius * 100);
       const viewDir = new THREE.Vector3(1, 0.55, 1.4).normalize();
-      const dist = (radius / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02;
+      const dist = (radius / Math.sin(THREE.MathUtils.degToRad(15))) * 0.8; // the bounding sphere is generous: frame a little tighter so the model fills its space
       const camPos = viewDir.clone().multiplyScalar(dist);
       const camLook = new THREE.Vector3();
       camera.position.copy(camPos);
@@ -195,7 +195,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.
-        let wantPos = viewDir.clone().multiplyScalar(dist * (1 + 0.6 * explode));
+        let wantPos = viewDir.clone().multiplyScalar(dist * (1 + 0.35 * explode));
         let wantLook = new THREE.Vector3();
         if (how === "Zoom in" && focus) {
           const c = focus.center.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), pivot.rotation.y);

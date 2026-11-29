@@ -444,9 +444,7 @@ export function Hub(props: {
         <div className={styles.ovHead}>
           {be ? (
             <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
-          ) : (
-            <span className={styles.productName}>{productName}</span>
-          )}
+          ) : null /* the name is already in the top-left corner */}
           {headBlocks.map(showBlock)}
         </div>
         <div className={`${styles.ovCol} ${styles.ovLeft}`}>{leftBlocks.map(showBlock)}</div>
