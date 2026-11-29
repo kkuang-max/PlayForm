@@ -65,11 +65,11 @@ const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
-const REVIEW_TOP = 128; // just under the title, so the preview can span to the progress bar's right edge
+const REVIEW_TOP = 108; // just under the title, so the preview can span to the progress bar's right edge
 const MAX_STAGE_W = 1640;
 const PAGE_X = 80; // side margin on every setup step
 const PAGE_BOTTOM = 49; // the footer buttons end here on every step
-const REVIEW_BOTTOM = 115; // the preview ends above the Back / Next row, like every step's content
+const REVIEW_BOTTOM = 104; // the preview ends above the Back / Next row, like every step's content
 const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - PAGE_X, Math.floor(((STAGE_H - REVIEW_TOP - REVIEW_BOTTOM) * 16) / 9));
 /** The preview's top: it ends just above the Back / Next row. */
 const reviewTop = (w: number) => STAGE_H - REVIEW_BOTTOM - Math.round((w * STAGE_H) / STAGE_W);
@@ -1017,7 +1017,6 @@ export default function BusinessPage() {
   if (screen.name === "a-upload") {
     body = (
       <>
-        <div className={styles.guide}><h1>QUICK SETUP</h1><p>Upload two files. AI builds every section, and you can edit any of it after.</p></div>
         <div className={styles.autoUploads}>
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>1 · PRODUCT DOC</h2>
@@ -1143,7 +1142,6 @@ export default function BusinessPage() {
       <>
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
-        <div className={styles.guide}><h1>EDIT YOUR DEMO</h1><p>Click any text on the kiosk to change it. Pick a page on the left.</p></div>
         <aside className={styles.reviewRail} style={{ top: reviewTop(reviewW), width: reviewLeft(stageW, reviewW) - PAGE_X - 18, height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
@@ -1229,7 +1227,6 @@ export default function BusinessPage() {
   if (screen.name === "m-model") {
     body = (
       <>
-        <div className={styles.guide}><h1>UPLOAD</h1><p>Upload a 3D rendering or model of your product</p></div>
         <FileButton accept={MODEL_ACCEPT} className={`${styles.drop} ${styles.manualLeft} ${styles.dropTall}`} onFile={onModelFile}>
           {modelBusy ? <span className={styles.spinner} /> : <UploadIcon w={104} h={132} sw={1.4} />}
           <b>{modelBusy ? "FINDING THE PARTS…" : model ? "REPLACE" : "UPLOAD"}</b>
@@ -1266,7 +1263,6 @@ export default function BusinessPage() {
       : page.sections.some((id) => { const x = config.sections.find((y) => y.id === id); return !!x && (!!x.title.trim() || x.rows.length > 0); });
     body = (
       <>
-        <div className={styles.guide}><h1>{page.label.toUpperCase()}</h1><p>{page.prompt}</p></div>
         <div
           className={`${styles.card} ${styles.manualLeft} ${styles.inputCard}`}
           onDragOver={(e) => e.preventDefault()}
@@ -1358,7 +1354,6 @@ export default function BusinessPage() {
     const nextSwipe = GESTURES.find((g) => g !== "Point / hover" && !config.mappings.some((m) => m.gesture === g)) ?? GESTURES[0];
     body = (
       <>
-        <div className={styles.guide}><h1>INTERACTIONS</h1><p>Scroll through {model ? `the parts of ${model.fileName}` : "the parts"} and map each gesture</p></div>
         <div className={styles.listTools}>
           <button type="button" className={styles.dashedBtn} disabled={!slide} title={slide ? `Add a swipe that shows ${slide.label}` : "Upload a 3D model first"} onClick={() => slide && save({ ...config, mappings: [...config.mappings, { gesture: nextSwipe, sectionId: config.sections[0].id, part: slide.label, mode: "Highlight" }] })}>+ ADD INTERACTION</button>
         </div>

@@ -188,8 +188,8 @@
 /* Where it sits: on the right, level with the page title (screens with a title); at the top of the editor's sidebar. */
 .progressAt {
   position: absolute;
-  right: 80px;
-  top: 70px;
+  left: 80px; /* the step's name and progress take the place of a page title */
+  top: 64px;
   z-index: 3;
   width: 440px;
 }
@@ -493,7 +493,7 @@
 .autoUploads {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 1120px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -501,7 +501,7 @@
 }
 
 .autoUploads > .card {
-  height: 412px;
+  height: 440px;
   padding: 25px 29px;
   display: flex;
   flex-direction: column;
@@ -534,7 +534,7 @@
 }
 
 .drop {
-  height: 298px;
+  height: 326px;
   font-size: 17px;
 }
 
@@ -550,7 +550,7 @@
 }
 
 .dropDone {
-  height: 298px;
+  height: 326px;
   border: 1px solid rgba(200, 216, 255, 0.55);
   background: rgba(200, 216, 255, 0.08);
   gap: 12px;
@@ -583,7 +583,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 568px;
+  top: 572px;
   margin: 0;
   text-align: center;
   font-size: 15px;
@@ -837,17 +837,17 @@
 .manualLeft {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 440px;
-  height: 466px;
+  height: 504px;
 }
 
 .manualRight {
   position: absolute;
   left: 548px;
-  top: 136px;
+  top: 108px;
   width: 652px;
-  height: 466px;
+  height: 504px;
   border-radius: 24px;
   background: #1b2036;
 }
@@ -1068,7 +1068,7 @@
 .listTools {
   position: absolute;
   right: 100px; /* inside the gesture card's top-right corner */
-  top: 148px;
+  top: 120px;
   z-index: 2;
   display: flex;
   gap: 10px;
@@ -1077,9 +1077,9 @@
 .gestureCard {
   position: absolute;
   left: 488px;
-  top: 136px;
+  top: 108px;
   width: 712px;
-  height: 466px;
+  height: 504px;
   padding: 19px 25px 16px;
   display: flex;
   flex-direction: column;
@@ -1234,9 +1234,9 @@
 .viewer {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 380px;
-  height: 466px;
+  height: 504px;
   overflow: hidden;
 }
 
@@ -2075,7 +2075,7 @@
 .authCard {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 440px;
   padding: 26px 29px;
   display: flex;
@@ -2145,9 +2145,9 @@
 .leadsCard {
   position: absolute;
   left: 548px;
-  top: 136px;
+  top: 108px;
   width: 652px;
-  height: 466px;
+  height: 504px;
   padding: 20px 22px;
   background: #1b2036;
   display: flex;
@@ -2311,9 +2311,9 @@
 .boothCard {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 440px;
-  height: 466px;
+  height: 504px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -2384,7 +2384,7 @@
 .reviewRail {
   position: absolute;
   left: 80px;
-  top: 136px;
+  top: 108px;
   width: 184px;
   display: flex;
   flex-direction: column;
@@ -2623,7 +2623,7 @@
 .reviewCanvas {
   position: absolute;
   left: 278px;
-  top: 136px;
+  top: 108px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -3012,4 +3012,31 @@
 
 .reviewRail .railSub {
   min-height: 24px;
+}
+
+/* Bottom buttons: the same 36 px height as the top bar's buttons, leaving more room for each step's content. */
+.backLink,
+.footRight,
+.primaryBtn {
+  top: 632px;
+}
+
+.backLink {
+  height: 36px;
+}
+
+.footRight .outlineBtn,
+.footRight .outlineBtnDim {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 18px;
+  font-size: 12px !important;
+  letter-spacing: 0.16em;
+}
+
+.primaryBtn {
+  height: 36px;
+  padding: 0 22px;
+  border-radius: 18px;
+  font-size: 12px !important;
 }
