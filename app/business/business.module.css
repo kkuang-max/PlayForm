@@ -2598,26 +2598,6 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
 
-/* Enlarge: the preview nearly full size, over the portal. Under the toast, so its notes still show. */
-.liveLarge {
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  background: rgba(12, 15, 28, 0.94);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-
-.liveLargeHead {
-  width: 1056px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 /* The sidebar's status wraps rather than being cut off. */
 .railBody .status {
   white-space: normal;

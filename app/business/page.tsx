@@ -59,15 +59,12 @@ type Screen =
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
-// Live kiosk preview widths on the 1280×720 artboard (the kiosk keeps its 16:9 shape).
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 226;
 const REVIEW_TOP = 58;
 const MAX_STAGE_W = 1640;
 const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - 16, Math.floor(((STAGE_H - REVIEW_TOP - 12) * 16) / 9));
-const MANUAL_LIVE_W = 524; // Manual
-const LARGE_W = 1056; // Enlarge
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
 
 // Nothing is filled in until the exhibitor uploads, types or asks the AI: every section starts empty.
@@ -351,6 +348,55 @@ function Modal({ title, children, onClose, actions }: { title: string; children:
   );
 }
 
+// Manual mode's section preview (as on main): the section's text in the kiosk's panel style.
+/** Shows as much as fits; when the content is taller than the box it fades out and offers "Show all".
+ *  With `scroll`, the box also scrolls, and the fade goes away once the end is in view. */
+function Clamp({ title, children, full, className, scroll }: { title: string; children: ReactNode; full?: ReactNode; className?: string; scroll?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
+  const openMore = useContext(MoreContext);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      setOver(el.scrollHeight > el.clientHeight + 2);
+      setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+    });
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  });
+  const onScroll = () => {
+    const el = ref.current;
+    if (el) setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+  };
+  return (
+    <div className={`${styles.clamp} ${className ?? ""}`} data-over={over && !(scroll && atEnd) ? "" : undefined}>
+      <div ref={ref} className={styles.clampInner} data-scroll={scroll ? "" : undefined} onScroll={scroll ? onScroll : undefined} tabIndex={scroll && over ? 0 : undefined}>{children}</div>
+      {over && (
+        <button type="button" className={styles.moreBtn} onClick={() => openMore({ title, content: full ?? children })}>
+          Show all
+        </button>
+      )}
+    </div>
+  );
+}
+
+
+/** A section in full, for the modal. */
+function SectionFull({ section }: { section: Section }) {
+  return (
+    <div className={styles.fullSection}>
+      <p className={styles.fullTitle}>{section.title}</p>
+      {section.rows.map((r, i) => (
+        <div key={i} className={styles.fullRow}><b>{r.a || "—"}</b>{r.b && <span>{r.b}</span>}</div>
+      ))}
+      {section.needsReview && section.reviewNote && <p className={styles.fullNote}>Needs attention: {section.reviewNote}</p>}
+    </div>
+  );
+}
+
 // ---- Page --------------------------------------------------------------------------
 export default function BusinessPage() {
   const [config, setConfig] = useState<BusinessConfig>(defaultConfig);
@@ -371,9 +417,8 @@ export default function BusinessPage() {
   const [cellLayer, setCellLayer] = useState<HTMLDivElement | null>(null); // where open text cells are drawn
   const [sectionDocs, setSectionDocs] = useState<Record<string, File>>({}); // manual: the file attached to each section
   const [formatting, setFormatting] = useState<string | null>(null); // manual: section the AI is formatting
-  // Live kiosk preview: the uploaded model's file for its 3D view, and whether the preview is shown large.
+  // Live kiosk preview: the uploaded model's file for its 3D view.
   const [liveModelFile, setLiveModelFile] = useState<{ name: string; data: ArrayBuffer } | null>(null);
-  const [enlarged, setEnlarged] = useState<string | null>(null); // the topic shown in the large preview
   const [focusBlock, setFocusBlock] = useState<string | null>(null); // a block just added: its text box takes the cursor
   // How far each page's text runs past its space on the kiosk (stage px), as measured on the preview.
   const [overflow, setOverflow] = useState<Record<string, number>>({});
@@ -512,14 +557,6 @@ export default function BusinessPage() {
       .catch(() => { /* the preview shows the model's pictures instead */ });
     return () => { cancelled = true; };
   }, [model]);
-
-  // Escape closes the large preview.
-  useEffect(() => {
-    if (!enlarged) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setEnlarged(null); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [enlarged]);
 
   // Idle animation preview: turn to the next page of the loop every 5 s, as the kiosk does.
   const idlePreview = screen.name === "a-edit" && screen.id === "idle";
@@ -1169,9 +1206,8 @@ export default function BusinessPage() {
         </div>
         <div className={`${styles.card} ${styles.manualRight} ${styles.previewCard}`} data-editing={editingPreview ? "" : undefined}>
           <div className={styles.previewHead}>
-            <span className={styles.previewTitle}>AI PREVIEW · LIVE ON THE KIOSK</span>
+            <span className={styles.previewTitle}>AI PREVIEW · KIOSK PANEL</span>
             <span className={styles.previewBtns}>
-              <button type="button" className={styles.smallPill} onClick={() => setEnlarged(s.id)}>ENLARGE</button>
               <button type="button" className={styles.smallPill} disabled={!hasInput || busy} title={hasInput ? "Ask the AI to write it again" : "Type, paste or attach something first"} onClick={() => formatSection(s.id)}>REGENERATE</button>
               <button type="button" className={styles.smallPill} aria-pressed={editingPreview} onClick={() => setEditingPreview((v) => !v)}>{editingPreview ? "DONE" : "EDIT"}</button>
             </span>
@@ -1190,7 +1226,9 @@ export default function BusinessPage() {
           ) : !s.title.trim() && s.rows.length === 0 ? (
             <p className={styles.emptyPreview}>Nothing to preview yet. Type, paste or attach on the left and press Submit, or press Edit to write it yourself.</p>
           ) : (
-            enlarged ? null : livePreview(s.id, MANUAL_LIVE_W, editTopic)
+            <Clamp scroll className={styles.fill} title={`AI preview · ${s.label}`} full={<SectionFull section={s} />}>
+              <KioskPreview flat section={{ ...s, label: `${String(screen.index + 1).padStart(2, "0")} · ${s.label}` }} />
+            </Clamp>
           )}
           {busy && (
             <div className={styles.previewBusy} role="status">
@@ -1326,15 +1364,6 @@ export default function BusinessPage() {
         <div ref={setCellLayer} className={styles.cellLayer} />
         {notice && <div role="status" className={styles.toast}>{notice}</div>}
         {more && <Modal title={more.title} onClose={() => setMore(null)}>{more.content}</Modal>}
-        {enlarged && (
-          <div className={styles.liveLarge} role="dialog" aria-modal="true" aria-label="Kiosk preview">
-            <div className={styles.liveLargeHead}>
-              <span className={styles.kicker} style={{ color: "#c8d8ff" }}>LIVE ON THE KIOSK · NOT PUBLISHED · CLICK A TOPIC TO SWITCH</span>
-              <button type="button" className={styles.smallPill} autoFocus onClick={() => setEnlarged(null)}>CLOSE</button>
-            </div>
-            {livePreview(enlarged, LARGE_W, (id) => { setEnlarged(id); editTopic(id); })}
-          </div>
-        )}
         {published && (
           <Modal
             title="Published to the kiosk"
@@ -1371,6 +1400,19 @@ export default function BusinessPage() {
     </main>
     </CellLayer.Provider>
     </MoreContext.Provider>
+  );
+}
+
+// What visitors will see for a section, in the kiosk's panel style.
+function KioskPreview({ section, small, flat }: { section: Section; small?: boolean; flat?: boolean }) {
+  return (
+    <div className={`${styles.kioskPreview} ${small ? styles.kioskPreviewSmall : ""} ${flat ? styles.kioskPreviewFlat : ""}`}>
+      <div className={styles.kioskKicker}>{section.label.toUpperCase()}</div>
+      <div className={styles.kioskTitle} data-empty={section.title ? undefined : ""}>{section.title || "No headline yet"}</div>
+      {section.rows.map((r, i) => (
+        <div key={i} className={styles.kioskRow}><span>{r.a || "—"}</span>{r.b && <small>{r.b}</small>}</div>
+      ))}
+    </div>
   );
 }
 
