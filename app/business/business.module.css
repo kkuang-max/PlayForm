@@ -501,7 +501,7 @@
 }
 
 .autoUploads > .card {
-  height: 380px;
+  height: 412px;
   padding: 25px 29px;
   display: flex;
   flex-direction: column;
@@ -534,7 +534,7 @@
 }
 
 .drop {
-  height: 266px;
+  height: 298px;
   font-size: 17px;
 }
 
@@ -550,7 +550,7 @@
 }
 
 .dropDone {
-  height: 266px;
+  height: 298px;
   border: 1px solid rgba(200, 216, 255, 0.55);
   background: rgba(200, 216, 255, 0.08);
   gap: 12px;
