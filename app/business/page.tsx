@@ -80,7 +80,6 @@ const emptySection = (id: string): Section => {
   return { id: t.id, label: t.short, title: "", rows: [] };
 };
 const EMPTY_SECTIONS: Section[] = TOPICS.map((t) => emptySection(t.id));
-const GESTURES = ["1 swipe right", "2 swipes right", "3 swipes right", "4 swipes right", "Swipe up", "Swipe down", "Swipe left", "Point / hover"];
 
 // What each section asks for (the subtitle on the section editor).
 const defaultConfig: BusinessConfig = {
@@ -126,16 +125,6 @@ const UploadIcon = ({ w = 26, h = 32, sw = 1.6 }: { w?: number; h?: number; sw?:
 const ResetIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
 );
-function GestureIcon({ gesture, compact }: { gesture: string; compact?: boolean }) {
-  const g = gesture.toLowerCase();
-  if (g.includes("up")) return <Arrow dir="up" size={16} color="#C8D8FF" />;
-  if (g.includes("down")) return <Arrow dir="down" size={16} color="#C8D8FF" />;
-  if (g.includes("left")) return <Arrow dir="left" size={16} color="#C8D8FF" />;
-  if (g.includes("point")) return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8D8FF" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /></svg>;
-  const n = compact ? 1 : Math.max(1, Math.min(4, parseInt(g, 10) || 1));
-  return <span className={styles.gestureArrows}>{Array.from({ length: n }, (_, i) => <Arrow key={i} dir="right" size={16} color="#C8D8FF" />)}</span>;
-}
-
 // ---- Small building blocks ---------------------------------------------------------
 /** Setup progress, in the top bar: "STEP 2 OF 3 · Edit your demo" over a thin segmented bar. Each segment jumps to
  *  its step. */
@@ -1217,12 +1206,8 @@ export default function BusinessPage() {
     const playRow = playing ? rows[playing.row] : undefined;
     const modelPart = slide && model ? model.parts.find((p) => p.name === slide.label) : undefined;
     const play = (i: number) => { const d = rows[i]?.demo; if (d) setGestureDemo((g) => ({ demo: d, n: (g?.n ?? 0) + 1 })); };
-    const nextSwipe = GESTURES.find((g) => g !== "Point / hover" && !config.mappings.some((m) => m.gesture === g)) ?? GESTURES[0];
     body = (
       <>
-        <div className={styles.listTools}>
-          <button type="button" className={styles.dashedBtn} disabled={!slide} title={slide ? `Add a swipe that shows ${slide.label}` : "Upload a 3D model first"} onClick={() => slide && save({ ...config, mappings: [...config.mappings, { gesture: nextSwipe, sectionId: config.sections[0].id, part: slide.label, mode: "Highlight" }] })}>+ ADD INTERACTION</button>
-        </div>
         {slides.length === 0 ? (
           <div className={`${styles.card} ${styles.viewer} ${styles.viewerEmpty}`}>
             <p className={styles.emptyNote}>No 3D model yet. Upload one to scroll through its parts here.</p>
@@ -1236,8 +1221,6 @@ export default function BusinessPage() {
           onIndex={setPartIndex}
           inContext={inContext}
           onToggleContext={() => setInContext((v) => !v)}
-          gestures={(label) => config.mappings.filter((m) => m.part === label).map((m) => m.gesture)}
-          onRemoveGesture={(label, gesture) => save({ ...config, mappings: config.mappings.filter((m) => !(m.part === label && m.gesture === gesture)) })}
           overlay={playing && playRow?.demo && slide && model ? (
             <GestureDemo
               file={liveFile}
@@ -1393,14 +1376,12 @@ type Slide = { label: string; part: ReactNode; context: ReactNode };
 // eslint-disable-next-line @next/next/no-img-element
 const ModelImage = ({ src }: { src: string }) => <img className={styles.slideImg} src={src} alt="" draggable={false} />;
 
-function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestures, onRemoveGesture, overlay }: {
+function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overlay }: {
   slides: Slide[];
   index: number;
   onIndex: (i: number) => void;
   inContext: boolean;
   onToggleContext: () => void;
-  gestures: (label: string) => string[];
-  onRemoveGesture: (label: string, gesture: string) => void;
   overlay?: ReactNode; // a gesture playing on the whole product, over the slides
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -1491,7 +1472,6 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestur
     el.scrollTo({ top: target.current * el.clientHeight, behavior: "smooth" });
   };
   const slide = slides[index];
-  const used = gestures(slide.label);
 
   return (
     <div className={`${styles.card} ${styles.viewer}`}>
@@ -1524,12 +1504,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestur
       <div className={styles.viewerBottom}>
         <span className={styles.viewerName}>{slide.label}</span>
         <span className={styles.viewerUsed}>
-          {used.length ? used.map((g) => (
-            <span key={g} className={styles.usedChip}>
-              <GestureIcon gesture={g} />{g}
-              <button type="button" className={styles.usedChipRemove} aria-label={`Remove ${g} from ${slide.label}`} onClick={() => onRemoveGesture(slide.label, g)}>×</button>
-            </span>
-          )) : <span className={styles.mutedSmall}>{index === 0 ? "Hover pauses the spin" : "Lights up on hover · zooms in on pinch"}</span>}
+          <span className={styles.mutedSmall}>{index === 0 ? "Hover pauses the spin" : "Lights up on hover · zooms in on pinch"}</span>
         </span>
       </div>
       <div className={styles.stepRail}>

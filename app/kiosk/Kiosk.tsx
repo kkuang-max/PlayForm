@@ -1029,35 +1029,7 @@ export default function Kiosk() {
           <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={ACCENT} />
         )}
 
-        {/* Staff shortcuts reminder (top right): hover or focus to see the key chords. */}
-        <div className={styles.shortcuts}>
-          <button type="button" className={styles.shortcutsIcon} aria-label="Keyboard shortcuts" aria-describedby="kiosk-shortcuts">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="2.5" y="6" width="19" height="12" rx="2" />
-              <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9" />
-            </svg>
-            <span
-              className={styles.statusDot}
-              data-status={status}
-              style={status === "tracking" ? { background: ACCENT, boxShadow: `0 0 8px ${ACCENT}` } : undefined}
-            />
-          </button>
-          <div id="kiosk-shortcuts" role="tooltip" className={styles.shortcutsTip}>
-            <div className={styles.tipStatus}>
-              {STATUS_TEXT[status]}{camOk ? ` · ${swipeMode ? "SWIPE" : "POINT & HOLD"}` : ""}
-            </div>
-            <dl>
-              <dt><kbd>C</kbd> + <kbd>Space</kbd></dt><dd>Camera {cameraOn ? "off" : "on"}</dd>
-              <dt><kbd>C</kbd> + <kbd>⌥ Option</kbd> + <kbd>Space</kbd></dt><dd>{showSelf ? "Hide" : "Show"} camera view</dd>
-              <dt><kbd>C</kbd> + <kbd>S</kbd></dt><dd>Swipe mode {swipeMode ? "off" : "on"}</dd>
-              <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Act like swipes</dd>
-              <dt><kbd>T</kbd></dt><dd>Teach swipes (swipe mode)</dd>
-              <dt><kbd>R</kbd></dt><dd>Start fresh</dd>
-              <dt><kbd>F</kbd></dt><dd>Full screen</dd>
-              <dt><kbd>D</kbd></dt><dd>Tracking debug</dd>
-            </dl>
-          </div>
-        </div>
+        {/* Staff shortcuts (C + key chords) still work; no on-screen icon, so visitors aren't distracted by it. */}
         {debug && <div className={styles.debugLine}>{debug}</div>}
 
         <div
@@ -1118,11 +1090,3 @@ function clearDwell(s: { dwellEl: HTMLElement | null; dwellFired: boolean }) {
   s.dwellFired = false;
 }
 
-const STATUS_TEXT = {
-  off: "CAMERA OFF · TOUCH OR CLICK",
-  loading: "STARTING CAMERA…",
-  ready: "CAMERA READY",
-  tracking: "HAND DETECTED",
-  "no-camera": "NO CAMERA · TOUCH OR CLICK",
-  error: "TRACKING UNAVAILABLE · TOUCH OR CLICK",
-} as const;
