@@ -34,7 +34,6 @@ type Section = {
   reviewNote?: string;
 };
 type Mapping = { gesture: string; sectionId: string; part: string; mode: string };
-type Mode = "auto" | "manual";
 type BusinessConfig = {
   productName: string;
   documentName: string;
@@ -53,8 +52,6 @@ type BusinessConfig = {
 type Screen =
   | { name: "a-upload" }
   | { name: "a-edit"; id: string }
-  | { name: "m-model" }
-  | { name: "m-section"; index: number }
   | { name: "i-list" }
   | { name: "account" };
 
@@ -68,11 +65,11 @@ const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
 const REVIEW_TOP = 108; // just under the title, so the preview can span to the progress bar's right edge
 const MAX_STAGE_W = 1640;
 const PAGE_X = 80; // side margin on every setup step
-const PAGE_BOTTOM = 49; // the footer buttons end here on every step
-const REVIEW_BOTTOM = 104; // the preview ends above the Back / Next row, like every step's content
+const PAGE_BOTTOM = 24; // the footer buttons end here on every step
+const REVIEW_BOTTOM = 76; // the preview ends above the Back / Next row, like every step's content
 const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - PAGE_X, Math.floor(((STAGE_H - REVIEW_TOP - REVIEW_BOTTOM) * 16) / 9));
-/** The preview's top: it ends just above the Back / Next row. */
-const reviewTop = (w: number) => STAGE_H - REVIEW_BOTTOM - Math.round((w * STAGE_H) / STAGE_W);
+/** The preview's top: level with every step's content, under the progress bar (it fits above the Back / Next row). */
+const reviewTop = (w: number) => Math.min(REVIEW_TOP, STAGE_H - REVIEW_BOTTOM - Math.round((w * STAGE_H) / STAGE_W));
 /** The preview's left edge: it lines up on the right with the progress bar; the sidebar takes the space beside it. */
 const reviewLeft = (stageW: number, w: number) => stageW - PAGE_X - w;
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
@@ -86,14 +83,6 @@ const EMPTY_SECTIONS: Section[] = TOPICS.map((t) => emptySection(t.id));
 const GESTURES = ["1 swipe right", "2 swipes right", "3 swipes right", "4 swipes right", "Swipe up", "Swipe down", "Swipe left", "Point / hover"];
 
 // What each section asks for (the subtitle on the section editor).
-/** Manual setup: one step per kiosk page, the same pages visitors see (and the Auto editor lists). */
-type ManualPage = { id: string; label: string; prompt: string; sections: string[]; topic: string };
-const MANUAL_PAGES: ManualPage[] = [
-  { id: "overview", label: "Overview", prompt: "What it is, what makes it different, and where it's used", sections: ["what", "different", "uses"], topic: "what" },
-  { id: "how", label: "Parts", prompt: "Explain the parts and how they work together", sections: ["how"], topic: "how" },
-  { id: "specs", label: "Key specs", prompt: "Add your spec sheet or key numbers", sections: ["specs"], topic: "specs" },
-];
-
 const defaultConfig: BusinessConfig = {
   productName: "",
   documentName: "",
@@ -422,7 +411,6 @@ function SectionFull({ section }: { section: Section }) {
 // ---- Page --------------------------------------------------------------------------
 export default function BusinessPage() {
   const [config, setConfig] = useState<BusinessConfig>(defaultConfig);
-  const [mode, setMode] = useState<Mode>("auto");
   const [screen, setScreen] = useState<Screen>({ name: "a-upload" });
   const [partIndex, setPartIndex] = useState(0); // which part the interactions viewer shows
   const [inContext, setInContext] = useState(false); // show that part inside the whole earbud
@@ -439,7 +427,6 @@ export default function BusinessPage() {
   const [more, setMore] = useState<MoreItem | null>(null); // "… More" modal
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [cellLayer, setCellLayer] = useState<HTMLDivElement | null>(null); // where open text cells are drawn
-  const [sectionDocs, setSectionDocs] = useState<Record<string, File>>({}); // manual: the file attached to each section
   const [formatting, setFormatting] = useState<string | null>(null); // manual: section the AI is formatting
   // Live kiosk preview: the uploaded model's file for its 3D view.
   const [liveModelFile, setLiveModelFile] = useState<{ name: string; data: ArrayBuffer } | null>(null);
@@ -480,12 +467,6 @@ export default function BusinessPage() {
     (async () => {
       const doc = await loadFile("doc");
       if (doc && !cancelled) setDocFile(new File([doc.data], doc.name, { type: doc.type }));
-      const docs: Record<string, File> = {};
-      for (const t of TOPICS) {
-        const f = await loadFile(`section-${t.id}`);
-        if (f) docs[t.id] = new File([f.data], f.name, { type: f.type });
-      }
-      if (!cancelled) setSectionDocs(docs);
       const stored = await loadFile("model");
       if (!stored || cancelled) return;
       setModelBusy(true);
@@ -527,8 +508,7 @@ export default function BusinessPage() {
         setConfig(defaultConfig);
         setModel(null);
         setDocFile(null);
-        setSectionDocs({});
-        setScreen({ name: "a-upload" });
+            setScreen({ name: "a-upload" });
       }
       return;
     }
@@ -627,7 +607,7 @@ export default function BusinessPage() {
   const DOC_ACCEPT = ".pdf,.txt,.md";
 
   // Product doc: kept in the browser and sent to the AI when the exhibitor builds the demo.
-  const onDocFile = async (files: FileList | null) => {
+  const onDocFile = async (files: FileList | null): Promise<File | undefined> => {
     const file = files?.[0];
     if (!file) return;
     if (/\.docx?$/i.test(file.name)) { setNotice("Word files: save as PDF first, then upload the PDF."); return; }
@@ -639,6 +619,7 @@ export default function BusinessPage() {
     const stored = { name: file.name, type: file.type, data: await file.arrayBuffer() };
     try { await saveFile("doc", stored); } catch { /* kept until refresh */ }
     await uploadToAccount("doc", stored);
+    return file;
   };
 
   // 3D model: read in the browser, split into parts, and each gesture re-pointed at the new parts.
@@ -696,7 +677,6 @@ export default function BusinessPage() {
         if (data?.length) await store.remove(data.map((o) => `${userId}/${kind}/${o.name}`));
       }
     }
-    setSectionDocs({});
     setConfig(defaultConfig);
     setModel(null);
     setDocFile(null);
@@ -704,7 +684,6 @@ export default function BusinessPage() {
     setPartIndex(0);
     setInContext(false);
     setEditingPreview(false);
-    setMode("auto");
     setScreen({ name: "a-upload" });
     setNotice("Cleared. Starting fresh.");
   };
@@ -746,49 +725,24 @@ export default function BusinessPage() {
     }
   };
 
-  // Manual: a file attached to one section, kept in the browser so the AI can read it.
-  const attachSectionFile = async (id: string, files: FileList | null) => {
-    const file = files?.[0];
-    if (!file) return;
-    if (/\.docx?$/i.test(file.name)) { setNotice("Word files: save as PDF first, then attach the PDF."); return; }
-    if (!DOC.test(file.name)) { setNotice("Attach a PDF, or a .txt / .md file."); return; }
-    if (file.size > 4 * 1024 * 1024) { setNotice("That file is over 4 MB. Try a smaller PDF."); return; }
-    setSectionDocs((d) => ({ ...d, [id]: file }));
-    save({ ...config, sectionFiles: { ...config.sectionFiles, [id]: file.name } });
-    try { await saveFile(`section-${id}`, { name: file.name, type: file.type, data: await file.arrayBuffer() }); } catch { /* kept until refresh */ }
-  };
-  const removeSectionFile = async (id: string) => {
-    setSectionDocs((d) => { const next = { ...d }; delete next[id]; return next; });
-    const sectionFiles = { ...config.sectionFiles };
-    delete sectionFiles[id];
-    save({ ...config, sectionFiles });
-    await deleteFile(`section-${id}`);
-  };
-  // The AI writes one section's kiosk copy from what the exhibitor gave it: typed / pasted notes and/or a file.
-  // Manual: Submit sends that section's box. Auto: Regenerate sends the product doc again for just that section.
-  const formatSection = async (id: string) => {
-    const notes = (config.notes[id] ?? "").trim();
-    const file = sectionDocs[id];
-    if (!notes && !file) {
-      setNotice(config.sectionFiles[id] ? `Attach ${config.sectionFiles[id]} again so the AI can read it.` : "Type, paste or attach something first.");
-      return;
-    }
-    const page = MANUAL_PAGES.find((x) => x.id === id);
-    if (!page || page.sections.length === 1) { await writeSection(page?.sections[0] ?? id, notes, file); return; }
-    // Overview: one note, written into each of its parts (what it is, what's different, where it's used), and the
-    // Overview's blocks rebuilt from them.
+  // Regenerate with AI: the product doc again, for one page. The Overview is written from its three sections (what it
+  // is, what's different, where it's used) and its blocks rebuilt from them.
+  const regenerateFromDoc = async (id: string, file: File | null = docFile) => {
+    if (!file) { setNotice(config.documentName ? `Upload ${config.documentName} again so the AI can read it.` : "Upload a product doc first."); return; }
+    if (id !== "what") { await writeSection(id, "", file); return; }
     setFormatting(id);
     setEditingPreview(false);
     try {
-      await Promise.all(page.sections.map((sid) => writeSection(sid, notes, file, false)));
+      await Promise.all(["what", "different", "uses"].map((sid) => writeSection(sid, "", file, false)));
       saveWith((c) => ({ ...c, overview: undefined }));
     } finally {
       setFormatting(null);
     }
   };
-  const regenerateFromDoc = async (id: string) => {
-    if (!docFile) { setNotice(config.documentName ? `Upload ${config.documentName} again so the AI can read it.` : "Upload a product doc first."); return; }
-    await writeSection(id, "", docFile);
+  // No doc yet: upload one, then the AI writes the page from it.
+  const generateWithDoc = async (id: string, files: FileList | null) => {
+    const file = await onDocFile(files);
+    if (file) await regenerateFromDoc(id, file);
   };
   const writeSection = async (id: string, notes: string, file: File | undefined, track = true) => {
     if (track) { setFormatting(id); setEditingPreview(false); }
@@ -816,11 +770,6 @@ export default function BusinessPage() {
     }
   };
 
-  const switchMode = (m: Mode) => {
-    setMode(m);
-    setEditingPreview(false);
-    setScreen(m === "auto" ? { name: "a-upload" } : { name: "m-model" });
-  };
   const go = (s: Screen) => { setEditingPreview(false); setScreen(s); };
 
   // ---- Live kiosk preview: the visitor kiosk's own topic screen, drawn from this draft as it is edited ----
@@ -842,10 +791,7 @@ export default function BusinessPage() {
   };
   // Clicking a topic on the preview opens that section in the editor.
   const editTopic = (id: string) => {
-    if (screen.name === "m-section") {
-      const i = MANUAL_PAGES.findIndex((x) => x.sections.includes(id));
-      if (i >= 0) go({ name: "m-section", index: i });
-    } else go({ name: "a-edit", id: id === "what" || id === "different" || id === "uses" ? "overview" : id });
+    go({ name: "a-edit", id: id === "what" || id === "different" || id === "uses" ? "overview" : id });
   };
   const ACTION_SCREENS: Record<KioskAction, string> = { team: "Talk to our team", brochure: "Get digital brochure", contact: "Give us your contact" };
   // In the preview, Contact's "get the brochure" opens that page; elsewhere the follow-up buttons say what they do.
@@ -1002,14 +948,9 @@ export default function BusinessPage() {
 
   // Progress steps for the current flow.
   const autoStep = screen.name === "a-upload" ? 0 : screen.name === "a-edit" ? 1 : 2;
-  const MANUAL_LAST = MANUAL_PAGES.length + 1;
-  const manualStep = screen.name === "m-model" ? 0 : screen.name === "m-section" ? screen.index + 1 : MANUAL_LAST;
   const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : { name: "i-list" });
-  const jumpManual = (i: number) => go(i === 0 ? { name: "m-model" } : i === MANUAL_LAST ? { name: "i-list" } : { name: "m-section", index: i - 1 });
-  const stepper = mode === "auto"
-    ? <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} />
-    : <Progress steps={["3D model", ...MANUAL_PAGES.map((x) => x.label), GESTURE_STEP]} current={manualStep} onJump={jumpManual} />;
-  const backFromGestures = () => go(mode === "auto" ? { name: "a-edit", id: config.sections[0].id } : { name: "m-section", index: MANUAL_PAGES.length - 1 });
+  const stepper = <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} />;
+  const backFromGestures = () => go({ name: "a-edit", id: config.sections[0].id });
 
   // ---- Screens ----------------------------------------------------------------
   let body: ReactNode = null;
@@ -1062,9 +1003,19 @@ export default function BusinessPage() {
             {aiError} <button type="button" className={styles.textLink} onClick={() => { setAiError(""); go({ name: "a-edit", id: config.sections[0].id }); }}>Fill in the sections yourself</button>
           </p>
         ) : (
-          <p className={styles.manualHint}>Rather write it yourself? <button type="button" className={styles.textLink} onClick={() => switchMode("manual")}>Use manual setup</button></p>
+          <p className={styles.manualHint}>
+            {docFile
+              ? "The AI writes every page from your doc. You can change anything after."
+              : model
+                ? "No product doc? Continue and write it yourself. You can generate it with AI from a doc at any time."
+                : "Upload a product doc and the AI writes your demo, or just a 3D model to write it yourself."}
+          </p>
         )}
-        <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile} title={docFile ? undefined : "Upload a product doc first"}>BUILD MY DEMO <Arrow /></button>
+        {docFile || !model ? (
+          <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile} title={docFile ? undefined : "Upload a product doc or a 3D model first"}>BUILD MY DEMO <Arrow /></button>
+        ) : (
+          <button type="button" className={styles.primaryBtn} onClick={() => go({ name: "a-edit", id: config.sections[0].id })} disabled={modelBusy}>CONTINUE WITHOUT A DOC <Arrow /></button>
+        )}
         {aiBusy && (
           <div className={styles.busy} role="status">
             <span className={styles.spinner} />
@@ -1152,17 +1103,23 @@ export default function BusinessPage() {
           </nav>
 
           <div className={styles.railBody}>
-            {(view === "how" || view === "specs") && (
+            {(view === "overview" || view === "how" || view === "specs") && (
               <div className={styles.reviewTools}>
-                <button type="button" className={styles.outlineSmall} disabled={!docFile || busy} title={docFile ? `Write ${PAGE_LABEL[s.id]} again from ${docFile.name}` : "Upload a product doc to regenerate with AI"} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
-                {s.quote && (
+                {docFile ? (
+                  <button type="button" className={styles.outlineSmall} disabled={busy} title={`Write ${view === "overview" ? "the Overview" : PAGE_LABEL[s.id]} again from ${docFile.name}`} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
+                ) : (
+                  <FileButton accept={DOC_ACCEPT} className={styles.outlineSmall} disabled={busy} onFile={(f) => generateWithDoc(s.id, f)}>{busy ? "WRITING…" : config.documentName ? "REGENERATE WITH AI" : "GENERATE WITH AI"}</FileButton>
+                )}
+                {s.quote && view !== "overview" && (
                   <button type="button" className={styles.outlineSmall} onClick={() => setMore({ title: `From your document${s.source ? ` · ${s.source}` : ""}`, content: <blockquote className={styles.quote}>“{s.quote}”</blockquote> })}>
                     SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
                   </button>
                 )}
-                <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
-                  <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> GESTURES <Arrow />
-                </button>
+                {view !== "overview" && (
+                  <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
+                    <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> GESTURES <Arrow />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1212,108 +1169,13 @@ export default function BusinessPage() {
             <div className={styles.previewBusy} role="status">
               <span className={styles.spinner} />
               <b>Reading {docFile?.name}…</b>
-              <span>The AI is writing {PAGE_LABEL[s.id]} again.</span>
+              <span>The AI is writing {view === "overview" ? "the Overview" : PAGE_LABEL[s.id]}.</span>
             </div>
           )}
         </div>
         <Foot
           back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
           next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">NEXT: GESTURES <Arrow /></button>}
-        />
-      </>
-    );
-  }
-
-  if (screen.name === "m-model") {
-    body = (
-      <>
-        <FileButton accept={MODEL_ACCEPT} className={`${styles.drop} ${styles.manualLeft} ${styles.dropTall}`} onFile={onModelFile}>
-          {modelBusy ? <span className={styles.spinner} /> : <UploadIcon w={104} h={132} sw={1.4} />}
-          <b>{modelBusy ? "FINDING THE PARTS…" : model ? "REPLACE" : "UPLOAD"}</b>
-          <span>{model?.fileName || "glb, gltf, obj, fbx or stl"}</span>
-        </FileButton>
-        <div className={`${styles.card} ${styles.manualRight} ${styles.partsCard}`}>
-          <div className={styles.partsHead}>
-            <span className={styles.kicker} style={{ color: "#c8d8ff" }}>PARTS</span>
-            <span className={styles.partsFile}>
-              {model && <span className={styles.oneLine}>{model.fileName}</span>}
-              {model && <button type="button" className={styles.textLink} onClick={removeModel}>Remove</button>}
-            </span>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div className={styles.partsPreview}>{model ? <img className={styles.slideImg} src={model.whole} alt={`${model.fileName} preview`} /> : <p className={styles.emptyNote}>No model yet. Upload one on the left and its parts show here.</p>}</div>
-          <div className={`${styles.chips} ${styles.chipsScroll}`}>
-            {model?.parts.map((p) => <span key={p.name} className={styles.chip}>{p.name}</span>)}
-          </div>
-        </div>
-        <Foot next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "m-section", index: 0 })}>NEXT <Arrow /></button>} />
-      </>
-    );
-  }
-
-  if (screen.name === "m-section") {
-    // One kiosk page (Overview, Parts, Key specs): notes on the left; on the right, the page as visitors see it, live
-    // and editable in place, like the Auto editor.
-    const page = MANUAL_PAGES[Math.min(screen.index, MANUAL_PAGES.length - 1)];
-    const file = config.sectionFiles[page.id];
-    const busy = formatting === page.id || page.sections.includes(formatting ?? "");
-    const hasInput = !!(config.notes[page.id] ?? "").trim() || !!file;
-    const filled = page.id === "overview"
-      ? currentBlocks(config).some((b) => b.text.trim())
-      : page.sections.some((id) => { const x = config.sections.find((y) => y.id === id); return !!x && (!!x.title.trim() || x.rows.length > 0); });
-    body = (
-      <>
-        <div
-          className={`${styles.card} ${styles.manualLeft} ${styles.inputCard}`}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); attachSectionFile(page.id, e.dataTransfer.files); }}
-        >
-          <label className={styles.cardTitle} htmlFor="paste">TYPE, PASTE, OR UPLOAD HERE</label>
-          <div className={styles.inputBox}>
-            {file && (
-              <div className={styles.fileChip}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>
-                <span className={styles.fileChipText}><b>{file}</b><span>{(file.split(".").pop() ?? "").toUpperCase()}</span></span>
-                <button type="button" aria-label={`Remove ${file}`} onClick={() => removeSectionFile(page.id)}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                </button>
-              </div>
-            )}
-            <textarea id="paste" className={styles.inputText} placeholder={file ? "Add notes, or paste text here" : "Type here"} value={config.notes[page.id] ?? ""} onChange={(e) => save({ ...config, notes: { ...config.notes, [page.id]: e.target.value } })} />
-            <FileButton accept={DOC_ACCEPT} className={styles.attachBtn} disabled={!!file} onFile={(f) => attachSectionFile(page.id, f)}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
-              ATTACH PDF
-            </FileButton>
-          </div>
-          <div className={styles.inputFoot}>
-            <p className={styles.cardFoot}>pdf (up to 4MB), txt, md</p>
-            <button type="button" className={styles.submitBtn} disabled={!hasInput || busy} onClick={() => formatSection(page.id)}>
-              {busy ? "FORMATTING…" : "SUBMIT"} <Arrow />
-            </button>
-          </div>
-        </div>
-        <div className={`${styles.card} ${styles.manualRight} ${styles.livePreviewCard}`}>
-          <div className={styles.previewHead}>
-            <span className={styles.previewTitle}>ON THE KIOSK · {page.label.toUpperCase()}</span>
-            <span className={styles.previewBtns}>
-              <button type="button" className={styles.smallPill} disabled={!hasInput || busy} title={hasInput ? "Ask the AI to write it again" : "Type, paste or attach something first"} onClick={() => formatSection(page.id)}>REGENERATE</button>
-            </span>
-          </div>
-          <div className={styles.livePreviewBox}>
-            {livePreview(page.topic, 610, editTopic, hubEditFor(page.sections[0]))}
-          </div>
-          <p className={styles.livePreviewHint}>{filled ? "Click any text on the kiosk to change it." : "Type, paste or attach on the left and press Submit, or click the kiosk to write it yourself."}</p>
-          {busy && (
-            <div className={styles.previewBusy} role="status">
-              <span className={styles.spinner} />
-              <b>Formatting {file ?? "your notes"}…</b>
-              <span>The AI is writing the {page.label} page.</span>
-            </div>
-          )}
-        </div>
-        <Foot
-          back={{ label: "BACK", onClick: () => go(screen.index === 0 ? { name: "m-model" } : { name: "m-section", index: screen.index - 1 }) }}
-          next={<button type="button" className={styles.outlineBtn} onClick={() => go(screen.index >= MANUAL_PAGES.length - 1 ? { name: "i-list" } : { name: "m-section", index: screen.index + 1 })}>NEXT <Arrow /></button>}
         />
       </>
     );
@@ -1412,10 +1274,13 @@ export default function BusinessPage() {
               </div>
             ))}
           </div>
-          <p className={styles.gestureNote}>Pick a gesture to see it on the whole product, as visitors will. On Overview, hover just pauses the spin; on Explore the parts, it lights parts up and pinch zooms in</p>
+          <p className={styles.gestureBanner}>
+            <Arrow size={14} />
+            <span>Pick a gesture to see it on the whole product, as visitors will. On Overview, hover just pauses the spin; on Explore the parts, it lights parts up and pinch zooms in.</span>
+          </p>
         </div>
         <Foot back={{ label: "BACK", onClick: backFromGestures }} next={<>
-          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the kiosk with what is filled in so far (not published)">TRY IT</button>
+          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the full kiosk on this draft in a new tab (not published)">PREVIEW ↗</button>
           <button type="button" className={styles.outlineBtn} onClick={finish} disabled={publishing}>{publishing ? "PUBLISHING…" : "PUBLISH TO KIOSK"} <Arrow /></button>
         </>} />
       </>
@@ -1423,7 +1288,7 @@ export default function BusinessPage() {
   }
 
   if (screen.name === "account" && user) {
-    body = <BoothsAndLeads user={user} onBack={() => go(mode === "auto" ? { name: "a-upload" } : { name: "m-model" })} onNotice={setNotice} />;
+    body = <BoothsAndLeads user={user} onBack={() => go({ name: "a-upload" })} onNotice={setNotice} />;
   }
   // Accounts are on: sign in first (nothing shows until we know who's here).
   const gate = supabaseEnabled && (!ready || !user);
@@ -1454,10 +1319,6 @@ export default function BusinessPage() {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
           RESTART
         </button>
-        <div className={styles.modeSwitch} role="tablist" aria-label="Setup mode">
-          <button type="button" role="tab" aria-selected={mode === "auto"} onClick={() => switchMode("auto")}>AUTO</button>
-          <button type="button" role="tab" aria-selected={mode === "manual"} onClick={() => switchMode("manual")}>MANUAL</button>
-        </div>
         </>)}
         {!gate && screen.name !== "account" && <div className={styles.progressAt}>{stepper}</div>}
         {body}

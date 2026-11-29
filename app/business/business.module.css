@@ -61,36 +61,6 @@
   color: #c9cfdd;
 }
 
-/* Auto / manual switch (top right). */
-.modeSwitch {
-  position: absolute;
-  right: 215px;
-  top: 12px;
-  z-index: 3;
-  display: flex;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 999px;
-  background: rgba(12, 15, 28, 0.5);
-}
-
-.modeSwitch button {
-  height: 28px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #aeb4c6 !important;
-}
-
-.modeSwitch button[aria-selected="true"] {
-  background: #c8d8ff;
-  color: #1b2036 !important;
-}
-
 .guide {
   position: absolute;
   left: 80px;
@@ -502,7 +472,7 @@
 }
 
 .autoUploads > .card {
-  height: 440px;
+  height: 468px;
   padding: 25px 29px;
   display: flex;
   flex-direction: column;
@@ -535,7 +505,7 @@
 }
 
 .drop {
-  height: 326px;
+  height: 354px;
   font-size: 17px;
 }
 
@@ -551,7 +521,7 @@
 }
 
 .dropDone {
-  height: 326px;
+  height: 354px;
   border: 1px solid rgba(200, 216, 255, 0.55);
   background: rgba(200, 216, 255, 0.08);
   gap: 12px;
@@ -584,7 +554,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 572px;
+  top: 600px;
   margin: 0;
   text-align: center;
   font-size: 15px;
@@ -840,7 +810,7 @@
   left: 80px;
   top: 108px;
   width: 440px;
-  height: 504px;
+  height: 532px;
 }
 
 .manualRight {
@@ -848,7 +818,7 @@
   left: 548px;
   top: 108px;
   width: 652px;
-  height: 504px;
+  height: 532px;
   border-radius: 24px;
   background: #1b2036;
 }
@@ -1080,7 +1050,7 @@
   left: 488px;
   top: 108px;
   width: 712px;
-  height: 504px;
+  height: 532px;
   padding: 19px 25px 16px;
   display: flex;
   flex-direction: column;
@@ -1237,7 +1207,7 @@
   left: 80px;
   top: 108px;
   width: 380px;
-  height: 504px;
+  height: 532px;
   overflow: hidden;
 }
 
@@ -1697,8 +1667,8 @@
 
 .restartBtn {
   position: absolute;
-  right: 397px;
-  top: 12px; /* same height and line as the Auto/Manual switch and Account */
+  right: 215px;
+  top: 12px; /* same height and line as Account */
   z-index: 3;
   height: 36px;
   padding: 0 14px;
@@ -2148,7 +2118,7 @@
   left: 548px;
   top: 108px;
   width: 652px;
-  height: 504px;
+  height: 532px;
   padding: 20px 22px;
   background: #1b2036;
   display: flex;
@@ -2314,7 +2284,7 @@
   left: 80px;
   top: 108px;
   width: 440px;
-  height: 504px;
+  height: 532px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -2548,7 +2518,14 @@
   gap: 8px;
 }
 
-.reviewTools > button {
+.reviewTools > button,
+.reviewTools > label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
   height: auto;
   min-height: 36px;
   padding: 8px 12px;
@@ -3018,7 +2995,7 @@
 .backLink,
 .footRight,
 .primaryBtn {
-  top: 632px;
+  top: 660px;
 }
 
 .backLink {
@@ -3039,4 +3016,25 @@
   padding: 0 22px;
   border-radius: 18px;
   font-size: 12px !important;
+}
+
+/* Interactions: how gestures work, as a banner along the bottom of the table (like the editor preview's footer). */
+.gestureBanner {
+  margin: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(19, 24, 38, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.gestureBanner svg {
+  flex: none;
+  color: #c8d8ff;
 }
