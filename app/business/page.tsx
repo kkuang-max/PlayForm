@@ -12,6 +12,7 @@ import { AccountMenu, BoothsAndLeads, KioskIcon, SignIn, useAccount } from "./Ac
 import KioskCanvas, { type CanvasScreen, type KioskAction } from "../kiosk/KioskCanvas";
 import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
+import GestureDemo, { type DemoGesture } from "./GestureDemo";
 import styles from "./business.module.css";
 
 // Business portal: exhibitors set up their kiosk demo. Two ways in:
@@ -419,6 +420,8 @@ export default function BusinessPage() {
   const [screen, setScreen] = useState<Screen>({ name: "a-upload" });
   const [partIndex, setPartIndex] = useState(0); // which part the interactions viewer shows
   const [inContext, setInContext] = useState(false); // show that part inside the whole earbud
+  // Interactions: the gesture row being played on the whole product (n changes on Replay); null shows the parts slider.
+  const [gestureDemo, setGestureDemo] = useState<{ demo: DemoGesture; n: number } | null>(null);
   const [editingPreview, setEditingPreview] = useState(false);
   const [notice, setNotice] = useState("");
   const [win, setWin] = useState({ w: STAGE_W, h: STAGE_H }); // the browser window
@@ -1307,19 +1310,26 @@ export default function BusinessPage() {
     const whole = !slide || slide.label === "Whole product";
     const text = slide ? { ...EMPTY_PART_TEXT, ...config.partText?.[slide.label] } : EMPTY_PART_TEXT;
     const set = (patch: Partial<PartText>) => slide && setPartText(slide.label, patch);
-    type GRow = { icon: "right" | "reset"; gesture: string; does: string; key?: keyof PartText; placeholder?: string; fixed?: string; label?: string };
+    type GRow = { icon: "right" | "reset"; gesture: string; does: string; key?: keyof PartText; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture };
     const rows: GRow[] = whole
       ? [
-          { icon: "right", gesture: "Hover", does: "Pauses the spin", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused" },
+          { icon: "right", gesture: "Hover", does: "Pauses the spin", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
           { icon: "right", gesture: "Pinch", does: "—", fixed: "Not used on the whole product" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on", demo: "palm" },
         ]
       : [
-          { icon: "right", gesture: "Hover", does: "Lights it up", key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up` },
-          { icon: "right", gesture: "Pinch", does: "Zooms in", key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}` },
-          { icon: "right", gesture: "Pinch", does: "Shows specs", key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}` },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on" },
+          { icon: "right", gesture: "Hover", does: "Lights it up", key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "Zooms in", key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
+          { icon: "right", gesture: "Pinch", does: "Shows specs", key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", fixed: "Always on", demo: "palm" },
         ];
+    // The row being played, if it belongs to the part shown.
+    // Sliding to another part plays the same gesture on it (or shows the plain slide where that gesture isn't used).
+    const playIndex = gestureDemo ? rows.findIndex((r) => r.demo === gestureDemo.demo) : -1;
+    const playing = gestureDemo && slide && playIndex >= 0 ? { ...gestureDemo, row: playIndex, part: slide.label } : null;
+    const playRow = playing ? rows[playing.row] : undefined;
+    const modelPart = slide && model ? model.parts.find((p) => p.name === slide.label) : undefined;
+    const play = (i: number) => { const d = rows[i]?.demo; if (d) setGestureDemo((g) => ({ demo: d, n: (g?.n ?? 0) + 1 })); };
     const nextSwipe = GESTURES.find((g) => g !== "Point / hover" && !config.mappings.some((m) => m.gesture === g)) ?? GESTURES[0];
     body = (
       <>
@@ -1342,6 +1352,20 @@ export default function BusinessPage() {
           onToggleContext={() => setInContext((v) => !v)}
           gestures={(label) => config.mappings.filter((m) => m.part === label).map((m) => m.gesture)}
           onRemoveGesture={(label, gesture) => save({ ...config, mappings: config.mappings.filter((m) => !(m.part === label && m.gesture === gesture)) })}
+          overlay={playing && playRow?.demo && slide && model ? (
+            <GestureDemo
+              file={liveFile}
+              part={slide.label}
+              gesture={playRow.demo}
+              does={playRow.does}
+              says={playRow.key ? text[playRow.key] : ""}
+              images={{ whole: model.whole, context: modelPart?.context, part: modelPart?.image }}
+              accent="#c8d8ff"
+              playKey={playing.n}
+              onReplay={() => play(playing.row)}
+              onClose={() => setGestureDemo(null)}
+            />
+          ) : null}
         />
         )}
         <div className={`${styles.card} ${styles.gestureCard}`}>
@@ -1349,7 +1373,14 @@ export default function BusinessPage() {
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
             {slide && rows.map((r, i) => (
-              <div key={`${slide.label}-${i}`} className={styles.gestureRow} data-match={i === 0 ? "" : undefined}>
+              <div
+                key={`${slide.label}-${i}`}
+                className={styles.gestureRow}
+                data-match={playing ? (playing.row === i ? "" : undefined) : i === 0 ? "" : undefined}
+                data-playable={r.demo ? "" : undefined}
+                title={r.demo ? `Show ${r.gesture.toLowerCase()} on the whole product` : undefined}
+                onClick={() => play(i)}
+              >
                 <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
                 <span className={styles.gestureCell}>{r.gesture}</span>
                 <span className={`${styles.gestureCell} ${styles.gestureDoes}`}>{r.does}</span>
@@ -1361,7 +1392,7 @@ export default function BusinessPage() {
               </div>
             ))}
           </div>
-          <p className={styles.gestureNote}>On Overview, hover just pauses the spin. On Explore the parts, it lights parts up and pinch zooms in</p>
+          <p className={styles.gestureNote}>Pick a gesture to see it on the whole product, as visitors will. On Overview, hover just pauses the spin; on Explore the parts, it lights parts up and pinch zooms in</p>
         </div>
         <Foot back={{ label: "BACK", onClick: backFromGestures }} next={<>
           <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the kiosk with what is filled in so far (not published)">TRY IT</button>
@@ -1477,7 +1508,7 @@ type Slide = { label: string; part: ReactNode; context: ReactNode };
 // eslint-disable-next-line @next/next/no-img-element
 const ModelImage = ({ src }: { src: string }) => <img className={styles.slideImg} src={src} alt="" draggable={false} />;
 
-function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestures, onRemoveGesture }: {
+function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestures, onRemoveGesture, overlay }: {
   slides: Slide[];
   index: number;
   onIndex: (i: number) => void;
@@ -1485,6 +1516,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestur
   onToggleContext: () => void;
   gestures: (label: string) => string[];
   onRemoveGesture: (label: string, gesture: string) => void;
+  overlay?: ReactNode; // a gesture playing on the whole product, over the slides
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const shown = useRef(index); // the slide the scroll position is on
@@ -1621,6 +1653,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, gestur
         ))}
       </div>
       {index < slides.length - 1 && <span className={styles.scrollCue} aria-hidden="true"><Arrow dir="down" size={14} /></span>}
+      {overlay}
     </div>
   );
 }

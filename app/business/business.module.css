@@ -2726,3 +2726,190 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* ---- Interactions: a gesture played on the whole product (GestureDemo), over the parts slider ---- */
+.gestureRow[data-playable] {
+  cursor: pointer;
+}
+
+.gestureRow[data-playable]:hover {
+  background: rgba(200, 216, 255, 0.05);
+}
+
+.gdemo {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  background-color: #151a2c;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 70% at 50% 45%, #262e4a 0%, #151a2c 80%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+  animation: gdemoIn 220ms ease-out;
+}
+
+@keyframes gdemoIn {
+  from { opacity: 0; }
+}
+
+.gdemoStage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The model box: square, centred a little above the middle (the caption sits below). */
+.gdemoZoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 24px 110px;
+  box-sizing: border-box;
+}
+
+.gdemoZoom canvas {
+  width: auto !important;
+  height: 100% !important;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.gdemoImg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.gdemoTop {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gdemoChip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b9c0d3;
+  background: rgba(12, 15, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.gdemoChip[data-on] {
+  color: #c8d8ff;
+  border-color: rgba(200, 216, 255, 0.45);
+}
+
+.gdemoBtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gdemoBtn {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 15, 28, 0.6);
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.gdemoBtn:hover,
+.gdemoClose:hover {
+  border-color: #c8d8ff;
+}
+
+.gdemoClose {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(12, 15, 28, 0.6);
+  font-size: 16px !important;
+  line-height: 1;
+}
+
+.gdemoBtn:focus-visible,
+.gdemoClose:focus-visible {
+  outline: 2px solid #c8d8ff;
+  outline-offset: 2px;
+}
+
+/* What the kiosk shows for this gesture, like the kiosk's panel. */
+.gdemoCaption {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(12, 15, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  opacity: 0.75;
+  transition: opacity 250ms ease, border-color 250ms ease;
+}
+
+.gdemoCaption[data-on] {
+  opacity: 1;
+  border-color: rgba(200, 216, 255, 0.3);
+}
+
+.gdemoPart {
+  font-size: 15px;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+.gdemoSays {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c9cfdd;
+}
+
+.gdemoSays[data-empty] {
+  color: #9aa0b3;
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gdemoZoom,
+  .gdemo {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* The wheel / swipe still reaches the parts slider underneath; only the buttons take clicks. */
+.gdemo {
+  pointer-events: none;
+}
+
+.gdemoBtns {
+  pointer-events: auto;
+}
