@@ -138,18 +138,30 @@ function GestureIcon({ gesture, compact }: { gesture: string; compact?: boolean 
 }
 
 // ---- Small building blocks ---------------------------------------------------------
-function Stepper({ total, current, onJump, wide, long }: { total: number; current: number; onJump: (i: number) => void; wide?: boolean; long?: boolean }) {
+/** Setup progress, in the top bar: "STEP 2 OF 3 · Edit your demo" over a thin segmented bar. Each segment jumps to
+ *  its step. */
+function Progress({ steps, current, onJump }: { steps: string[]; current: number; onJump: (i: number) => void }) {
   return (
-    <div className={`${styles.stepper} ${wide ? styles.stepperWide : ""} ${long ? styles.stepperLong : ""}`} aria-label="Setup progress">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={styles.stepItem}>
-          {i > 0 && <span className={styles.stepLine} data-done={i <= current ? "" : undefined} />}
-          <button type="button" className={styles.stepDot} data-state={i < current ? "done" : i === current ? "current" : "todo"} onClick={() => onJump(i)} aria-label={`Go to step ${i + 1}`} aria-current={i === current ? "step" : undefined}>
-            {i < current && <Check size={16} />}
-          </button>
-        </span>
-      ))}
-    </div>
+    <nav className={styles.progress} aria-label="Setup progress">
+      <span className={styles.progressText}>
+        <span className={styles.progressCount}>STEP {current + 1} OF {steps.length}</span>
+        <span className={styles.progressName}>{steps[current]}</span>
+      </span>
+      <span className={styles.progressBar}>
+        {steps.map((label, i) => (
+          <button
+            key={label + i}
+            type="button"
+            className={styles.progressSeg}
+            data-state={i < current ? "done" : i === current ? "current" : "todo"}
+            onClick={() => onJump(i)}
+            aria-label={`Step ${i + 1}: ${label}`}
+            aria-current={i === current ? "step" : undefined}
+            title={label}
+          />
+        ))}
+      </span>
+    </nav>
   );
 }
 
@@ -924,8 +936,8 @@ export default function BusinessPage() {
   const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : { name: "i-list" });
   const jumpManual = (i: number) => go(i === 0 ? { name: "m-model" } : i === 6 ? { name: "i-list" } : { name: "m-section", index: i - 1 });
   const stepper = mode === "auto"
-    ? <Stepper total={3} current={autoStep} onJump={jumpAuto} wide />
-    : <Stepper total={7} current={manualStep} onJump={jumpManual} long />;
+    ? <Progress steps={["Upload files", "Edit your demo", "Gestures"]} current={autoStep} onJump={jumpAuto} />
+    : <Progress steps={["3D model", ...config.sections.map((x) => x.label), "Gestures"]} current={manualStep} onJump={jumpManual} />;
   const backFromGestures = () => go(mode === "auto" ? { name: "a-edit", id: config.sections[0].id } : { name: "m-section", index: 4 });
 
   // ---- Screens ----------------------------------------------------------------
@@ -935,7 +947,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>QUICK SETUP</h1><p>Upload two files. AI builds every section, and you can edit any of it after.</p></div>
-        <div className={styles.stepperAt}>{stepper}</div>
+        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.autoUploads}>
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>1 · PRODUCT DOC</h2>
@@ -1095,6 +1107,7 @@ export default function BusinessPage() {
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
+          <div className={styles.railProgress}>{stepper}</div>
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
             {EXPERIENCE.map(navButton)}
@@ -1311,7 +1324,7 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>INTERACTIONS</h1><p>Scroll through {model ? `the parts of ${model.fileName}` : "the parts"} and map each gesture</p></div>
-        <div className={styles.stepperAt}>{stepper}</div>
+        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.listTools}>
           <button type="button" className={styles.dashedBtn} disabled={!slide} title={slide ? `Add a swipe that shows ${slide.label}` : "Upload a 3D model first"} onClick={() => slide && save({ ...config, mappings: [...config.mappings, { gesture: nextSwipe, sectionId: config.sections[0].id, part: slide.label, mode: "Highlight" }] })}>+ ADD INTERACTION</button>
         </div>

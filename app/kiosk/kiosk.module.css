@@ -1337,13 +1337,13 @@ video.camVideo {
 }
 
 .modelZoomClip:has(> .modelZoom[data-zoomed]) {
-  /* Zoomed in: the model only shows between the topics and the text, fading out at the edges. The zoomed part itself
-     always fits inside (it's sized to 360×400 around 630,320). */
-  -webkit-mask-image: linear-gradient(to right, transparent 370px, #000 410px, #000 812px, transparent 842px),
-    linear-gradient(to bottom, transparent 70px, #000 105px, #000 560px, transparent 600px);
+  /* Zoomed in: the model shows across its whole area on the left, fading out only at the edges, so the zoomed part
+     (sized to fit 440×420 around 370,320) is never cut off, and never runs into the text on the right. */
+  -webkit-mask-image: linear-gradient(to right, transparent 36px, #000 70px, #000 640px, transparent 676px),
+    linear-gradient(to bottom, transparent 40px, #000 70px, #000 590px, transparent 625px);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent 370px, #000 410px, #000 812px, transparent 842px),
-    linear-gradient(to bottom, transparent 70px, #000 105px, #000 560px, transparent 600px);
+  mask-image: linear-gradient(to right, transparent 36px, #000 70px, #000 640px, transparent 676px),
+    linear-gradient(to bottom, transparent 40px, #000 70px, #000 590px, transparent 625px);
   mask-composite: intersect;
 }
 
