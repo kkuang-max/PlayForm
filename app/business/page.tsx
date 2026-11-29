@@ -57,12 +57,14 @@ type Screen =
   | { name: "i-list" }
   | { name: "account" };
 
+/** The last setup step: what each gesture does on the parts (Explore the parts: Parts and Key specs). */
+const GESTURE_STEP = "Gestures for parts & specs";
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 226;
-const REVIEW_TOP = 58;
+const REVIEW_TOP = 104; // below the progress bar, which stays in the same place on every setup screen
 const MAX_STAGE_W = 1640;
 const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - 16, Math.floor(((STAGE_H - REVIEW_TOP - 12) * 16) / 9));
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
@@ -146,6 +148,7 @@ function Progress({ steps, current, onJump }: { steps: string[]; current: number
       <span className={styles.progressText}>
         <span className={styles.progressCount}>STEP {current + 1} OF {steps.length}</span>
         <span className={styles.progressName}>{steps[current]}</span>
+        {current < steps.length - 1 && <span className={styles.progressNext}>Next: {steps[current + 1]}</span>}
       </span>
       <span className={styles.progressBar}>
         {steps.map((label, i) => (
@@ -936,8 +939,8 @@ export default function BusinessPage() {
   const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : { name: "i-list" });
   const jumpManual = (i: number) => go(i === 0 ? { name: "m-model" } : i === 6 ? { name: "i-list" } : { name: "m-section", index: i - 1 });
   const stepper = mode === "auto"
-    ? <Progress steps={["Upload files", "Edit your demo", "Gestures"]} current={autoStep} onJump={jumpAuto} />
-    : <Progress steps={["3D model", ...config.sections.map((x) => x.label), "Gestures"]} current={manualStep} onJump={jumpManual} />;
+    ? <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} />
+    : <Progress steps={["3D model", ...config.sections.map((x) => x.label), GESTURE_STEP]} current={manualStep} onJump={jumpManual} />;
   const backFromGestures = () => go(mode === "auto" ? { name: "a-edit", id: config.sections[0].id } : { name: "m-section", index: 4 });
 
   // ---- Screens ----------------------------------------------------------------
@@ -947,7 +950,6 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>QUICK SETUP</h1><p>Upload two files. AI builds every section, and you can edit any of it after.</p></div>
-        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.autoUploads}>
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>1 · PRODUCT DOC</h2>
@@ -1076,6 +1078,7 @@ export default function BusinessPage() {
       { id: "how", label: "Explore the parts", status: statusFor("explore") },
       { id: "how", label: "Parts", sub: true },
       { id: "specs", label: "Key specs", sub: true },
+      { id: "gestures", label: "Gestures", sub: true, status: gestureStatus },
       { id: "idle", label: "Idle animation" },
     ];
     const FOLLOW_NAV: NavItem[] = [
@@ -1093,7 +1096,7 @@ export default function BusinessPage() {
         className={n.sub ? styles.railSub : styles.railItem}
         aria-current={navOn(n) ? "page" : undefined}
         title={n.status ? `${n.label}: ${STATUS_TEXT[n.status]}` : undefined}
-        onClick={() => go({ name: "a-edit", id: n.id })}
+        onClick={() => go(n.id === "gestures" ? { name: "i-list" } : { name: "a-edit", id: n.id })}
       >
         {n.label}
         {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
@@ -1107,7 +1110,6 @@ export default function BusinessPage() {
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
-          <div className={styles.railProgress}>{stepper}</div>
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>
             {EXPERIENCE.map(navButton)}
@@ -1189,7 +1191,6 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>UPLOAD</h1><p>Upload a 3D rendering or model of your product</p></div>
-        <div className={styles.progressAt}>{stepper}</div>
         <FileButton accept={MODEL_ACCEPT} className={`${styles.drop} ${styles.manualLeft} ${styles.dropTall}`} onFile={onModelFile}>
           {modelBusy ? <span className={styles.spinner} /> : <UploadIcon w={104} h={132} sw={1.4} />}
           <b>{modelBusy ? "FINDING THE PARTS…" : model ? "REPLACE" : "UPLOAD"}</b>
@@ -1223,7 +1224,6 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>{s.label.toUpperCase()}</h1><p>{PROMPTS[s.id] ?? "Describe this part of your product"}</p></div>
-        <div className={styles.progressAt}>{stepper}</div>
         <div
           className={`${styles.card} ${styles.manualLeft} ${styles.inputCard}`}
           onDragOver={(e) => e.preventDefault()}
@@ -1324,7 +1324,6 @@ export default function BusinessPage() {
     body = (
       <>
         <div className={styles.guide}><h1>INTERACTIONS</h1><p>Scroll through {model ? `the parts of ${model.fileName}` : "the parts"} and map each gesture</p></div>
-        <div className={styles.progressAt}>{stepper}</div>
         <div className={styles.listTools}>
           <button type="button" className={styles.dashedBtn} disabled={!slide} title={slide ? `Add a swipe that shows ${slide.label}` : "Upload a 3D model first"} onClick={() => slide && save({ ...config, mappings: [...config.mappings, { gesture: nextSwipe, sectionId: config.sections[0].id, part: slide.label, mode: "Highlight" }] })}>+ ADD INTERACTION</button>
         </div>
@@ -1409,6 +1408,7 @@ export default function BusinessPage() {
           <button type="button" role="tab" aria-selected={mode === "manual"} onClick={() => switchMode("manual")}>MANUAL</button>
         </div>
         </>)}
+        {!gate && screen.name !== "account" && <div className={styles.progressAt}>{stepper}</div>}
         {body}
         <div ref={setCellLayer} className={styles.cellLayer} />
         {notice && <div role="status" className={styles.toast}>{notice}</div>}
