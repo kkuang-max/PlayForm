@@ -64,10 +64,12 @@ const STAGE_W = 1280;
 const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
-const REVIEW_LEFT = 226;
-const REVIEW_TOP = 104; // below the progress bar, which stays in the same place on every setup screen
+const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
+const REVIEW_TOP = 168; // where every step's content starts, under its title
 const MAX_STAGE_W = 1640;
-const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - 16, Math.floor(((STAGE_H - REVIEW_TOP - 12) * 16) / 9));
+const PAGE_X = 80; // side margin on every setup step
+const PAGE_BOTTOM = 49; // the footer buttons end here on every step
+const reviewWidth = (stageW: number) => Math.min(stageW - REVIEW_LEFT - PAGE_X, Math.floor(((STAGE_H - REVIEW_TOP - PAGE_BOTTOM) * 16) / 9));
 const STORAGE_KEY = "playform.business.draft.v2"; // v2: starts empty (v1 drafts held sample content)
 
 // Nothing is filled in until the exhibitor uploads, types or asks the AI: every section starts empty.
@@ -1112,6 +1114,7 @@ export default function BusinessPage() {
       <>
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
+        <div className={styles.guide}><h1>EDIT YOUR DEMO</h1><p>Click any text on the kiosk to change it. Pick a page on the left.</p></div>
         <aside className={styles.reviewRail} style={{ height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Pages">
             <span className={styles.railLabel}>EXPERIENCE</span>

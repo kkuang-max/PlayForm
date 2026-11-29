@@ -188,8 +188,8 @@
 /* Where it sits: on the right, level with the page title (screens with a title); at the top of the editor's sidebar. */
 .progressAt {
   position: absolute;
-  right: 114px;
-  top: 60px;
+  right: 80px;
+  top: 80px;
   z-index: 3;
   width: 440px;
 }
@@ -368,7 +368,7 @@
 
 .footRight {
   position: absolute;
-  right: 114px;
+  right: 80px;
   top: 621px;
   display: flex;
   align-items: center;
@@ -493,8 +493,8 @@
 .autoUploads {
   position: absolute;
   left: 80px;
-  top: 170px;
-  width: 1086px;
+  top: 168px;
+  width: 1120px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
@@ -844,9 +844,9 @@
 
 .manualRight {
   position: absolute;
-  left: 561px;
+  left: 548px;
   top: 168px;
-  width: 607px;
+  width: 652px;
   height: 434px;
   border-radius: 24px;
   background: #1b2036;
@@ -1067,18 +1067,18 @@
 /* ---- Interactions 1 · gesture list ---- */
 .listTools {
   position: absolute;
-  right: 114px;
-  top: 133px;
+  right: 80px;
+  top: 124px;
   display: flex;
   gap: 10px;
 }
 
 .gestureCard {
   position: absolute;
-  left: 476px;
-  top: 183px;
-  width: 690px;
-  height: 420px;
+  left: 488px;
+  top: 168px;
+  width: 712px;
+  height: 434px;
   padding: 19px 25px 16px;
   display: flex;
   flex-direction: column;
@@ -1233,9 +1233,9 @@
 .viewer {
   position: absolute;
   left: 80px;
-  top: 183px;
+  top: 168px;
   width: 380px;
-  height: 420px;
+  height: 434px;
   overflow: hidden;
 }
 
@@ -2143,9 +2143,9 @@
 
 .leadsCard {
   position: absolute;
-  left: 561px;
+  left: 548px;
   top: 168px;
-  width: 607px;
+  width: 652px;
   height: 434px;
   padding: 20px 22px;
   background: #1b2036;
@@ -2382,8 +2382,8 @@
 /* Left sidebar beside the kiosk: back, the page's status in full, the AI tools, Check gestures at the bottom. */
 .reviewRail {
   position: absolute;
-  left: 28px;
-  top: 104px;
+  left: 80px;
+  top: 168px;
   width: 184px;
   display: flex;
   flex-direction: column;
@@ -2621,8 +2621,8 @@
 
 .reviewCanvas {
   position: absolute;
-  left: 226px;
-  top: 104px;
+  left: 278px;
+  top: 168px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
@@ -2913,3 +2913,5 @@
 .gdemoBtns {
   pointer-events: auto;
 }
+
+/* ---- One frame for every setup step: 80 px each side, title row at 78, content from 168, buttons ending at 671. */
