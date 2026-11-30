@@ -8,7 +8,7 @@
 // clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PART_TOPICS, TOPICS } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -35,7 +35,7 @@ export type KioskAction = "team" | "brochure" | "contact";
 /** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
 export type CanvasScreen = "hub" | KioskAction;
 
-export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, width, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
@@ -60,6 +60,11 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   /** Editor only: shown along the bottom, where visitors see the follow-up bar (the editor's preview leaves that
    *  out). Drawn at page size, not scaled with the kiosk. */
   footer?: ReactNode;
+  /** The footer folded up: a one-line summary (e.g. the page's status). It folds up a few seconds after it shows, so
+   *  it doesn't sit over the text being edited; clicking it opens it again. */
+  footerSummary?: ReactNode;
+  /** A new key (another page, or new notes) shows the footer open again. */
+  footerKey?: string;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
   className?: string;
@@ -143,9 +148,37 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </DemoContext.Provider>
       </div>
       {footer && (
-        <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+        <FoldingFooter key={footerKey} summary={footerSummary} scale={scale}>
           {footer}
-        </div>
+        </FoldingFooter>
+      )}
+    </div>
+  );
+}
+
+/** The editor's footer over the bottom of the preview: open when it appears, folded into a small pill a few seconds
+ *  later (or with Hide), so it never stays over the boxes being typed in. */
+const FOOTER_OPEN_MS = 6000;
+function FoldingFooter({ children, summary, scale }: { children: ReactNode; summary?: ReactNode; scale: number }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (!open || !summary) return;
+    const t = setTimeout(() => setOpen(false), FOOTER_OPEN_MS);
+    return () => clearTimeout(t);
+  }, [open, summary]);
+  if (!open && summary) {
+    return (
+      <button type="button" className={styles.canvasFooterPill} style={{ left: 40 * scale, bottom: 14 * scale }} onClick={() => setOpen(true)} aria-expanded="false" title="Show the details">
+        {summary}
+        <span className={styles.footerToggle} aria-hidden="true">Show ▴</span>
+      </button>
+    );
+  }
+  return (
+    <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+      {children}
+      {summary && (
+        <button type="button" className={styles.footerHide} onClick={() => setOpen(false)} aria-expanded="true" title="Hide the details">Hide ▾</button>
       )}
     </div>
   );

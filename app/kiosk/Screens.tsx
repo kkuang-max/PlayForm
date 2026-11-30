@@ -2,7 +2,7 @@
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
-import { BLOCK_KINDS, blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
+import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
 import { TypingPanel } from "./Keyboard";
@@ -254,42 +254,34 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
         onChange={(v) => edit.onText(b.id, v)}
         onMove={move}
       />
-      {(spec || b.detail !== undefined) && (
+      {kind.detail && (
         <EditText
           className={BLOCK_DETAIL[b.type]}
           value={b.detail ?? ""}
-          placeholder={spec ? "Value" : "Supporting detail"}
+          placeholder={spec ? "Value" : "Description"}
           label={`${kind.label} ${spec ? "value" : "detail"}`}
           onChange={(v) => edit.onDetail(b.id, v)}
           onMove={move}
         />
       )}
-      <div className={styles.blockTools} role="toolbar" aria-label={`${kind.label}: tools`}>
-        <span className={styles.blockKind}>{kind.label}</span>
-        <button type="button" aria-label="Move up" title="Move up (Alt + ↑)" disabled={first} onClick={() => move(-1)}>↑</button>
-        <button type="button" aria-label="Move down" title="Move down (Alt + ↓)" disabled={last} onClick={() => move(1)}>↓</button>
-        {kind.detail && !spec && (b.detail === undefined
-          ? <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, "")}>+ detail</button>
-          : <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, undefined)}>− detail</button>)}
-        <button type="button" aria-label={`Remove this ${kind.label.toLowerCase()}`} title="Remove" onClick={() => edit.onRemove(b.id)}>×</button>
-      </div>
+      {/* The headline and description are fixed (one each); points can be moved and removed. */}
+      {kind.detail && (
+        <div className={styles.blockTools} role="toolbar" aria-label={`${kind.label}: tools`}>
+          <span className={styles.blockKind}>{kind.label}</span>
+          <button type="button" aria-label="Move up" title="Move up (Alt + ↑)" disabled={first} onClick={() => move(-1)}>↑</button>
+          <button type="button" aria-label="Move down" title="Move down (Alt + ↓)" disabled={last} onClick={() => move(1)}>↓</button>
+          <button type="button" aria-label={`Remove this ${kind.label.toLowerCase()}`} title="Remove" onClick={() => edit.onRemove(b.id)}>×</button>
+        </div>
+      )}
     </div>
   );
 }
 
-/** "+ Add content block": pick what kind. */
-function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
-  const [open, setOpen] = useState(false);
+/** "+ Add a point": a line and its description, in this column (the headline and description are fixed). */
+function AddBlock({ onAdd, type }: { onAdd: (type: BlockType) => void; type: BlockType }) {
   return (
     <div className={styles.addBlock} data-editor-only="">
-      <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add a selling point, use or spec</button>
-      {open && (
-        <div className={styles.addMenu} role="menu" aria-label="Add to the Overview">
-          {BLOCK_KINDS.map((k) => (
-            <button key={k.type} type="button" role="menuitem" onClick={() => { setOpen(false); onAdd(k.type); }}>{k.label}</button>
-          ))}
-        </div>
-      )}
+      <button type="button" className={styles.editAdd} onClick={() => onAdd(type)}>+ Add a point</button>
     </div>
   );
 }
@@ -367,6 +359,7 @@ export function Hub(props: {
   const leftBlocks = blocks.filter((b) => b.type === "feature");
   const rightBlocks = blocks.filter((b) => b.type !== "headline" && b.type !== "description" && b.type !== "feature");
   const showBlock = (b: Block) => {
+    if (!be && !b.text.trim() && !b.detail?.trim()) return null; // nothing written: nothing shown
     const i = blocks.indexOf(b);
     return be ? <EditBlock key={b.id} b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock key={b.id} b={b} />;
   };
@@ -453,10 +446,13 @@ export function Hub(props: {
           ) : null /* the name is already in the top-left corner */}
           {headBlocks.map(showBlock)}
         </div>
-        <div className={`${styles.ovCol} ${styles.ovLeft}`}>{leftBlocks.map(showBlock)}</div>
+        <div className={`${styles.ovCol} ${styles.ovLeft}`}>
+          {leftBlocks.map(showBlock)}
+          {be && <AddBlock onAdd={be.onAdd} type="feature" />}
+        </div>
         <div className={`${styles.ovCol} ${styles.ovRight}`}>
           {rightBlocks.map(showBlock)}
-          {be && <AddBlock onAdd={be.onAdd} />}
+          {be && <AddBlock onAdd={be.onAdd} type="use" />}
         </div>
       </section>
       ) : (

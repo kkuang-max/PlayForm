@@ -94,7 +94,14 @@ const defaultConfig: BusinessConfig = {
 };
 
 /** The draft's Overview blocks: its own, or (not edited yet) built from its sections. */
-const currentBlocks = (config: BusinessConfig): Block[] => config.overview?.blocks ?? blocksFromSections(config.sections);
+/** The Overview always has exactly one headline and one description, at the top (they can be edited, not added or
+ *  removed); everything after them is points: a line and its description. */
+const currentBlocks = (config: BusinessConfig): Block[] => {
+  const bs = config.overview?.blocks ?? blocksFromSections(config.sections);
+  const head = bs.find((b) => b.type === "headline") ?? { id: "legacy-headline", type: "headline" as const, text: "" };
+  const desc = bs.find((b) => b.type === "description") ?? { id: "legacy-description", type: "description" as const, text: "" };
+  return [head, desc, ...bs.filter((b) => b.type !== "headline" && b.type !== "description")];
+};
 
 /** What the kiosk shows from a draft. Shared by the live preview, Try it and Publish, so they always match. */
 const draftContent = (config: BusinessConfig) => ({
@@ -787,7 +794,7 @@ export default function BusinessPage() {
   // In the preview, Contact's "get the brochure" opens that page; elsewhere the follow-up buttons say what they do.
   const onPreviewAction = (a: KioskAction) =>
     screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode } = {}) => (
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string } = {}) => (
     <KioskCanvas
       demo={liveDemo}
       modelFile={liveFile}
@@ -800,6 +807,8 @@ export default function BusinessPage() {
       screen={opts.screen}
       onBack={opts.onBack}
       footer={opts.footer}
+      footerSummary={opts.footerSummary}
+      footerKey={opts.footerKey}
       onOverflow={opts.measure ? (px) => setOverflow((o) => (o[topicId] === px ? o : { ...o, [topicId]: px })) : undefined}
     />
   );
@@ -918,7 +927,7 @@ export default function BusinessPage() {
             return next;
           })),
         onAdd: (type: BlockType) => {
-          const b: Block = { id: newBlockId(), type, text: "" };
+          const b: Block = { id: newBlockId(), type, text: "", detail: "" }; // a point and its description
           setFocusBlock(b.id);
           setBlocks([...blocks, b]);
         },
@@ -1030,7 +1039,7 @@ export default function BusinessPage() {
     const busy = formatting === s.id;
     const blocks = currentBlocks(config);
     const over = overflow[topicId] ?? 0;
-    const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "block or detail line" : "row"}.` : null;
+    const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "point" : "row"}.` : null;
 
     // What the shown page still needs.
     const aiNotes = view === "overview" ? config.sections.filter((x) => ["what", "different", "uses"].includes(x.id) && x.needsReview) : [];
@@ -1127,6 +1136,14 @@ export default function BusinessPage() {
             measure: view !== "idle" && !followUp,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
+            // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
+            footerSummary: view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
+              <span className={styles.footerStatus}>
+                <StatusLabel status={status} />
+                {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
+              </span>
+            ),
+            footerKey: `${view}|${status}|${toCheck}`,
             footer:
               view === "idle" ? (
                 <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
@@ -1146,7 +1163,7 @@ export default function BusinessPage() {
                         <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
                       </p>
                     ))}
-                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a block for its tools; + Add content block adds more." : "Ready. Click any text to change it."}</p>}
+                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a point for its tools; + Add a point adds another." : "Ready. Click any text to change it."}</p>}
                   </div>
                 </>
               ),
