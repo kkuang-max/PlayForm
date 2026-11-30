@@ -1178,7 +1178,7 @@ export default function BusinessPage() {
                           <div className={styles.notePager}>
                             <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
                             <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
-                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">NEXT ›</button>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
                           </div>
                         </>
                       );
