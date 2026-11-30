@@ -35,7 +35,7 @@ export type KioskAction = "team" | "brochure" | "contact";
 /** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
 export type CanvasScreen = "hub" | KioskAction;
 
-export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, zoomable, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, bigEdit, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
@@ -67,8 +67,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   footerKey?: string;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
-  /** Editor only: zoom in to read and edit (the kiosk scrolls inside the same frame), and the larger typing box. */
-  zoomable?: boolean;
+  /** Editor only: clicking a text box opens a larger box to type in. */
+  bigEdit?: boolean;
   className?: string;
 }) {
   const index = Math.max(0, TOPICS.findIndex((t) => t.id === topicId));
@@ -79,28 +79,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
-  // Editor: how far it's zoomed in (1 = the whole kiosk fits the frame), and whether clicking a box opens the larger
-  // typing box (remembered in this browser).
-  const [zoom, setZoom] = useState(1);
-  const [bigBox, setBigBox] = useState(() => {
-    try { return typeof window === "undefined" || localStorage.getItem("playform.bigEditBox") !== "off"; } catch { return true; }
-  });
-  const z = zoomable ? zoom : 1;
-  const scale = (width / STAGE_W) * z;
-  const scrollRef = useRef<HTMLDivElement>(null);
-  // Zooming keeps the middle of what's in view in the middle.
-  const lastZoom = useRef(z);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    const prev = lastZoom.current;
-    lastZoom.current = z;
-    if (!el || prev === z) return;
-    const k = z / prev;
-    el.scrollLeft = (el.scrollLeft + el.clientWidth / 2) * k - el.clientWidth / 2;
-    el.scrollTop = (el.scrollTop + el.clientHeight / 2) * k - el.clientHeight / 2;
-  }, [z]);
-  const ZOOMS = [1, 1.25, 1.5, 2];
-  const zi = ZOOMS.indexOf(zoom);
+  const scale = width / STAGE_W;
   // The follow-up screens' form, kept only in this preview.
   const [session, setSession] = useState<Session>(newSession);
   const follow = {
@@ -144,11 +123,9 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   }, [over]);
 
   return (
-    <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: (STAGE_H * width) / STAGE_W }}>
-      <div ref={scrollRef} className={styles.canvasScroll} data-zoomed={z > 1 ? "" : undefined}>
-      <div style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
+    <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: STAGE_H * scale }}>
       <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-        <BigEditContext.Provider value={!!zoomable && bigBox}>
+        <BigEditContext.Provider value={!!bigEdit}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
@@ -183,28 +160,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </DemoContext.Provider>
         </BigEditContext.Provider>
       </div>
-      </div>
-      </div>
-      {zoomable && (
-        // Editor: zoom in to read and edit; the larger typing box on or off.
-        <div className={styles.zoomBar} role="toolbar" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zi <= 0} onClick={() => setZoom(ZOOMS[Math.max(0, zi - 1)])}>−</button>
-          <button type="button" className={styles.zoomValue} title="Fit the whole kiosk" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-          <button type="button" aria-label="Zoom in" title="Zoom in" disabled={zi >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, zi + 1)])}>+</button>
-          <span className={styles.zoomSep} />
-          <button
-            type="button"
-            className={styles.zoomToggle}
-            aria-pressed={bigBox}
-            title="When on, clicking a text box opens a larger box to type in"
-            onClick={() => setBigBox((b) => { try { localStorage.setItem("playform.bigEditBox", b ? "off" : "on"); } catch { /* not saved */ } return !b; })}
-          >
-            Large typing box {bigBox ? "on" : "off"}
-          </button>
-        </div>
-      )}
       {footer && (
-        <FoldingFooter summary={footerSummary} scale={width / STAGE_W} changeKey={footerKey}>
+        <FoldingFooter summary={footerSummary} scale={scale} changeKey={footerKey}>
           {footer}
         </FoldingFooter>
       )}

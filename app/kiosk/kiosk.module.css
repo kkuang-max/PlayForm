@@ -2799,76 +2799,20 @@ video.camVideo {
   display: inline;
 }
 
-/* ---- Editor: zoom and the larger typing box ---- */
-.canvasScroll {
-  position: absolute;
+/* ---- Editor: the larger typing box ---- */
+/* Everything else, dimmed and softly blurred while the larger box is open (a click on it closes the box). */
+.bigEditBackdrop {
+  position: fixed;
   inset: 0;
-  overflow: hidden;
+  z-index: 999;
+  background: rgba(8, 11, 20, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: bigEditFade 160ms ease-out both;
 }
 
-.canvasScroll[data-zoomed] {
-  overflow: auto;
-}
-
-.zoomBar {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(19, 24, 38, 0.92);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-.zoomBar button {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1;
-  color: #dfe6f5;
-  cursor: pointer;
-}
-
-.zoomBar button:hover:not(:disabled) {
-  background: rgba(191, 216, 255, 0.12);
-}
-
-.zoomBar button:disabled {
-  color: rgba(255, 255, 255, 0.3);
-  cursor: default;
-}
-
-.zoomBar .zoomValue {
-  min-width: 52px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.zoomBar .zoomToggle {
-  font-size: 12px;
-  color: #bfd8ff;
-}
-
-.zoomBar .zoomToggle[aria-pressed="false"] {
-  color: #9aa0b3;
-}
-
-.zoomSep {
-  width: 1px;
-  height: 16px;
-  margin: 0 4px;
-  background: rgba(255, 255, 255, 0.16);
+@keyframes bigEditFade {
+  from { opacity: 0; }
 }
 
 /* The small box whose text is being typed in the larger one. */

@@ -796,9 +796,9 @@ export default function BusinessPage() {
   // In the preview, Contact's "get the brochure" opens that page; elsewhere the follow-up buttons say what they do.
   const onPreviewAction = (a: KioskAction) =>
     screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string; zoomable?: boolean } = {}) => (
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string; bigEdit?: boolean } = {}) => (
     <KioskCanvas
-      zoomable={opts.zoomable}
+      bigEdit={opts.bigEdit}
       demo={liveDemo}
       modelFile={liveFile}
       topicId={topicId}
@@ -1137,7 +1137,7 @@ export default function BusinessPage() {
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
             measure: false,
-            zoomable: true,
+            bigEdit: true,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
             // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.

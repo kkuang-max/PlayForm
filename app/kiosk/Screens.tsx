@@ -158,7 +158,7 @@ export type HubEdit = {
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
  *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
 /** Editor only: when a box is clicked, a larger copy of it opens beside it (readable size, with its character count),
- *  and the typing happens there. The business portal's preview turns it on or off. */
+ *  over a dimmed, blurred page, and the typing happens there. The business portal's preview turns it on. */
 export const BigEditContext = createContext(false);
 
 function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max, fits }: {
@@ -242,6 +242,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       onKeyDown={(e) => keys(e)}
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
+    {at && createPortal(<div className={styles.bigEditBackdrop} aria-hidden="true" />, document.body)}
     {at && createPortal(
       <div
         className={styles.bigEdit}
