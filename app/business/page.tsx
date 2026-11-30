@@ -152,7 +152,7 @@ function Progress({ steps, current, onJump, reachable = steps.length - 1, locked
   return (
     <nav className={styles.progress} aria-label="Setup progress">
       <span className={styles.progressText}>
-        <span className={styles.progressCount}>STEP {current + 1} OF {steps.length}</span>
+        <span className={styles.progressCount} aria-label={`Step ${current + 1} of ${steps.length}`}>{current + 1}/{steps.length}</span>
         <span className={styles.progressName}>{steps[current]}</span>
       </span>
       <span className={styles.progressBar}>
