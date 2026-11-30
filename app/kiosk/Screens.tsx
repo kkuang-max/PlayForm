@@ -74,8 +74,6 @@ const useProductName = () => {
 };
 /** "ORBIT EARBUDS" → "Orbit Earbuds", for names inside a sentence. */
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
-/** "NAME / REST", or just "REST" while the product has no name. */
-const named = (name: string, rest: string) => (name ? `${name} / ${rest}` : rest);
 
 /** The product in the middle of the hub: the uploaded model's picture for this topic, or the sample earbud in 3D. */
 function ProductModel(props: { topicId: string; explode: number; highlight: readonly PartId[]; glow: readonly PartId[]; accent: string; rowPart?: string | null; zoomPart?: string | null; interactive?: boolean; paused?: boolean; frozen?: boolean; zoomScale?: number }) {
@@ -225,7 +223,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     setAt(null);
     setFull(false);
   };
-  const tip = "No more room: on the kiosk this would run into the Next button";
+  const tip = "Out of space";
   return (
     <>
     <textarea
@@ -244,7 +242,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       onKeyDown={(e) => keys(e)}
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
-    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.body)}
+    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.fullscreenElement ?? document.body)}
     {at && createPortal(
       <div
         className={styles.bigEdit}
@@ -271,7 +269,8 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
         />
         {full ? <span className={styles.bigEditTip} role="status">{tip}</span> : <span className={styles.bigEditHint}>Enter or Esc to close · it shows on the kiosk as you type</span>}
       </div>,
-      document.body,
+      // In full screen only the full-screen preview shows, so the box goes in there.
+      document.fullscreenElement ?? document.body,
     )}
     </>
   );
@@ -504,7 +503,6 @@ export function Hub(props: {
   editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
-  const productName = useProductName();
   const base = TOPICS[props.topic];
   const view = viewOf(base.id); // Overview or Explore the parts
   const edit = props.edit;
@@ -558,12 +556,7 @@ export function Hub(props: {
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
     <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
-      <div className={styles.eyebrow}>
-        {be && isOverview ? (
-          // Editing the Overview: the product name is typed where visitors see it.
-          <EditText max={40} className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
-        ) : demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
-      </div>
+      {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
       {!zoomPart && (
@@ -705,10 +698,9 @@ export function Hub(props: {
 
 /** One way to reach the team, two choices: someone comes over now, or the team follows up later. */
 export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack: () => void }) {
-  const productName = useProductName();
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "CONTACT OUR TEAM")}</div>
+      <div className={styles.eyebrow}>CONTACT OUR TEAM</div>
       <BackLink onBack={props.onBack} />
       <h1 className={styles.reachTitle}>HOW WOULD YOU LIKE TO REACH US?</h1>
       <div className={styles.reachChoices}>
@@ -993,12 +985,11 @@ function Confirmation(props: { title: string; body: string; onDone: () => void; 
 
 // ---- Talk to our team now ------------------------------------------------------------
 export function Team(props: SendProps & { accent: string }) {
-  const productName = useProductName();
   const [done, setDone] = useState(false);
   if (done) {
     return (
       <Confirmation
-        eyebrow={named(productName, "ASK OUR TEAM")}
+        eyebrow="ASK OUR TEAM"
         title="YOUR SPOT IS SAVED"
         body="Feel free to keep looking around. You have been emailed a ticket number and wait time to return."
         onDone={props.onBack}
@@ -1012,7 +1003,7 @@ export function Team(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "ASK OUR TEAM")}</div>
+      <div className={styles.eyebrow}>ASK OUR TEAM</div>
       <BackLink onBack={props.onBack} />
       <SideModel accent={props.accent} />
       <div className={styles.sendColumn}>
@@ -1026,14 +1017,13 @@ export function Team(props: SendProps & { accent: string }) {
 
 // ---- Get the digital brochure -------------------------------------------------------
 export function Brochure(props: SendProps & { accent: string }) {
-  const productName = useProductName();
   const [done, setDone] = useState<LeadMethod | null>(null);
   const [phone, setPhone] = useState(false);
   if (done) {
     const to = done === "email" ? props.session.email : "the email on your badge";
     return (
       <Confirmation
-        eyebrow={named(productName, "DIGITAL BROCHURE")}
+        eyebrow="DIGITAL BROCHURE"
         title="THE BROCHURE IS ON ITS WAY"
         body={`We’ll send it to ${to}, with the topics you explored.`}
         onDone={props.onBack}
@@ -1047,7 +1037,7 @@ export function Brochure(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "DIGITAL BROCHURE")}</div>
+      <div className={styles.eyebrow}>DIGITAL BROCHURE</div>
       <BackLink onBack={props.onBack} />
       <button type="button" className={styles.qrCard} data-dwell={DWELL_BUTTON_MS} data-selected={phone ? "" : undefined} onClick={() => { setPhone(true); props.onSent("phone", "brochure"); }}>
         <span className={styles.qr}>[QR]</span>
@@ -1077,7 +1067,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   if (done) {
     return (
       <Confirmation
-        eyebrow={named(productName, "LEAVE CONTACT INFO")}
+        eyebrow="LEAVE CONTACT INFO"
         title="THANKS, WE’LL BE IN TOUCH"
         body={`Your details have been sent to the ${productName ? `${titleCase(productName)} team` : "team"}. They’ll be in touch about your inquiry.`}
         note={`Your contact information will be deleted after ${demo?.retentionDays ? `${demo.retentionDays} day${demo.retentionDays === 1 ? "" : "s"}` : demo ? "[X days]" : "30 days"}.`}
@@ -1097,7 +1087,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "LEAVE CONTACT INFO")}</div>
+      <div className={styles.eyebrow}>LEAVE CONTACT INFO</div>
       <BackLink onBack={props.onBack} />
       <div className={styles.contactIntro}>
         <span className={styles.contactTitle}>CONNECT WITH OUR TEAM</span>

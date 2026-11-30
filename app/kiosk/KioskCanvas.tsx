@@ -8,7 +8,7 @@
 // clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -67,7 +67,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   footerKey?: string;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
-  /** Editor only: clicking a text box opens a larger box to type in. */
+  /** Editor only: clicking a text box opens a larger box to type in, and the preview can go full screen. */
   bigEdit?: boolean;
   className?: string;
 }) {
@@ -79,7 +79,24 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
-  const scale = width / STAGE_W;
+  // Editor: the preview full screen (Esc or the button leaves it), drawn as large as the screen allows.
+  const fsRef = useRef<HTMLDivElement>(null);
+  const [fsWidth, setFsWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const size = () => setFsWidth(document.fullscreenElement === fsRef.current ? Math.min(window.innerWidth, (window.innerHeight * STAGE_W) / STAGE_H) : null);
+    document.addEventListener("fullscreenchange", size);
+    window.addEventListener("resize", size);
+    return () => {
+      document.removeEventListener("fullscreenchange", size);
+      window.removeEventListener("resize", size);
+    };
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void fsRef.current?.requestFullscreen?.();
+  };
+  const shownWidth = fsWidth ?? width;
+  const scale = shownWidth / STAGE_W;
   // The follow-up screens' form, kept only in this preview.
   const [session, setSession] = useState<Session>(newSession);
   const follow = {
@@ -123,7 +140,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   }, [over]);
 
   return (
-    <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: STAGE_H * scale }}>
+    <div ref={fsRef} className={fsWidth ? styles.canvasFull : undefined}>
+    <div className={`${styles.canvas} ${className ?? ""}`} style={{ width: shownWidth, height: STAGE_H * scale }}>
       <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
         <BigEditContext.Provider value={!!bigEdit}>
         <DemoContext.Provider value={demo}>
@@ -165,6 +183,12 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
           {footer}
         </FoldingFooter>
       )}
+      {bigEdit && (
+        <button type="button" className={styles.fullBtn} onClick={toggleFull} title={fsWidth ? "Leave full screen (Esc)" : "Show the preview full screen"}>
+          {fsWidth ? "Exit full screen" : "⛶ Full screen"}
+        </button>
+      )}
+    </div>
     </div>
   );
 }

@@ -1382,7 +1382,8 @@ export default function BusinessPage() {
     <main className={styles.viewport}>
       <div className={styles.stage} style={{ transform: `scale(${scale})`, width: stageW }}>
         <div aria-hidden="true" className={styles.frame} />
-        <div className={styles.eyebrow}>{config.productName ? `${config.productName.toUpperCase()} / ` : ""}SET UP YOUR DEMO</div>
+        {/* Top left: the setup steps (no page title; Accounts, with no steps, keeps a plain title). */}
+        {(gate || screen.name === "account") && <div className={styles.eyebrow}>SET UP YOUR DEMO</div>}
         {!gate && (user ? (
           <AccountMenu
             email={user.email ?? ""}

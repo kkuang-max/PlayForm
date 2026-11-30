@@ -2891,3 +2891,36 @@ video.camVideo {
   font-weight: 600;
   color: #1b1f30;
 }
+
+/* Editor: the preview full screen, centred on black. */
+.canvasFull {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0e18;
+}
+
+.canvas > .fullBtn,
+.canvasFull .fullBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 7;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.92);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #dfe6f5;
+  cursor: pointer;
+}
+
+.canvas > .fullBtn:hover {
+  background: #2a3350;
+}
