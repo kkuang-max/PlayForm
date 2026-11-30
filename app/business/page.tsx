@@ -146,21 +146,32 @@ const ResetIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
 );
 // ---- Small building blocks ---------------------------------------------------------
-/** Setup progress, top left: a breadcrumb in small caps, level with the top-right buttons. Earlier steps (short
- *  names) jump back to that step; the current step closes it, in white and bold. Later steps aren't shown. */
-const CRUMB: Record<string, string> = { "Upload files": "Upload", "Edit your demo": "Edit" };
-function Progress({ steps, current, onJump }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
+/** Setup progress, top left: a breadcrumb of every step in small caps, level with the top-right buttons. The current
+ *  step is white and bold, in full; the others use short names: earlier ones in grey, later ones dimmer. Any step that
+ *  can be reached is a link to it (later ones stay locked until a 3D model is uploaded). */
+const CRUMB: Record<string, string> = { "Upload files": "Upload", "Edit your demo": "Edit", "Gestures for parts & specs": "Gestures" };
+function Progress({ steps, current, onJump, reachable = steps.length - 1, lockedNote }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
   return (
     <nav className={styles.crumbs} aria-label="Setup steps">
-      {steps.slice(0, current).map((label, i) => (
+      {steps.map((label, i) => (
         <Fragment key={label}>
-          <button type="button" className={styles.crumbLink} onClick={() => onJump(i)} title={`Back to step ${i + 1}: ${label}`}>
-            {CRUMB[label] ?? label}
-          </button>
-          <span className={styles.crumbSep} aria-hidden="true">/</span>
+          {i > 0 && <span className={styles.crumbSep} aria-hidden="true">/</span>}
+          {i === current ? (
+            <h1 className={styles.crumbCurrent} aria-current="step">{label}</h1>
+          ) : (
+            <button
+              type="button"
+              className={styles.crumbLink}
+              data-later={i > current ? "" : undefined}
+              disabled={i > reachable}
+              onClick={() => onJump(i)}
+              title={i > reachable && lockedNote ? lockedNote : `Step ${i + 1}: ${label}`}
+            >
+              {CRUMB[label] ?? label}
+            </button>
+          )}
         </Fragment>
       ))}
-      <h1 className={styles.crumbCurrent} aria-current="step">{steps[current]}</h1>
     </nav>
   );
 }
