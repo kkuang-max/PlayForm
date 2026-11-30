@@ -96,13 +96,13 @@
 .progressText {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   white-space: nowrap;
 }
 
 .progressCount {
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: #9aa0b3;
@@ -111,9 +111,9 @@
 .progressName {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: #eef1f8;
 }
 
