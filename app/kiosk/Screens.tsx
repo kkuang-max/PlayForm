@@ -455,6 +455,95 @@ export function overviewOverflow(stage: Element): number {
   return Math.max(0, Math.ceil(over));
 }
 
+// ---- Does a Parts / Key specs page fit? ------------------------------------------------------
+/** Where an element ends on the 1280 × 720 kiosk (stage px), however the preview is scaled. */
+function stageBottom(el: Element): number {
+  const stage = el.closest("[data-stage]");
+  if (!stage) return 0;
+  const s = stage.getBoundingClientRect();
+  const k = s.width / 1280 || 1;
+  return (el.getBoundingClientRect().bottom - s.top) / k;
+}
+const panelProbe = (from: Element) => from.closest("[data-stage]")?.querySelector<HTMLElement>("[data-panel-probe] [data-probe-panel]") ?? null;
+
+/** Where a copy of the hidden kiosk panel ends (stage px) after `change` edits the copy; the probe isn't touched. */
+function panelBottomWith(panel: HTMLElement, change: (copy: HTMLElement, sampleRow: HTMLElement | null) => void): number {
+  const copy = panel.cloneNode(true) as HTMLElement;
+  copy.removeAttribute("data-probe-panel");
+  const sample = panel.parentElement?.querySelector<HTMLElement>("[data-sample-row] > *") ?? null;
+  change(copy, sample);
+  panel.parentElement!.appendChild(copy);
+  const bottom = stageBottom(copy);
+  copy.remove();
+  return bottom;
+}
+
+/** Would the Parts / Key specs page still end above the kiosk's Next button with this headline or row text? */
+function panelFits(from: Element, change: { title?: string; row?: number; a?: string; b?: string }): boolean {
+  const panel = panelProbe(from);
+  if (!panel) return true;
+  return panelBottomWith(panel, (copy, sample) => {
+    if (change.title !== undefined) {
+      const h = copy.querySelector<HTMLElement>('[data-f="title"]');
+      if (h) h.textContent = change.title;
+      return;
+    }
+    const row = copy.querySelector<HTMLElement>(`[data-i="${change.row}"]`);
+    if (!row) return;
+    if (change.a !== undefined) { const a = row.querySelector<HTMLElement>('[data-f="a"]'); if (a) a.textContent = change.a; }
+    if (change.b !== undefined) {
+      let b = row.querySelector<HTMLElement>('[data-f="b"]');
+      if (!b && change.b.trim() && sample) { b = sample.querySelector<HTMLElement>('[data-f="b"]')?.cloneNode(true) as HTMLElement; if (b) row.appendChild(b); }
+      if (b) { if (change.b.trim()) b.textContent = change.b; else b.remove(); }
+    }
+  }) <= OVERVIEW_LIMIT;
+}
+
+/** "+ Add part / spec": goes quiet ("List full") when even a one-line row would run into the Next button. */
+function AddRow({ onAdd, noun }: { onAdd: () => void; noun: string }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const btn = ref.current;
+    const panel = btn ? panelProbe(btn) : null;
+    if (!btn || !panel) return;
+    const room = panelBottomWith(panel, (copy, sample) => { const rows = copy.querySelector("[data-rows]"); if (rows && sample) rows.appendChild(sample.cloneNode(true)); }) <= OVERVIEW_LIMIT;
+    btn.disabled = !room;
+    btn.title = room ? "" : "No room for another row: on the kiosk it would run into the Next button";
+    if (room) delete btn.dataset.full;
+    else btn.dataset.full = "";
+  });
+  return (
+    <button ref={ref} type="button" className={styles.editAdd} data-editor-only="" onClick={(e) => { if (!e.currentTarget.disabled) onAdd(); }}>
+      <span className={styles.addRoom}>+ Add {noun}</span>
+      <span className={styles.addFull}>List full</span>
+    </button>
+  );
+}
+
+/** A Parts / Key specs page exactly as visitors see it (headline and rows), hidden: the editor measures it to keep the
+ *  text clear of the Next button. Drawn outside the editing view, so the editor's own boxes don't count. */
+export function PanelProbe({ title, rows, kicker }: { title: string; rows: { a: string; b: string }[]; kicker: string }) {
+  return (
+    <div className={styles.hub} data-view="explore" data-panel-probe="" aria-hidden="true" style={{ visibility: "hidden", pointerEvents: "none" }}>
+      <section className={styles.panel} data-probe-panel="" style={{ animation: "none" }}>
+        <span className={styles.panelKicker}>{kicker}</span>
+        <h1 className={styles.panelTitle} data-f="title">{title}</h1>
+        <div className={styles.rows} data-rows="">
+          {rows.map((r, i) => (
+            <div key={i} className={styles.row} data-i={i}>
+              <span className={styles.rowA} data-f="a">{r.a}</span>
+              {r.b && <span className={styles.rowB} data-f="b">{r.b}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+      <div data-sample-row="" style={{ display: "none" }}>
+        <div className={styles.row}><span className={styles.rowA} data-f="a">Xg</span><span className={styles.rowB} data-f="b">Xg</span></div>
+      </div>
+    </div>
+  );
+}
+
 /** The Overview's two columns exactly as visitors see them, hidden: the editor measures them to keep the text clear
  *  of the Next button. Drawn outside the editing view, so the editor's larger text doesn't apply to it. */
 export function OverviewProbe({ demo }: { demo: PublishedDemo }) {
@@ -600,7 +689,7 @@ export function Hub(props: {
           <span aria-hidden="true">←</span> {back.label}
         </HandButton>
       )}
-      {props.editorPreview && isOverview && forward && (
+      {props.editorPreview && forward && (
         <div className={`${styles.navBtn} ${styles.navForward} ${styles.navGhost}`} aria-hidden="true" data-editor-only="">
           {forward.label} <span>→</span>
         </div>
@@ -649,14 +738,14 @@ export function Hub(props: {
       <section key={t.id} className={styles.panel} data-panel="" aria-live="polite">
         <span className={styles.panelKicker}>EXPLORE THE PARTS · {(PAGE_LABEL[t.id] ?? t.label).toUpperCase()}</span>
         {edit ? (
-          <EditText className={styles.panelTitle} value={t.title} placeholder="Write a headline" label="Headline" onChange={edit.onTitle} />
+          <EditText className={styles.panelTitle} value={t.title} placeholder="Write a headline" label="Headline" fits={(v, el) => panelFits(el, { title: v })} onChange={edit.onTitle} />
         ) : t.title ? <h1 className={styles.panelTitle}>{t.title}</h1> : null}
         <div className={styles.rows}>
           {t.rows.map((r, i) => edit ? (
             // Keyed by position, so a row keeps its text box (and the cursor) while it is typed in.
             <div key={i} className={`${styles.row} ${styles.editRow}`} data-active={rowLit(r, i) ? "" : undefined}>
-              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} fits={(v, el) => panelFits(el, { row: i, a: v })} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} fits={(v, el) => panelFits(el, { row: i, b: v })} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
               <button type="button" className={styles.editRemove} aria-label={`Remove row ${i + 1}`} title="Remove this row" onClick={() => edit.onRemoveRow(i)}>×</button>
             </div>
           ) : (
@@ -671,9 +760,7 @@ export function Hub(props: {
               {r.b && <span className={styles.rowB}>{r.b}</span>}
             </div>
           ))}
-          {edit && t.rows.length < edit.maxRows && (
-            <button type="button" className={styles.editAdd} data-editor-only="" onClick={edit.onAddRow}>+ Add {t.id === "specs" ? "spec" : "part"}</button>
-          )}
+          {edit && t.rows.length < edit.maxRows && <AddRow onAdd={edit.onAddRow} noun={t.id === "specs" ? "spec" : "part"} />}
         </div>
       </section>
       )}
