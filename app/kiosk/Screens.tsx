@@ -223,7 +223,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     setAt(null);
     setFull(false);
   };
-  const tip = "No more room";
+  const tip = "Out of space";
   return (
     <>
     <textarea
