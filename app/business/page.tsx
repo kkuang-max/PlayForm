@@ -1028,7 +1028,6 @@ export default function BusinessPage() {
     const topicId = view === "idle" ? STORY[idleAt % STORY.length] : view === "how" || view === "specs" ? view : "what";
     const s = config.sections.find((x) => x.id === topicId) ?? config.sections[0];
     const busy = formatting === s.id;
-    const gestureStatus: Status = interactionStatus();
     const blocks = currentBlocks(config);
     const over = overflow[topicId] ?? 0;
     const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "block or detail line" : "row"}.` : null;
