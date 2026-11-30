@@ -1279,10 +1279,11 @@ export default function BusinessPage() {
                 <span className={styles.gesturePages}>{r.pages.length ? r.pages.map((pg) => <span key={pg} className={styles.pageTag}>{pg}</span>) : <span className={styles.pageNone}>—</span>}</span>
                 {isOff(r) ? (
                   r.key === "specs" && off.has("pinch") && !off.has("specs") ? (
-                    <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>Off while pinch is removed</span>
+                    <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>Off with pinch</span>
                   ) : (
-                    <span className={styles.gestureRemoved}>
-                      <span>Removed</span>
+                    // Two rectangles side by side: what happened, and the way to undo it.
+                    <span className={styles.removedPair}>
+                      <span className={`${styles.gestureCell} ${styles.gestureRemoved}`}>Removed</span>
                       <button type="button" className={styles.addBack} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`}>+ ADD BACK</button>
                     </span>
                   )
