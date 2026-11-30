@@ -57,6 +57,19 @@ type Screen =
 
 /** The last setup step: what each gesture does on the parts (Explore the parts: Parts and Key specs). */
 const GESTURE_STEP = "Gestures for parts & specs";
+
+/** The Overview as the AI writes it: a headline, a description and up to three points per column. */
+type OverviewDraft = { headline?: string; description?: string; left?: { line: string; detail: string }[]; right?: { line: string; detail: string }[] };
+/** The AI's Overview as content blocks: points on the left are selling points, on the right uses. */
+function blocksFromDraft(o: OverviewDraft): Block[] {
+  const point = (type: BlockType) => (p: { line: string; detail: string }): Block => ({ id: newBlockId(), type, text: p.line ?? "", ...(p.detail?.trim() ? { detail: p.detail } : {}) });
+  return [
+    { id: newBlockId(), type: "headline", text: o.headline ?? "" },
+    { id: newBlockId(), type: "description", text: o.description ?? "" },
+    ...(o.left ?? []).slice(0, 3).map(point("feature")),
+    ...(o.right ?? []).slice(0, 3).map(point("use")),
+  ];
+}
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
@@ -713,8 +726,9 @@ export default function BusinessPage() {
         const prev = partText[t.part] ?? EMPTY_PART_TEXT;
         partText[t.part] = { hover: prev.hover || t.hover || "", pinch: prev.pinch || t.pinch || "", specs: prev.specs || t.specs || "" };
       }
-      // A whole new build: the Overview is built afresh from the new sections.
-      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true, overview: undefined });
+      // A whole new build: the Overview as the AI wrote it (one screen of points that each stand alone), or, from an
+      // older answer without one, built from the new sections.
+      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true, overview: json.overview ? { blocks: blocksFromDraft(json.overview) } : undefined });
       setNotice(`Built from ${docFile.name}. Check anything marked “Needs attention”.`);
       go({ name: "a-edit", id: config.sections[0].id });
     } catch {
@@ -724,18 +738,39 @@ export default function BusinessPage() {
     }
   };
 
-  // Regenerate with AI: the product doc again, for one page. The Overview is written from its three sections (what it
-  // is, what's different, where it's used) and its blocks rebuilt from them.
+  // Regenerate with AI: the product doc again, for one page. The Overview is written as one screen (a headline, a
+  // description and points that each make sense on their own), not from the topic sections.
   const regenerateFromDoc = async (id: string, file: File | null = docFile) => {
     if (!file) { setNotice(config.documentName ? `Upload ${config.documentName} again so the AI can read it.` : "Upload a product doc first."); return; }
     if (id !== "what") { await writeSection(id, "", file); return; }
     setFormatting(id);
     setEditingPreview(false);
     try {
-      await Promise.all(["what", "different", "uses"].map((sid) => writeSection(sid, "", file, false)));
-      saveWith((c) => ({ ...c, overview: undefined }));
+      await writeOverview(file);
     } finally {
       setFormatting(null);
+    }
+  };
+  const writeOverview = async (file: File) => {
+    const form = new FormData();
+    form.append("sectionId", "overview");
+    form.append("document", file);
+    form.append("productName", config.productName);
+    try {
+      const res = await fetch("/api/build-section", { method: "POST", body: form });
+      const json = await res.json().catch(() => ({ error: `The AI request failed (${res.status}).` }));
+      if (!res.ok) { setNotice(json.error ?? `The AI request failed (${res.status}).`); return; }
+      // What the AI flagged goes on the Overview's own section (What it is), so the banner shows it.
+      saveWith((c) => ({
+        ...c,
+        overview: { blocks: blocksFromDraft(json) },
+        sections: c.sections.map((x) =>
+          x.id === "what" ? { ...x, source: json.source, quote: json.quote, needsReview: json.needsReview, reviewNote: json.reviewNote }
+          : x.id === "different" || x.id === "uses" ? { ...x, needsReview: false } : x),
+      }));
+      setNotice(json.needsReview ? "Written. Some facts are missing: look for the [brackets]." : "Written. Edit anything in the preview.");
+    } catch {
+      setNotice("Couldn't reach the AI. Check the connection and try again.");
     }
   };
   // No doc yet: upload one, then the AI writes the page from it.

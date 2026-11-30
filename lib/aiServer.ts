@@ -1,6 +1,7 @@
 // Server-only helpers shared by the AI routes (/api/build-demo and /api/build-section).
 
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 
 export const MAX_DOC_BYTES = 4 * 1024 * 1024; // Vercel caps request bodies at 4.5 MB
 /** Every kiosk section shows a headline and at most this many rows. */
@@ -58,4 +59,34 @@ export function aiErrorResponse(error: unknown): Response {
     return Response.json({ error: `AI request failed (${error.status ?? "network"}). Try again.` }, { status: 502 });
   }
   throw error;
+}
+
+/** The kiosk's Overview: written as one screen, not assembled from topic sections. */
+export const OVERVIEW_POINTS = 3; // per column
+export const OVERVIEW_RULES = `The Overview is the kiosk's first screen: a headline and a one-sentence description centred above the product,
+and up to ${OVERVIEW_POINTS} points in each of two columns beside it (left and right). The screen has no headings, labels or categories
+anywhere, so every piece of text must make sense on its own to someone who has read nothing else:
+- headline: one sentence, at most about 60 characters, saying what the product does for people.
+- description: one plain sentence, at most about 110 characters, saying what it is.
+- each point: a "line" (at most about 40 characters) that states one complete idea, and a "detail" (at most about 80
+  characters) that backs it up with a fact. Write the line as a statement a visitor can take in at a glance, e.g.
+  "Runs on air, no motor or fuel" or "Teaching how pneumatics work".
+- Never write a category, heading or label as a line or detail, and never start one with one: no "Education", "Use
+  cases", "Where it's used", "Key benefits", "What's different", "Compared with X", "Specs", "Benefit:" and the like.
+- left: why the product is worth a look (what it does better, what makes it different). right: who it's for and what
+  they do with it, written as an activity. No point repeats another, the headline or the description.
+- Write fewer points rather than padding: 2 or 3 per column.`;
+
+export const OverviewSchema = z.object({
+  headline: z.string(),
+  description: z.string(),
+  left: z.array(z.object({ line: z.string(), detail: z.string() })),
+  right: z.array(z.object({ line: z.string(), detail: z.string() })),
+});
+export type OverviewDraft = z.infer<typeof OverviewSchema>;
+
+/** At most OVERVIEW_POINTS points per column, empty ones dropped. */
+export function trimOverview(o: OverviewDraft): OverviewDraft {
+  const keep = (pts: OverviewDraft["left"]) => pts.filter((p) => p.line.trim() || p.detail.trim()).slice(0, OVERVIEW_POINTS);
+  return { ...o, left: keep(o.left), right: keep(o.right) };
 }
