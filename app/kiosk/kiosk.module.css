@@ -2743,3 +2743,8 @@ video.camVideo {
   width: 100%;
   margin: 0;
 }
+
+/* Editing: the headline's boxes are taller than its text, so the columns start a little lower, clear of them. */
+.hub[data-editing] .overview .ovCol {
+  top: 268px;
+}
