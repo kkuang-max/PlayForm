@@ -168,8 +168,8 @@
 /* Where it sits: on the right, level with the page title (screens with a title); at the top of the editor's sidebar. */
 .progressAt {
   position: absolute;
-  left: 80px; /* the step's name and progress take the place of a page title */
-  top: 64px;
+  left: 30px; /* top left: the steps take the place of a page title */
+  top: 18px;
   z-index: 3;
   width: 440px;
 }
