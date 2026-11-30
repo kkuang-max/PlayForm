@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
+import { createPortal } from "react-dom";
 import { TypingPanel } from "./Keyboard";
 import { type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { matchPart, type PublishedDemo } from "@/lib/published";
@@ -156,6 +157,10 @@ export type HubEdit = {
 
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
  *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
+/** Editor only: when a box is clicked, a larger copy of it opens beside it (readable size, with its character count),
+ *  and the typing happens there. The business portal's preview turns it on or off. */
+export const BigEditContext = createContext(false);
+
 function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max, fits }: {
   value: string;
   onChange: (v: string) => void;
@@ -171,7 +176,10 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   fits?: (v: string, el: HTMLElement) => boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const big = useContext(BigEditContext);
   const [full, setFull] = useState(false); // the last keystroke was refused: no room left
+  // The larger box: where it opens (beside the small one, on screen), while it is open.
+  const [at, setAt] = useState<{ left: number; top: number; width: number; above: boolean } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -181,38 +189,87 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+  // Typed text goes in only if it still fits the kiosk (checked against the box on the kiosk, wherever it was typed).
+  const commit = (raw: string) => {
+    const v = raw.replace(/\s*\n\s*/g, " ");
+    // Longer text that wouldn't fit is refused (React puts the box back as it was); shorter text always goes in.
+    if (fits && ref.current && v.length > value.length && !fits(v, ref.current)) {
+      setFull(true);
+      return;
+    }
+    setFull(false);
+    onChange(v);
+  };
+  const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>, close?: () => void) => {
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      close?.();
+    }
+    if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      onMove(e.key === "ArrowUp" ? -1 : 1);
+    }
+  };
+  const openBig = () => {
+    const el = ref.current;
+    if (!big || !el) return;
+    const r = el.getBoundingClientRect();
+    const width = Math.min(window.innerWidth - 24, Math.max(r.width, 460));
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
+    const above = r.bottom + 190 > window.innerHeight; // no room under it: open above
+    setAt({ left, top: above ? r.top - 10 : r.bottom + 10, width, above });
+  };
+  const closeBig = () => {
+    setAt(null);
+    setFull(false);
+  };
+  const tip = "No more room: on the kiosk this would run into the Next button";
   return (
     <>
     <textarea
       ref={ref}
       rows={1}
       className={`${className} ${styles.editText}`}
+      data-big-open={at ? "" : undefined}
       value={value}
       placeholder={placeholder}
       aria-label={label}
       maxLength={max}
       spellCheck
-      onFocus={onFocus}
-      onBlur={() => setFull(false)}
-      onChange={(e) => {
-        const v = e.target.value.replace(/\s*\n\s*/g, " ");
-        // Longer text that wouldn't fit is refused (React puts the box back as it was); shorter text always goes in.
-        if (fits && v.length > value.length && !fits(v, e.target)) {
-          setFull(true);
-          return;
-        }
-        setFull(false);
-        onChange(v);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
-        if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-          e.preventDefault();
-          onMove(e.key === "ArrowUp" ? -1 : 1);
-        }
-      }}
+      onFocus={() => { onFocus?.(); openBig(); }}
+      onBlur={() => { if (!at) setFull(false); }}
+      onChange={(e) => commit(e.target.value)}
+      onKeyDown={(e) => keys(e)}
     />
-    {full && <span className={styles.fitTip} role="status" data-editor-only="">No more room: on the kiosk this would run into the Next button</span>}
+    {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
+    {at && createPortal(
+      <div
+        className={styles.bigEdit}
+        style={{ left: at.left, top: at.top, width: at.width, transform: at.above ? "translateY(-100%)" : undefined }}
+        data-editor-only=""
+      >
+        <div className={styles.bigEditHead}>
+          <span>{label}</span>
+          {max ? <span className={styles.bigEditCount} data-near={value.length >= max - 5 ? "" : undefined}>{value.length} / {max}</span> : null}
+        </div>
+        <textarea
+          className={styles.bigEditText}
+          autoFocus
+          rows={3}
+          value={value}
+          placeholder={placeholder}
+          aria-label={`${label} (larger)`}
+          maxLength={max}
+          spellCheck
+          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          onBlur={closeBig}
+          onChange={(e) => commit(e.target.value)}
+          onKeyDown={(e) => keys(e, closeBig)}
+        />
+        {full ? <span className={styles.bigEditTip} role="status">{tip}</span> : <span className={styles.bigEditHint}>Enter or Esc to close · it shows on the kiosk as you type</span>}
+      </div>,
+      document.body,
+    )}
     </>
   );
 }
