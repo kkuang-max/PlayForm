@@ -158,7 +158,7 @@ export type HubEdit = {
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
  *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
 /** Editor only: when a box is clicked, a larger copy of it opens beside it (readable size, with its character count),
- *  over a dimmed, blurred page, and the typing happens there. The business portal's preview turns it on. */
+ *  over the dimmed, blurred preview, and the typing happens there. The business portal's preview turns it on. */
 export const BigEditContext = createContext(false);
 
 function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max, fits }: {
@@ -179,7 +179,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   const big = useContext(BigEditContext);
   const [full, setFull] = useState(false); // the last keystroke was refused: no room left
   // The larger box: where it opens (beside the small one, on screen), while it is open.
-  const [at, setAt] = useState<{ left: number; top: number; width: number; above: boolean } | null>(null);
+  const [at, setAt] = useState<{ left: number; top: number; width: number; above: boolean; dim: { left: number; top: number; width: number; height: number } } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -217,7 +217,9 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     const width = Math.min(window.innerWidth - 24, Math.max(r.width, 460));
     const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
     const above = r.bottom + 190 > window.innerHeight; // no room under it: open above
-    setAt({ left, top: above ? r.top - 10 : r.bottom + 10, width, above });
+    // The dimmed area: just the kiosk preview this box is on, not the rest of the page.
+    const c = (el.closest("[data-stage]")?.parentElement ?? el).getBoundingClientRect();
+    setAt({ left, top: above ? r.top - 10 : r.bottom + 10, width, above, dim: { left: c.left, top: c.top, width: c.width, height: c.height } });
   };
   const closeBig = () => {
     setAt(null);
@@ -242,7 +244,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       onKeyDown={(e) => keys(e)}
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
-    {at && createPortal(<div className={styles.bigEditBackdrop} aria-hidden="true" />, document.body)}
+    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.body)}
     {at && createPortal(
       <div
         className={styles.bigEdit}

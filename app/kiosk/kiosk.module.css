@@ -2800,11 +2800,12 @@ video.camVideo {
 }
 
 /* ---- Editor: the larger typing box ---- */
-/* Everything else, dimmed and softly blurred while the larger box is open (a click on it closes the box). */
+/* The kiosk preview, dimmed and softly blurred while the larger box is open (a click on it closes the box). Placed
+   over the preview's own box; the rest of the page stays as it is. */
 .bigEditBackdrop {
   position: fixed;
-  inset: 0;
   z-index: 999;
+  border-radius: 12px;
   background: rgba(8, 11, 20, 0.55);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
