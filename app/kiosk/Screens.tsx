@@ -203,6 +203,11 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       e.preventDefault();
       close?.();
     }
+    // While the larger box is open, Tab doesn't move on to another box: Enter, Esc or Done finishes first.
+    if (close && e.key === "Tab") {
+      e.preventDefault();
+      nudge();
+    }
     if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
       onMove(e.key === "ArrowUp" ? -1 : 1);
@@ -222,6 +227,17 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   const closeBig = () => {
     setAt(null);
     setFull(false);
+    setNudged(false);
+  };
+  // A click anywhere else while the larger box is open does nothing (no other box can be picked until this one is
+  // finished); the box shakes and says how to finish.
+  const [nudged, setNudged] = useState(false);
+  const nudgeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const nudge = () => {
+    setNudged(false);
+    requestAnimationFrame(() => setNudged(true));
+    clearTimeout(nudgeTimer.current);
+    nudgeTimer.current = setTimeout(() => setNudged(false), 1600);
   };
   const tip = "Out of space";
   return (
@@ -242,10 +258,17 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       onKeyDown={(e) => keys(e)}
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
-    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.fullscreenElement ?? document.body)}
+    {at && createPortal(
+      // Catches every click outside the box (keeping the cursor in it); only the preview is dimmed.
+      <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); nudge(); }} aria-hidden="true">
+        <div className={styles.bigEditBackdrop} style={at.dim} />
+      </div>,
+      document.fullscreenElement ?? document.body,
+    )}
     {at && createPortal(
       <div
         className={styles.bigEdit}
+        data-nudged={nudged ? "" : undefined}
         style={{ left: at.left, top: at.top, width: at.width, transform: at.above ? "translateY(-100%)" : undefined }}
         data-editor-only=""
       >
@@ -263,11 +286,16 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
           maxLength={max}
           spellCheck
           onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-          onBlur={closeBig}
+          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected) el.focus(); }); }}
           onChange={(e) => commit(e.target.value)}
           onKeyDown={(e) => keys(e, closeBig)}
         />
-        {full ? <span className={styles.bigEditTip} role="status">{tip}</span> : <span className={styles.bigEditHint}>Enter or Esc to close · it shows on the kiosk as you type</span>}
+        <div className={styles.bigEditFoot}>
+          {full ? <span className={styles.bigEditTip} role="status">{tip}</span>
+            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: press Enter or Done</span>
+            : <span className={styles.bigEditHint}>Enter or Esc to finish · it shows on the kiosk as you type</span>}
+          <button type="button" className={styles.bigEditDone} onMouseDown={(e) => e.preventDefault()} onClick={closeBig}>Done</button>
+        </div>
       </div>,
       // In full screen only the full-screen preview shows, so the box goes in there.
       document.fullscreenElement ?? document.body,
