@@ -2396,7 +2396,7 @@ video.camVideo {
 .hub[data-view="overview"] .modelZone {
   left: 430px;
   top: 200px;
-  width: 420px;
+  width: 300px;
   height: 350px;
 }
 
@@ -2500,25 +2500,8 @@ video.camVideo {
   outline: none;
 }
 
-/* Editing in the portal's preview (drawn smaller than the kiosk): larger text so it's comfortable to read and edit. */
-.hub[data-editing] .ovHead .blockDesc.editText,
-.hub[data-editing] .ovHead .blockDesc {
-  font-size: 19px;
-}
-
-.hub[data-editing] .ovCol .rowA,
-.hub[data-editing] .ovCol .rowA.editText,
-.hub[data-editing] .ovCol .blockUse,
-.hub[data-editing] .ovCol .blockText,
-.hub[data-editing] .ovCol .blockSpecName {
-  font-size: 20px;
-}
-
-.hub[data-editing] .ovCol .rowB,
-.hub[data-editing] .ovCol .rowB.editText,
-.hub[data-editing] .ovCol .blockSpecValue {
-  font-size: 18px;
-}
+/* The Overview is edited at the kiosk's own sizes (not enlarged), so what the business types sits exactly where
+   visitors will see it, and the Next button's place means the same in both. */
 
 /* Parts / Key specs rows while editing: a little larger, and the same rhythm as the Overview (a small gap between a
    row's line and its detail, a larger one between rows) so the five rows still fit their space. */
@@ -2716,11 +2699,6 @@ video.camVideo {
   align-items: stretch;
 }
 
-.hub[data-editing] .overview .ovCol > .block {
-  gap: 6px;
-  padding: 12px 0;
-}
-
 .hub[data-editing] .overview .ovCol > :first-child {
   padding-top: 0;
 }
@@ -2744,7 +2722,79 @@ video.camVideo {
   margin: 0;
 }
 
-/* Editing: the headline's boxes are taller than its text, so the columns start a little lower, clear of them. */
-.hub[data-editing] .overview .ovCol {
-  top: 268px;
+/* The same line height for a point's text on the kiosk and in its edit box, so both take the same room. */
+.hub .overview .ovCol .block > span,
+.hub .overview .ovCol .blockSpec > span {
+  line-height: 1.3;
+}
+
+/* Editing: each box's padding and border sit in a negative margin, so a point takes exactly the room it takes on the
+   kiosk (the gap between a line and its description keeps the boxes apart). */
+.hub .overview .ovCol .editBlock > .editText {
+  padding: 1px 7px;
+  margin: -2px -8px;
+}
+
+/* Editing: the product name is typed where the kiosk shows it, in the top-left corner. */
+.eyebrow .editText {
+  width: 300px;
+  margin: -4px -8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+/* Editing: where the kiosk's Next button sits (the editor leaves the real one out), so it's clear where the text has
+   to stop. */
+.navGhost {
+  border-style: dashed;
+  border-color: rgba(191, 216, 255, 0.35);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+/* Editing the Overview: shown under a box when typing was refused because the kiosk has no room left above the Next
+   button. */
+.fitTip {
+  position: absolute;
+  left: -8px;
+  top: 100%;
+  z-index: 3;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f2c27a;
+  color: #1b1f30;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.addBlock .editAdd:disabled {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: default;
+}
+
+.addBlock .editAdd:disabled:hover {
+  background: transparent;
+}
+
+.ovRight .fitTip {
+  left: auto;
+  right: -8px;
+}
+
+.addFull,
+.addBlock[data-full] .addRoom {
+  display: none;
+}
+
+.addBlock[data-full] .addFull {
+  display: inline;
 }

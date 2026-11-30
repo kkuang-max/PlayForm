@@ -430,6 +430,8 @@ export default function BusinessPage() {
   const [focusBlock, setFocusBlock] = useState<string | null>(null); // a block just added: its text box takes the cursor
   // How far each page's text runs past its space on the kiosk (stage px), as measured on the preview.
   const [overflow, setOverflow] = useState<Record<string, number>>({});
+  // The status banner shows one note at a time when there are several; Next / Back step through them.
+  const [noteAt, setNoteAt] = useState(0);
   const [idleAt, setIdleAt] = useState(0); // Idle animation preview: which page of the loop is showing
   // Signed-in business (Supabase): the draft and uploaded files follow the account, not just this browser.
   const { user, ready } = useAccount();
@@ -1157,13 +1159,30 @@ export default function BusinessPage() {
                     {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
                   </span>
                   <div className={styles.footerNotes}>
-                    {notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>)}
-                    {aiNotes.map((x) => (
-                      <p key={x.id} className={styles.footerNote}>
-                        <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
-                        <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
-                      </p>
-                    ))}
+                    {(() => {
+                      // Every note, then one at a time: Next shows the next one without checking this one off.
+                      const items: ReactNode[] = [
+                        ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
+                        ...aiNotes.map((x) => (
+                          <p key={x.id} className={styles.footerNote}>
+                            <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
+                            <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                          </p>
+                        )),
+                      ];
+                      if (items.length <= 1) return items;
+                      const at = ((noteAt % items.length) + items.length) % items.length;
+                      return (
+                        <>
+                          {items[at]}
+                          <div className={styles.notePager}>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
+                            <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">NEXT ›</button>
+                          </div>
+                        </>
+                      );
+                    })()}
                     {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a point for its tools; + Add a point adds another." : "Ready. Click any text to change it."}</p>}
                   </div>
                 </>
@@ -1258,7 +1277,6 @@ export default function BusinessPage() {
             <Arrow dir="left" size={13} />
             <span className={styles.gestureForKicker}>GESTURES FOR</span>
             <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
-            <span className={styles.gestureForHint}>{!slide ? "" : whole ? "the whole product, on the left" : "only this piece, on the left. Scroll it for the next one."}</span>
           </div>
           <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>

@@ -9,10 +9,10 @@
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { PART_TOPICS, TOPICS } from "@/lib/product";
+import { PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
-import { Brochure, Contact, DemoContext, Hub, ModelFileContext, Team, type HubEdit } from "./Screens";
+import { Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, Team, type HubEdit } from "./Screens";
 import { newSession, type Session } from "@/lib/session";
 import styles from "./kiosk.module.css";
 
@@ -72,6 +72,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   const index = Math.max(0, TOPICS.findIndex((t) => t.id === topicId));
   const id = TOPICS[index].id;
   const interactive = PART_TOPICS.has(id);
+  // Editing the Overview: a hidden copy of its columns as visitors see them, to keep the text clear of the Next button.
+  const probe = screen === "hub" && !!edit?.blocks && viewOf(id).id === "overview";
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
@@ -95,6 +97,12 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   });
   useLayoutEffect(() => {
     if (!report.current) return;
+    // The Overview: measured on the hidden kiosk copy of its columns (the editor's own text is drawn larger).
+    if (probe && stageRef.current) {
+      const px = overviewOverflow(stageRef.current);
+      if (px !== over) setOver(px);
+      return;
+    }
     // The bottom of the visitor's text: editor-only controls (+ Add content block) don't count.
     const panel = stageRef.current?.querySelector<HTMLElement>("[data-panel]");
     let bottom = 0;
@@ -114,10 +122,11 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
 
   return (
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: STAGE_H * scale }}>
-      <div ref={stageRef} className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+      <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
+            {probe && <OverviewProbe demo={demo} />}
             {screen === "team" && <Team key="team" {...follow} />}
             {screen === "brochure" && <Brochure key="brochure" {...follow} />}
             {screen === "contact" && <Contact key="contact" {...follow} onBrochure={() => onAction?.("brochure")} />}
@@ -138,7 +147,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               edit={edit}
               editorPreview={!!edit}
             />}
-            {onOverflow && over > 0 && (
+            {onOverflow && over > 0 && !probe && (
               // Editor only: where the text has to end, so the business can see how much to cut.
               <div className={styles.overflowLine} style={{ top: PANEL_LIMIT }} aria-hidden="true">
                 <span>Text must end above this line · {over} px over</span>
