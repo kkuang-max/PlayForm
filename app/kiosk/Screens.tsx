@@ -244,7 +244,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       onKeyDown={(e) => keys(e)}
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
-    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.body)}
+    {at && createPortal(<div className={styles.bigEditBackdrop} style={at.dim} aria-hidden="true" />, document.fullscreenElement ?? document.body)}
     {at && createPortal(
       <div
         className={styles.bigEdit}
@@ -271,7 +271,8 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
         />
         {full ? <span className={styles.bigEditTip} role="status">{tip}</span> : <span className={styles.bigEditHint}>Enter or Esc to close · it shows on the kiosk as you type</span>}
       </div>,
-      document.body,
+      // In full screen only the full-screen preview shows, so the box goes in there.
+      document.fullscreenElement ?? document.body,
     )}
     </>
   );
@@ -504,7 +505,6 @@ export function Hub(props: {
   editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
-  const productName = useProductName();
   const base = TOPICS[props.topic];
   const view = viewOf(base.id); // Overview or Explore the parts
   const edit = props.edit;
@@ -558,12 +558,7 @@ export function Hub(props: {
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
     <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
-      <div className={styles.eyebrow}>
-        {be && isOverview ? (
-          // Editing the Overview: the product name is typed where visitors see it.
-          <EditText max={40} className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
-        ) : demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
-      </div>
+      {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
       {!zoomPart && (
