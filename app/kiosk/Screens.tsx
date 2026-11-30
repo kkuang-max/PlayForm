@@ -74,8 +74,6 @@ const useProductName = () => {
 };
 /** "ORBIT EARBUDS" → "Orbit Earbuds", for names inside a sentence. */
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
-/** "NAME / REST", or just "REST" while the product has no name. */
-const named = (name: string, rest: string) => (name ? `${name} / ${rest}` : rest);
 
 /** The product in the middle of the hub: the uploaded model's picture for this topic, or the sample earbud in 3D. */
 function ProductModel(props: { topicId: string; explode: number; highlight: readonly PartId[]; glow: readonly PartId[]; accent: string; rowPart?: string | null; zoomPart?: string | null; interactive?: boolean; paused?: boolean; frozen?: boolean; zoomScale?: number }) {
@@ -700,10 +698,9 @@ export function Hub(props: {
 
 /** One way to reach the team, two choices: someone comes over now, or the team follows up later. */
 export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack: () => void }) {
-  const productName = useProductName();
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "CONTACT OUR TEAM")}</div>
+      <div className={styles.eyebrow}>CONTACT OUR TEAM</div>
       <BackLink onBack={props.onBack} />
       <h1 className={styles.reachTitle}>HOW WOULD YOU LIKE TO REACH US?</h1>
       <div className={styles.reachChoices}>
@@ -988,12 +985,11 @@ function Confirmation(props: { title: string; body: string; onDone: () => void; 
 
 // ---- Talk to our team now ------------------------------------------------------------
 export function Team(props: SendProps & { accent: string }) {
-  const productName = useProductName();
   const [done, setDone] = useState(false);
   if (done) {
     return (
       <Confirmation
-        eyebrow={named(productName, "ASK OUR TEAM")}
+        eyebrow="ASK OUR TEAM"
         title="YOUR SPOT IS SAVED"
         body="Feel free to keep looking around. You have been emailed a ticket number and wait time to return."
         onDone={props.onBack}
@@ -1007,7 +1003,7 @@ export function Team(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "ASK OUR TEAM")}</div>
+      <div className={styles.eyebrow}>ASK OUR TEAM</div>
       <BackLink onBack={props.onBack} />
       <SideModel accent={props.accent} />
       <div className={styles.sendColumn}>
@@ -1021,14 +1017,13 @@ export function Team(props: SendProps & { accent: string }) {
 
 // ---- Get the digital brochure -------------------------------------------------------
 export function Brochure(props: SendProps & { accent: string }) {
-  const productName = useProductName();
   const [done, setDone] = useState<LeadMethod | null>(null);
   const [phone, setPhone] = useState(false);
   if (done) {
     const to = done === "email" ? props.session.email : "the email on your badge";
     return (
       <Confirmation
-        eyebrow={named(productName, "DIGITAL BROCHURE")}
+        eyebrow="DIGITAL BROCHURE"
         title="THE BROCHURE IS ON ITS WAY"
         body={`We’ll send it to ${to}, with the topics you explored.`}
         onDone={props.onBack}
@@ -1042,7 +1037,7 @@ export function Brochure(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "DIGITAL BROCHURE")}</div>
+      <div className={styles.eyebrow}>DIGITAL BROCHURE</div>
       <BackLink onBack={props.onBack} />
       <button type="button" className={styles.qrCard} data-dwell={DWELL_BUTTON_MS} data-selected={phone ? "" : undefined} onClick={() => { setPhone(true); props.onSent("phone", "brochure"); }}>
         <span className={styles.qr}>[QR]</span>
@@ -1072,7 +1067,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   if (done) {
     return (
       <Confirmation
-        eyebrow={named(productName, "LEAVE CONTACT INFO")}
+        eyebrow="LEAVE CONTACT INFO"
         title="THANKS, WE’LL BE IN TOUCH"
         body={`Your details have been sent to the ${productName ? `${titleCase(productName)} team` : "team"}. They’ll be in touch about your inquiry.`}
         note={`Your contact information will be deleted after ${demo?.retentionDays ? `${demo.retentionDays} day${demo.retentionDays === 1 ? "" : "s"}` : demo ? "[X days]" : "30 days"}.`}
@@ -1092,7 +1087,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   };
   return (
     <>
-      <div className={styles.eyebrow}>{named(productName, "LEAVE CONTACT INFO")}</div>
+      <div className={styles.eyebrow}>LEAVE CONTACT INFO</div>
       <BackLink onBack={props.onBack} />
       <div className={styles.contactIntro}>
         <span className={styles.contactTitle}>CONNECT WITH OUR TEAM</span>
