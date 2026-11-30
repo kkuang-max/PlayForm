@@ -2625,3 +2625,12 @@ video.camVideo {
   right: 24px;
   transform: none;
 }
+
+/* Editing: the larger text makes the columns taller, so they start below the headline and grow downwards (centring
+   them would push the top up into the description). */
+.hub[data-editing] .ovCol {
+  top: 236px;
+  height: auto;
+  max-height: 330px;
+  justify-content: flex-start;
+}
