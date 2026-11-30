@@ -2645,3 +2645,101 @@ video.camVideo {
 .canvasFooterPill .footerToggle {
   font-size: 12px !important;
 }
+
+/* Folded footer: flags a change in what needs attention until it's opened. */
+.footerNew {
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f2c27a;
+  color: #1b2036;
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.canvasFooterPill[data-changed] {
+  border-color: rgba(242, 194, 122, 0.7);
+  animation: footerPulse 1.6s ease-in-out 3;
+}
+
+@keyframes footerPulse {
+  50% { box-shadow: 0 0 0 6px rgba(242, 194, 122, 0.18), 0 8px 24px rgba(0, 0, 0, 0.35); }
+}
+
+/* ===== Overview columns: one layout for the kiosk and every preview =====
+   Both columns start at the same height under the headline, text left-aligned in both, each point a line and its
+   description with the same spacing everywhere and a hairline between points. In the editor every box spans its
+   column, so the box edges line up. */
+.hub .overview .ovCol {
+  top: 236px;
+  width: 300px;
+  height: auto;
+  max-height: none;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  text-align: left;
+}
+
+.hub .overview .ovLeft {
+  left: 80px;
+}
+
+.hub .overview .ovRight {
+  right: 80px;
+}
+
+.hub .overview .ovCol > .block,
+.hub .overview .ovCol > .blockSpec {
+  width: 100%;
+  margin: 0;
+  padding: 14px 0;
+  border-left: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 4px;
+}
+
+.hub .overview .ovCol > :first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.hub .overview .ovLeft .editText,
+.hub .overview .ovLeft .editBlock textarea {
+  text-align: left;
+}
+
+.hub .overview .ovLeft .editBlock {
+  align-items: stretch;
+}
+
+.hub[data-editing] .overview .ovCol > .block {
+  gap: 6px;
+  padding: 12px 0;
+}
+
+.hub[data-editing] .overview .ovCol > :first-child {
+  padding-top: 0;
+}
+
+.hub .overview .addBlock,
+.hub .overview .ovLeft .addBlock {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+.hub .overview .ovCol .editBlock > .editText {
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  max-width: none;
+  align-self: stretch;
+  margin: 0 -8px;
+}
+
+.hub .ovHead .editText {
+  width: 100%;
+  margin: 0;
+}

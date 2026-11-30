@@ -1038,8 +1038,8 @@ export default function BusinessPage() {
     const s = config.sections.find((x) => x.id === topicId) ?? config.sections[0];
     const busy = formatting === s.id;
     const blocks = currentBlocks(config);
-    const over = overflow[topicId] ?? 0;
-    const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "point" : "row"}.` : null;
+    // Boxes have length limits and a set number of points, so text can't run past its space: no "too long" note.
+    const overNote: string | null = null;
 
     // What the shown page still needs.
     const aiNotes = view === "overview" ? config.sections.filter((x) => ["what", "different", "uses"].includes(x.id) && x.needsReview) : [];
@@ -1049,10 +1049,10 @@ export default function BusinessPage() {
     const statusFor = (v: string): Status => {
       if (v === "overview") {
         const p = overviewProblems(blocks);
-        return p.some((x) => x.level === "insufficient") ? "insufficient" : p.length || (overflow.what ?? 0) > 0 ? "attention" : "good";
+        return p.some((x) => x.level === "insufficient") ? "insufficient" : p.length ? "attention" : "good";
       }
       const worst = ["how", "specs"].map((id) => config.sections.find((x) => x.id === id)).filter(Boolean).map((x) => sectionStatus(x as Section));
-      return worst.includes("insufficient") ? "insufficient" : worst.includes("attention") || (overflow.how ?? 0) > 0 || (overflow.specs ?? 0) > 0 ? "attention" : "good";
+      return worst.includes("insufficient") ? "insufficient" : worst.includes("attention") ? "attention" : "good";
     };
 
     const edit = hubEditFor(s.id);
@@ -1133,7 +1133,7 @@ export default function BusinessPage() {
         <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
-            measure: view !== "idle" && !followUp,
+            measure: false,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
             // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
@@ -1143,7 +1143,8 @@ export default function BusinessPage() {
                 {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
               </span>
             ),
-            footerKey: `${view}|${status}|${toCheck}`,
+            // What the notes say: when it changes, the folded pill flags it (NEW) until it's opened.
+            footerKey: status === "good" ? "good" : [status, ...notes, ...aiNotes.map((x) => x.id)].join("|"),
             footer:
               view === "idle" ? (
                 <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>

@@ -8,7 +8,7 @@
 // clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PART_TOPICS, TOPICS } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -60,10 +60,10 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   /** Editor only: shown along the bottom, where visitors see the follow-up bar (the editor's preview leaves that
    *  out). Drawn at page size, not scaled with the kiosk. */
   footer?: ReactNode;
-  /** The footer folded up: a one-line summary (e.g. the page's status). It folds up a few seconds after it shows, so
-   *  it doesn't sit over the text being edited; clicking it opens it again. */
+  /** The footer folded up: a one-line summary (e.g. the page's status). It starts folded, so it doesn't sit over the
+   *  text being edited; clicking it opens it. */
   footerSummary?: ReactNode;
-  /** A new key (another page, or new notes) shows the footer open again. */
+  /** Changes when what the footer says changes (another page, new notes): the folded pill then flags it. */
   footerKey?: string;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
@@ -148,7 +148,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </DemoContext.Provider>
       </div>
       {footer && (
-        <FoldingFooter key={footerKey} summary={footerSummary} scale={scale}>
+        <FoldingFooter summary={footerSummary} scale={scale} changeKey={footerKey}>
           {footer}
         </FoldingFooter>
       )}
@@ -156,19 +156,25 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   );
 }
 
-/** The editor's footer over the bottom of the preview: open when it appears, folded into a small pill a few seconds
- *  later (or with Hide), so it never stays over the boxes being typed in. */
-const FOOTER_OPEN_MS = 6000;
-function FoldingFooter({ children, summary, scale }: { children: ReactNode; summary?: ReactNode; scale: number }) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    if (!open || !summary) return;
-    const t = setTimeout(() => setOpen(false), FOOTER_OPEN_MS);
-    return () => clearTimeout(t);
-  }, [open, summary]);
+/** The editor's footer over the bottom of the preview: folded into a small pill (its status) so it never covers the
+ *  boxes; Show opens the details, Hide folds them again. When what it says changes (another note, a new status), the
+ *  pill says so (a pulsing dot and "New") until it's opened. */
+function FoldingFooter({ children, summary, scale, changeKey }: { children: ReactNode; summary?: ReactNode; scale: number; changeKey?: string }) {
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(changeKey); // the notes last shown open
+  const changed = changeKey !== seen && !open;
   if (!open && summary) {
     return (
-      <button type="button" className={styles.canvasFooterPill} style={{ left: 40 * scale, bottom: 14 * scale }} onClick={() => setOpen(true)} aria-expanded="false" title="Show the details">
+      <button
+        type="button"
+        className={styles.canvasFooterPill}
+        data-changed={changed ? "" : undefined}
+        style={{ left: 40 * scale, bottom: 14 * scale }}
+        onClick={() => { setOpen(true); setSeen(changeKey); }}
+        aria-expanded="false"
+        title={changed ? "Something new needs a look: show the details" : "Show the details"}
+      >
+        {changed && <span className={styles.footerNew} aria-label="Changed">NEW</span>}
         {summary}
         <span className={styles.footerToggle} aria-hidden="true">Show ▴</span>
       </button>
@@ -178,7 +184,7 @@ function FoldingFooter({ children, summary, scale }: { children: ReactNode; summ
     <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
       {children}
       {summary && (
-        <button type="button" className={styles.footerHide} onClick={() => setOpen(false)} aria-expanded="true" title="Hide the details">Hide ▾</button>
+        <button type="button" className={styles.footerHide} onClick={() => { setOpen(false); setSeen(changeKey); }} aria-expanded="true" title="Hide the details">Hide ▾</button>
       )}
     </div>
   );

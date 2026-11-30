@@ -156,7 +156,7 @@ export type HubEdit = {
 
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
  *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
-function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove }: {
+function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max }: {
   value: string;
   onChange: (v: string) => void;
   className: string;
@@ -165,6 +165,8 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   onFocus?: () => void;
   autoFocus?: boolean;
   onMove?: (by: -1 | 1) => void;
+  /** Most characters: what fits its space on the kiosk (it stops there, rather than running past). */
+  max?: number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -184,6 +186,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       value={value}
       placeholder={placeholder}
       aria-label={label}
+      maxLength={max}
       spellCheck
       onFocus={onFocus}
       onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
@@ -249,6 +252,7 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
         value={b.text}
         placeholder={kind.placeholder}
         label={kind.label}
+        max={BLOCK_MAX[b.type][0]}
         autoFocus={edit.focusId === b.id}
         onChange={(v) => edit.onText(b.id, v)}
         onMove={move}
@@ -259,6 +263,7 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
           value={b.detail ?? ""}
           placeholder={spec ? "Value" : "Description"}
           label={`${kind.label} ${spec ? "value" : "detail"}`}
+          max={BLOCK_MAX[b.type][1]}
           onChange={(v) => edit.onDetail(b.id, v)}
           onMove={move}
         />
@@ -275,6 +280,13 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
     </div>
   );
 }
+
+/** How many points each Overview column holds (the + Add a point button goes away when it's full), and the most
+ *  characters each box takes (line, description), so nothing can run past its space on the kiosk. */
+const MAX_POINTS = 3;
+const BLOCK_MAX: Record<BlockType, [number, number]> = {
+  headline: [60, 0], description: [110, 0], feature: [40, 80], use: [40, 80], spec: [32, 40], text: [40, 80],
+};
 
 /** "+ Add a point": a line and its description, in this column (the headline and description are fixed). */
 function AddBlock({ onAdd, type }: { onAdd: (type: BlockType) => void; type: BlockType }) {
@@ -441,17 +453,17 @@ export function Hub(props: {
       <section key="overview" className={styles.overview} data-panel="" aria-live="polite">
         <div className={styles.ovHead}>
           {be ? (
-            <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
+            <EditText max={40} className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
           ) : null /* the name is already in the top-left corner */}
           {headBlocks.map(showBlock)}
         </div>
         <div className={`${styles.ovCol} ${styles.ovLeft}`}>
           {leftBlocks.map(showBlock)}
-          {be && <AddBlock onAdd={be.onAdd} type="feature" />}
+          {be && leftBlocks.length < MAX_POINTS && <AddBlock onAdd={be.onAdd} type="feature" />}
         </div>
         <div className={`${styles.ovCol} ${styles.ovRight}`}>
           {rightBlocks.map(showBlock)}
-          {be && <AddBlock onAdd={be.onAdd} type="use" />}
+          {be && rightBlocks.length < MAX_POINTS && <AddBlock onAdd={be.onAdd} type="use" />}
         </div>
       </section>
       ) : (
@@ -465,8 +477,8 @@ export function Hub(props: {
           {t.rows.map((r, i) => edit ? (
             // Keyed by position, so a row keeps its text box (and the cursor) while it is typed in.
             <div key={i} className={`${styles.row} ${styles.editRow}`} data-active={rowLit(r, i) ? "" : undefined}>
-              <EditText className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <EditText className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
               <button type="button" className={styles.editRemove} aria-label={`Remove row ${i + 1}`} title="Remove this row" onClick={() => edit.onRemoveRow(i)}>×</button>
             </div>
           ) : (
