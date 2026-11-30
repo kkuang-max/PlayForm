@@ -113,7 +113,7 @@ export function TypingPanel(props: {
         <span className={styles.phoneText}>
           <b>TYPE ON YOUR PHONE</b>
           {props.phoneUrl ? (
-            <span>Scan to fill this in on your own phone. It sends from there, and the screen updates.</span>
+            <span>Scan to type on your own phone. It shows here as you type.</span>
           ) : (
             <span>Not available on this kiosk right now.</span>
           )}

@@ -8,6 +8,7 @@ import type { HoldState } from "./Kiosk";
 import { TypingPanel } from "./Keyboard";
 import { type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { matchPart, type PublishedDemo } from "@/lib/published";
+import QRCode from "qrcode";
 import Model3D from "./Model3D";
 import LiveModel from "./LiveModel";
 import styles from "./kiosk.module.css";
@@ -281,9 +282,9 @@ function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={styles.addBlock} data-editor-only="">
-      <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add content block</button>
+      <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add a selling point, use or spec</button>
       {open && (
-        <div className={styles.addMenu} role="menu" aria-label="Add a content block">
+        <div className={styles.addMenu} role="menu" aria-label="Add to the Overview">
           {BLOCK_KINDS.map((k) => (
             <button key={k.type} type="button" role="menuitem" onClick={() => { setOpen(false); onAdd(k.type); }}>{k.label}</button>
           ))}
@@ -373,7 +374,7 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id}>
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
       <div className={styles.eyebrow}>
         {demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
       </div>
@@ -432,8 +433,9 @@ export function Hub(props: {
         <h1 className={styles.panelTitle}>{focusName}</h1>
         <div className={styles.partDetail}>
           {focusText?.hover && <span className={styles.partDetailLead}>{focusText.hover}</span>}
-          {focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
-          {focusText?.specs && (
+          {/* Parts: what the part does. Key specs: its numbers. */}
+          {t.id !== "specs" && focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
+          {t.id === "specs" && focusText?.specs && (
             <div className={styles.partDetailSpecs}>
               <span className={styles.partDetailLabel}>SPECS</span>
               <span>{focusText.specs}</span>
@@ -642,6 +644,8 @@ function DetailsForm(props: {
   // Type on your phone: a one-time code for this form; the kiosk checks every 2 s whether the phone has sent details.
   const [code] = useState(() => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("") + Date.now().toString(36));
   const [phoneOk, setPhoneOk] = useState<boolean | null>(null); // null: still checking; false: not set up here
+  const [phoneLive, setPhoneLive] = useState(false); // the visitor is typing on their phone right now
+  const [qr, setQr] = useState("");
   const submitRef = useRef(props.onSubmit);
   const changeRef = useRef(props.onChange);
   useEffect(() => {
@@ -658,22 +662,31 @@ function DetailsForm(props: {
         if (!stop) setPhoneOk(true);
         const json = await res.json();
         if (json.details && !stop) {
-          const d = json.details as { name: string; email: string; company: string; questions: string };
+          const d = json.details as { name: string; email: string; company: string; questions: string; draft?: boolean };
           changeRef.current({ name: d.name, email: d.email, company: d.company, questions: d.questions });
           setActive(null);
-          setTimeout(() => submitRef.current(), 0); // the session has the details now
-          return;
+          // While they type on the phone, the fields here fill in live; Send on the phone sends it.
+          if (d.draft) setPhoneLive(true);
+          else {
+            setTimeout(() => submitRef.current(), 0); // the session has the details now
+            return;
+          }
         }
       } catch {
         /* offline: try again */
       }
-      if (!stop) timer = setTimeout(check, 2000);
+      if (!stop) timer = setTimeout(check, 800);
     };
     check();
     return () => { stop = true; clearTimeout(timer); };
   }, [code]);
   // The QR always shows; it only says it can't be used where the site has nowhere to pass the details through.
   const phoneUrl = phoneOk !== false && typeof window !== "undefined" ? `${window.location.origin}/type/${code}?k=${props.kind}` : null;
+  useEffect(() => {
+    let live = true;
+    if (phoneUrl) QRCode.toString(phoneUrl, { type: "svg", margin: 1, color: { dark: "#131826", light: "#ffffff" } }).then((q) => live && setQr(q)).catch(() => {});
+    return () => { live = false; };
+  }, [phoneUrl]);
 
   const fieldValue = (f: NonNullable<typeof active>) => (f === "name" ? s.name : f === "email" ? s.email : f === "company" ? s.company : s.questions);
   const setField = (f: NonNullable<typeof active>, v: string) => {
@@ -699,6 +712,16 @@ function DetailsForm(props: {
   return (
     <form className={`${styles.formCard} ${props.className ?? ""}`} onSubmit={submit} noValidate>
       {props.heading && <span className={styles.formHeading}>{props.heading}</span>}
+      {/* The phone is the main way in: scan, type there, and the fields below fill in as they type. */}
+      <div className={styles.phoneCard} data-live={phoneLive ? "" : undefined} data-off={phoneUrl ? undefined : ""}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <span className={styles.phoneCardQr} aria-hidden="true">{phoneUrl && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="" />}</span>
+        <span className={styles.phoneCardText}>
+          <b>{phoneLive ? "TYPING ON YOUR PHONE…" : "TYPE ON YOUR PHONE"}</b>
+          <span>{!phoneUrl ? "Not available on this kiosk right now. Tap a field to type here." : phoneLive ? "It shows here as you type. Press Send on your phone when you’re done." : "Scan with your camera. What you type shows here as you type."}</span>
+          {phoneUrl && !phoneLive && <small>Or tap a field below to use the screen keyboard.</small>}
+        </span>
+      </div>
       <label htmlFor="lead-name" className={styles.leadCardTitle}>TYPE YOUR NAME</label>
       <input id="lead-name" type="text" placeholder="first name, last name" autoComplete="off" className={styles.input} value={s.name} onChange={(e) => props.onChange({ name: e.target.value })} {...pick("name")} />
       <label htmlFor="lead-email" className={styles.leadCardTitle}>{props.anyContact ? "MODE OF CONTACT" : "TYPE YOUR EMAIL"}</label>
@@ -721,12 +744,6 @@ function DetailsForm(props: {
           <textarea id="lead-questions" placeholder="Type here" className={`${styles.input} ${styles.textarea}`} value={s.questions} onChange={(e) => props.onChange({ questions: e.target.value })} {...pick("questions")} />
         </>
       )}
-      {!active && (
-        <button type="button" className={styles.phoneLink} data-dwell={DWELL_BUTTON_MS} onClick={() => setActive("name")}>
-          <KeyboardIcon /> TYPE ON YOUR PHONE OR THE SCREEN
-          <span className={styles.dwellBar} aria-hidden="true" />
-        </button>
-      )}
       <button type="submit" className={styles.submitBtn} data-dwell={DWELL_BUTTON_MS}>
         {emailError ? (props.anyContact ? "CHECK THE EMAIL OR PHONE NUMBER" : "CHECK THE EMAIL ADDRESS") : <><SendIcon /> SUBMIT</>}
         <span className={styles.dwellBar} aria-hidden="true" />
@@ -745,14 +762,6 @@ function DetailsForm(props: {
         />
       )}
     </form>
-  );
-}
-
-function KeyboardIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
-    </svg>
   );
 }
 

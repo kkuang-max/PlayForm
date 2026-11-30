@@ -2469,3 +2469,159 @@ video.camVideo {
   width: 100%;
   text-align: center;
 }
+
+/* Preview (from the portal): a clear way back to editing. */
+.previewTag {
+  height: 34px;
+  padding: 0 4px 0 14px;
+  gap: 12px;
+}
+
+.previewExit {
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: #f2c27a;
+  color: #1b2036;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.previewExit:hover,
+.previewExit:focus-visible {
+  background: #ffffff;
+  outline: none;
+}
+
+/* Leave your details: the phone is the main way in. */
+.phoneCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 10px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(200, 216, 255, 0.45);
+  border-radius: 16px;
+  background: rgba(200, 216, 255, 0.08);
+}
+
+.phoneCard[data-live] {
+  border-color: #c8d8ff;
+  box-shadow: 0 0 0 3px rgba(200, 216, 255, 0.15);
+}
+
+.phoneCardQr {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.phoneCard[data-off] .phoneCardQr {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.phoneCardQr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.phoneCardText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.phoneCardText b {
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+}
+
+.phoneCardText span {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #dfe3ee;
+}
+
+.phoneCardText small {
+  font-size: 12px;
+  color: #aeb4c6;
+}
+
+/* Editing in the portal's preview (drawn smaller than the kiosk): larger text so it's comfortable to read and edit. */
+.hub[data-editing] .ovHead .blockDesc.editText,
+.hub[data-editing] .ovHead .blockDesc {
+  font-size: 19px;
+}
+
+.hub[data-editing] .ovCol .rowA,
+.hub[data-editing] .ovCol .rowA.editText,
+.hub[data-editing] .ovCol .blockUse,
+.hub[data-editing] .ovCol .blockText,
+.hub[data-editing] .ovCol .blockSpecName,
+.hub[data-editing] .rowA.editText {
+  font-size: 20px;
+}
+
+.hub[data-editing] .ovCol .rowB,
+.hub[data-editing] .ovCol .rowB.editText,
+.hub[data-editing] .ovCol .blockSpecValue,
+.hub[data-editing] .rowB.editText {
+  font-size: 18px;
+}
+
+.hub[data-editing] .editAdd {
+  font-size: 15px;
+}
+
+.editAdd {
+  white-space: nowrap;
+}
+
+/* With the phone card on top, the form's own fields are a little more compact so everything fits. */
+.formCard .input {
+  min-height: 46px;
+}
+
+.formCard .inputSmall {
+  min-height: 42px;
+}
+
+.formCard .textarea {
+  min-height: 84px;
+}
+
+.formCard .phoneCardQr {
+  width: 72px;
+  height: 72px;
+}
+
+/* Talk to someone now / brochure: the badge card above the form is a little tighter, so the form fits below it. */
+.sendColumn {
+  gap: 8px;
+}
+
+.sendColumn .badgeCard {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  min-height: 0;
+}
+
+/* Top right, clear of the page tabs. */
+.previewTag {
+  left: auto;
+  right: 24px;
+  transform: none;
+}

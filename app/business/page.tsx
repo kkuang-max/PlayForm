@@ -1107,11 +1107,6 @@ export default function BusinessPage() {
                     SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
                   </button>
                 )}
-                {view !== "overview" && (
-                  <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
-                    <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> GESTURES <Arrow />
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -1185,18 +1180,18 @@ export default function BusinessPage() {
     const whole = !slide || slide.label === "Whole product";
     const text = slide ? { ...EMPTY_PART_TEXT, ...config.partText?.[slide.label] } : EMPTY_PART_TEXT;
     const set = (patch: Partial<PartText>) => slide && setPartText(slide.label, patch);
-    type GRow = { icon: "right" | "reset"; gesture: string; does: string; page: string; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
+    type GRow = { icon: "right" | "reset"; gesture: string; does: string; pages: string[]; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
     const rows: GRow[] = whole
       ? [
-          { icon: "right", gesture: "Hover", does: "Pauses the spin", page: "Overview", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "—", page: "—", fixed: "Not used on the whole product" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Pauses the spin", pages: ["Overview"], key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "—", pages: [], fixed: "Not used on the whole product" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ]
       : [
-          { icon: "right", gesture: "Hover", does: "Lights it up", page: "Parts & specs", removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "Zooms in", page: "Parts & specs", removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
-          { icon: "right", gesture: "Pinch", does: "Shows specs", page: "Parts & specs", removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Lights it up", pages: ["Parts", "Key specs"], removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "Zooms in", pages: ["Parts"], removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
+          { icon: "right", gesture: "Pinch", does: "Shows specs", pages: ["Key specs"], removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ];
     // Gestures removed for this part (pinch off takes the specs with it).
     const off = new Set(text.off ?? []);
@@ -1241,6 +1236,13 @@ export default function BusinessPage() {
         />
         )}
         <div className={`${styles.card} ${styles.gestureCard}`}>
+          {/* Whose gestures these are: the piece shown on the left. */}
+          <div className={styles.gestureFor}>
+            <Arrow dir="left" size={13} />
+            <span className={styles.gestureForKicker}>GESTURES FOR</span>
+            <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
+            <span className={styles.gestureForHint}>{!slide ? "" : whole ? "the whole product, on the left" : "only this piece, on the left. Scroll it for the next one."}</span>
+          </div>
           <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
@@ -1257,11 +1259,16 @@ export default function BusinessPage() {
                 <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
                 <span className={styles.gestureCell}>{r.gesture}</span>
                 <span className={`${styles.gestureCell} ${styles.gestureDoes}`}>{r.does}</span>
-                <span className={`${styles.gestureCell} ${styles.gesturePage}`}>{r.page}</span>
+                <span className={styles.gesturePages}>{r.pages.length ? r.pages.map((pg) => <span key={pg} className={styles.pageTag}>{pg}</span>) : <span className={styles.pageNone}>—</span>}</span>
                 {isOff(r) ? (
-                  <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>
-                    {r.key === "specs" && off.has("pinch") && !off.has("specs") ? "Off with pinch" : `Removed for ${slide.label}`}
-                  </span>
+                  r.key === "specs" && off.has("pinch") && !off.has("specs") ? (
+                    <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>Off while pinch is removed</span>
+                  ) : (
+                    <span className={styles.gestureRemoved}>
+                      <span>Removed</span>
+                      <button type="button" className={styles.addBack} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`}>+ ADD BACK</button>
+                    </span>
+                  )
                 ) : r.key ? (
                   <Cell label={r.label ?? r.gesture} placeholder={r.placeholder} value={text[r.key]} onChange={(v) => set({ [r.key!]: v })} />
                 ) : (
@@ -1269,9 +1276,7 @@ export default function BusinessPage() {
                 )}
                 {r.removable && r.key ? (
                   r.key === "specs" && off.has("pinch") ? <span /> :
-                  isOff(r) ? (
-                    <button type="button" className={styles.gestureRestore} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`} title="Add it back">+</button>
-                  ) : (
+                  isOff(r) ? <span /> : (
                     <button type="button" className={styles.gestureRemove} onClick={(e) => { e.stopPropagation(); setOff(r.key!, true); }} aria-label={`Remove ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) for ${slide.label}`} title={`Remove for ${slide.label}`}>×</button>
                   )
                 ) : <span />}

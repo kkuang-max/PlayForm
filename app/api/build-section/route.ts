@@ -14,8 +14,8 @@ const MAX_NOTES = 20_000; // characters of typed / pasted text
 const SECTIONS: Record<(typeof SECTION_IDS)[number], string> = {
   what: `"What it is": what the product is and does. Rows are one-line points ("a"); "b" may be empty.`,
   how: `"How it works": how it works, one row per main physical part ("a" = the part, "b" = what it does).`,
-  different: `"What's different": what sets it apart from competing products ("a" = the point, "b" = one line of proof).`,
-  uses: `"Where it's used": where and by whom it is used ("a" = the scene or user, "b" = why it fits).`,
+  different: `"What's different": what sets it apart from competing products ("a" = the point, "b" = one line of proof). The Overview shows these lines with no section heading, so "a" must say what is better on its own, e.g. "Runs on air, no motor or fuel", never just a comparison name like "Compared with X".`,
+  uses: `"Where it's used": where and by whom it is used ("a" = the scene or user, "b" = why it fits). The Overview shows these lines with no section heading, so "a" must read as a use on its own, e.g. "Teaching how pneumatics work", never a bare category like "Education".`,
   specs: `"Specs": key specifications and compatibility ("a" = label, "b" = value).`,
 };
 

@@ -3060,7 +3060,8 @@
 }
 
 .authHead {
-  text-align: center;
+  width: 440px;
+  text-align: left;
 }
 
 .authHead h1 {
@@ -3072,6 +3073,7 @@
 
 .authHead p {
   margin: 6px 0 0;
+  line-height: 1.45;
   font-size: 14px;
   color: #b9c0d3;
 }
@@ -3099,7 +3101,7 @@
 
 /* Setup: the 3D model is required to move on. */
 .required {
-  color: #f2c27a;
+  color: #ff7a7a;
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -3107,7 +3109,7 @@
 /* Interactions table: gesture · does · page · what it says · remove. */
 .gestureHead,
 .gestureRow {
-  grid-template-columns: 22px 100px 116px 116px minmax(0, 1fr) 26px;
+  grid-template-columns: 22px 92px 106px 136px minmax(0, 1fr) 26px;
   gap: 8px;
 }
 
@@ -3151,4 +3153,111 @@
     linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* Interactions: whose gestures these are (the piece on the left), and which page each works on. */
+.gestureFor {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0 4px;
+  min-width: 0;
+  color: #c8d8ff;
+}
+
+.gestureFor svg {
+  align-self: center;
+  flex: none;
+}
+
+.gestureForKicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #aeb4c6;
+}
+
+.gestureForName {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.gestureForHint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+.gesturePages {
+  display: flex;
+  gap: 4px;
+}
+
+.pageTag {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 216, 255, 0.35);
+  background: rgba(200, 216, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: #c8d8ff;
+  white-space: nowrap;
+}
+
+.pageNone {
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+/* A removed gesture: says so, with a clear way to add it back. */
+.gestureRemoved {
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 6px 0 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+.gestureRemoved > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addBack {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.1);
+  color: #c8d8ff !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.addBack:hover {
+  background: #c8d8ff;
+  color: #1b2036 !important;
+}
+
+.gestureRow[data-off] .gestureRemoved {
+  opacity: 1;
 }

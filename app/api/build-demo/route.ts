@@ -20,6 +20,9 @@ From the exhibitor's product document, write the kiosk's five sections:
 - how: how it works and its main components (one row per main physical part)
 - different: what sets it apart from competing products
 - uses: where and by whom it is used
+The kiosk's Overview shows the "different" and "uses" rows beside the product with no section headings, so each "a"
+must make sense on its own: say what is better ("Runs on air, no motor or fuel", not "Compared with an electric motor")
+and what it's used for ("Teaching how pneumatics work", not "Education").
 - specs: key specifications and compatibility (label + value rows)
 
 Kiosk copy is read standing up, from a few steps away, so keep it short and plain:
