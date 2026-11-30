@@ -5,7 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { aiErrorResponse, aiNotSetUp, docBlockFrom, MAX_ROWS, partsFrom, SECTION_IDS } from "@/lib/aiServer";
+import { aiErrorResponse, aiNotSetUp, docBlockFrom, MAX_ROWS, OVERVIEW_RULES, OverviewSchema, partsFrom, SECTION_IDS, trimOverview } from "@/lib/aiServer";
 
 export const maxDuration = 300; // reading a long PRD can take a minute or two
 
@@ -31,6 +31,10 @@ Kiosk copy is read standing up, from a few steps away, so keep it short and plai
   placeholder such as [X] h or [competitor] and set needsReview to true, with a short reviewNote saying what is missing.
 - source: where in the document the section comes from, e.g. "p. 3" or "section 2.1".
 - quote: the shortest supporting excerpt from the document, at most about 160 characters, quoted exactly.
+
+Also write the Overview (overview), the kiosk's first screen, as one piece of copy (it is not shown as sections):
+${OVERVIEW_RULES}
+Same rules as the sections: only facts from the document, bracketed placeholders for anything missing.
 
 Then map the hand gestures. The kiosk shows a 3D model of the product; each gesture shows a section's text and
 highlights one part of the model. Build a swipe-right sequence that walks a visitor through the product:
@@ -78,6 +82,7 @@ export async function POST(request: Request) {
         reviewNote: z.string(),
       }),
     ),
+    overview: OverviewSchema,
     partText: z.array(z.object({ part: z.string(), hover: z.string(), pinch: z.string(), specs: z.string() })),
     mappings: z.array(
       z.object({
@@ -109,7 +114,7 @@ export async function POST(request: Request) {
                 (parts.length
                   ? `Parts in the 3D model: ${parts.join(", ")}\n\n`
                   : "No 3D model has been uploaded yet: map every gesture to the Whole product.\n\n") +
-                "Write the five kiosk sections and the gesture sequence from this document.",
+                "Write the five kiosk sections, the Overview and the gesture sequence from this document.",
             },
           ],
         },
@@ -130,7 +135,7 @@ export async function POST(request: Request) {
     // Only the whole product and the model's own parts.
     const known = new Set(["Whole product", ...parts]);
     const partText = out.partText.filter((t) => known.has(t.part));
-    return Response.json({ productName: out.productName, sections, mappings: out.mappings, partText, model: response.model });
+    return Response.json({ productName: out.productName, sections, overview: trimOverview(out.overview), mappings: out.mappings, partText, model: response.model });
   } catch (error) {
     return aiErrorResponse(error);
   }

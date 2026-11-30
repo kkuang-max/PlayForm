@@ -81,10 +81,13 @@ const PLACEHOLDER = /\[[^\]]+\]/;
 export function overviewProblems(blocks: Block[]): { level: "insufficient" | "attention"; text: string }[] {
   const out: { level: "insufficient" | "attention"; text: string }[] = [];
   if (!blocks.some((b) => b.type === "headline" && b.text.trim())) out.push({ level: "insufficient", text: "Add a headline." });
-  const empty = blocks.filter((b) => !b.text.trim() && !(b.type === "headline" && !blocks.some((x) => x.type === "headline" && x.text.trim())));
-  if (empty.length) out.push({ level: "attention", text: `${empty.length === 1 ? "A block is" : `${empty.length} blocks are`} empty: fill ${empty.length === 1 ? "it" : "them"} in or remove ${empty.length === 1 ? "it" : "them"}.` });
-  const emptyDetail = blocks.filter((b) => b.detail !== undefined && !b.detail.trim() && b.type !== "spec");
-  if (emptyDetail.length) out.push({ level: "attention", text: "A detail line is empty: write it or remove it (− detail)." });
+  if (!blocks.some((b) => b.type === "description" && b.text.trim())) out.push({ level: "attention", text: "Add a description under the headline." });
+  // Points: a line and its description.
+  const points = blocks.filter((b) => b.type !== "headline" && b.type !== "description");
+  const noLine = points.filter((b) => !b.text.trim());
+  if (noLine.length) out.push({ level: "attention", text: noLine.length === 1 ? "A point has no line: write one or remove the point." : `${noLine.length} points have no line: write one or remove them.` });
+  const noDesc = points.filter((b) => b.type !== "spec" && b.text.trim() && !(b.detail ?? "").trim());
+  if (noDesc.length) out.push({ level: "attention", text: noDesc.length === 1 ? "A point has no description: write one under it." : `${noDesc.length} points have no description: write one under each.` });
   const specNoValue = blocks.filter((b) => b.type === "spec" && b.text.trim() && !(b.detail ?? "").trim());
   if (specNoValue.length) out.push({ level: "attention", text: "A specification has no value." });
   if (blocks.some((b) => PLACEHOLDER.test(`${b.text} ${b.detail ?? ""}`))) out.push({ level: "attention", text: "Replace the [brackets] with your product’s details." });

@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
-import { BLOCK_KINDS, blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
+import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
+import { createPortal } from "react-dom";
 import { TypingPanel } from "./Keyboard";
 import { type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { matchPart, type PublishedDemo } from "@/lib/published";
@@ -156,7 +157,11 @@ export type HubEdit = {
 
 /** A text box styled like the kiosk text it replaces, growing with its text. Kiosk copy is one line of text per
  *  field: Enter doesn't add a line. Alt + ↑ / ↓ moves the block it belongs to (when it is one). */
-function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove }: {
+/** Editor only: when a box is clicked, a larger copy of it opens beside it (readable size, with its character count),
+ *  over a dimmed, blurred page, and the typing happens there. The business portal's preview turns it on. */
+export const BigEditContext = createContext(false);
+
+function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max, fits }: {
   value: string;
   onChange: (v: string) => void;
   className: string;
@@ -165,8 +170,16 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   onFocus?: () => void;
   autoFocus?: boolean;
   onMove?: (by: -1 | 1) => void;
+  /** Most characters: what fits its space on the kiosk (it stops there, rather than running past). */
+  max?: number;
+  /** Would this text still fit on the kiosk? Typing that makes it longer is refused when it wouldn't. */
+  fits?: (v: string, el: HTMLElement) => boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const big = useContext(BigEditContext);
+  const [full, setFull] = useState(false); // the last keystroke was refused: no room left
+  // The larger box: where it opens (beside the small one, on screen), while it is open.
+  const [at, setAt] = useState<{ left: number; top: number; width: number; above: boolean } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -176,25 +189,89 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+  // Typed text goes in only if it still fits the kiosk (checked against the box on the kiosk, wherever it was typed).
+  const commit = (raw: string) => {
+    const v = raw.replace(/\s*\n\s*/g, " ");
+    // Longer text that wouldn't fit is refused (React puts the box back as it was); shorter text always goes in.
+    if (fits && ref.current && v.length > value.length && !fits(v, ref.current)) {
+      setFull(true);
+      return;
+    }
+    setFull(false);
+    onChange(v);
+  };
+  const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>, close?: () => void) => {
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      close?.();
+    }
+    if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      onMove(e.key === "ArrowUp" ? -1 : 1);
+    }
+  };
+  const openBig = () => {
+    const el = ref.current;
+    if (!big || !el) return;
+    const r = el.getBoundingClientRect();
+    const width = Math.min(window.innerWidth - 24, Math.max(r.width, 460));
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
+    const above = r.bottom + 190 > window.innerHeight; // no room under it: open above
+    setAt({ left, top: above ? r.top - 10 : r.bottom + 10, width, above });
+  };
+  const closeBig = () => {
+    setAt(null);
+    setFull(false);
+  };
+  const tip = "No more room: on the kiosk this would run into the Next button";
   return (
+    <>
     <textarea
       ref={ref}
       rows={1}
       className={`${className} ${styles.editText}`}
+      data-big-open={at ? "" : undefined}
       value={value}
       placeholder={placeholder}
       aria-label={label}
+      maxLength={max}
       spellCheck
-      onFocus={onFocus}
-      onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
-        if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-          e.preventDefault();
-          onMove(e.key === "ArrowUp" ? -1 : 1);
-        }
-      }}
+      onFocus={() => { onFocus?.(); openBig(); }}
+      onBlur={() => { if (!at) setFull(false); }}
+      onChange={(e) => commit(e.target.value)}
+      onKeyDown={(e) => keys(e)}
     />
+    {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
+    {at && createPortal(<div className={styles.bigEditBackdrop} aria-hidden="true" />, document.body)}
+    {at && createPortal(
+      <div
+        className={styles.bigEdit}
+        style={{ left: at.left, top: at.top, width: at.width, transform: at.above ? "translateY(-100%)" : undefined }}
+        data-editor-only=""
+      >
+        <div className={styles.bigEditHead}>
+          <span>{label}</span>
+          {max ? <span className={styles.bigEditCount} data-near={value.length >= max - 5 ? "" : undefined}>{value.length} / {max}</span> : null}
+        </div>
+        <textarea
+          className={styles.bigEditText}
+          autoFocus
+          rows={3}
+          value={value}
+          placeholder={placeholder}
+          aria-label={`${label} (larger)`}
+          maxLength={max}
+          spellCheck
+          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          onBlur={closeBig}
+          onChange={(e) => commit(e.target.value)}
+          onKeyDown={(e) => keys(e, closeBig)}
+        />
+        {full ? <span className={styles.bigEditTip} role="status">{tip}</span> : <span className={styles.bigEditHint}>Enter or Esc to close · it shows on the kiosk as you type</span>}
+      </div>,
+      document.body,
+    )}
+    </>
   );
 }
 
@@ -223,15 +300,15 @@ function ShowBlock({ b }: { b: Block }) {
   if (b.type === "headline") return <h1 className={styles.panelTitle}>{b.text}</h1>;
   if (b.type === "spec")
     return (
-      <div className={styles.blockSpec}>
-        <span className={styles.blockSpecName}>{b.text}</span>
-        <span className={styles.blockSpecValue}>{b.detail}</span>
+      <div className={styles.blockSpec} data-id={b.id}>
+        <span className={styles.blockSpecName} data-f="text">{b.text}</span>
+        <span className={styles.blockSpecValue} data-f="detail">{b.detail}</span>
       </div>
     );
   return (
-    <div className={styles.block} data-type={b.type}>
-      <span className={BLOCK_TEXT[b.type]}>{b.text}</span>
-      {b.detail?.trim() && <span className={BLOCK_DETAIL[b.type]}>{b.detail}</span>}
+    <div className={styles.block} data-type={b.type} data-id={b.id}>
+      <span className={BLOCK_TEXT[b.type]} data-f="text">{b.text}</span>
+      {b.detail?.trim() && <span className={BLOCK_DETAIL[b.type]} data-f="detail">{b.detail}</span>}
     </div>
   );
 }
@@ -249,46 +326,150 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
         value={b.text}
         placeholder={kind.placeholder}
         label={kind.label}
+        max={BLOCK_MAX[b.type][0]}
+        fits={kind.detail ? (v, el) => overviewFits(el, b, "text", v) : undefined}
         autoFocus={edit.focusId === b.id}
         onChange={(v) => edit.onText(b.id, v)}
         onMove={move}
       />
-      {(spec || b.detail !== undefined) && (
+      {kind.detail && (
         <EditText
           className={BLOCK_DETAIL[b.type]}
           value={b.detail ?? ""}
-          placeholder={spec ? "Value" : "Supporting detail"}
+          placeholder={spec ? "Value" : "Description"}
           label={`${kind.label} ${spec ? "value" : "detail"}`}
+          max={BLOCK_MAX[b.type][1]}
+          fits={(v, el) => overviewFits(el, b, "detail", v)}
           onChange={(v) => edit.onDetail(b.id, v)}
           onMove={move}
         />
       )}
-      <div className={styles.blockTools} role="toolbar" aria-label={`${kind.label}: tools`}>
-        <span className={styles.blockKind}>{kind.label}</span>
-        <button type="button" aria-label="Move up" title="Move up (Alt + ↑)" disabled={first} onClick={() => move(-1)}>↑</button>
-        <button type="button" aria-label="Move down" title="Move down (Alt + ↓)" disabled={last} onClick={() => move(1)}>↓</button>
-        {kind.detail && !spec && (b.detail === undefined
-          ? <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, "")}>+ detail</button>
-          : <button type="button" className={styles.blockToolText} onClick={() => edit.onDetail(b.id, undefined)}>− detail</button>)}
-        <button type="button" aria-label={`Remove this ${kind.label.toLowerCase()}`} title="Remove" onClick={() => edit.onRemove(b.id)}>×</button>
-      </div>
+      {/* The headline and description are fixed (one each); points can be moved and removed. */}
+      {kind.detail && (
+        <div className={styles.blockTools} role="toolbar" aria-label={`${kind.label}: tools`}>
+          <span className={styles.blockKind}>{kind.label}</span>
+          <button type="button" aria-label="Move up" title="Move up (Alt + ↑)" disabled={first} onClick={() => move(-1)}>↑</button>
+          <button type="button" aria-label="Move down" title="Move down (Alt + ↓)" disabled={last} onClick={() => move(1)}>↓</button>
+          <button type="button" aria-label={`Remove this ${kind.label.toLowerCase()}`} title="Remove" onClick={() => edit.onRemove(b.id)}>×</button>
+        </div>
+      )}
     </div>
   );
 }
 
-/** "+ Add content block": pick what kind. */
-function AddBlock({ onAdd }: { onAdd: (type: BlockType) => void }) {
-  const [open, setOpen] = useState(false);
+/** How many points each Overview column holds (the + Add a point button goes away when it's full), and the most
+ *  characters each box takes (line, description), so nothing can run past its space on the kiosk. */
+const MAX_POINTS = 3;
+const BLOCK_MAX: Record<BlockType, [number, number]> = {
+  headline: [60, 0], description: [110, 0], feature: [40, 80], use: [40, 80], spec: [32, 40], text: [40, 80],
+};
+
+/** "+ Add a point": a line and its description, in this column (the headline and description are fixed). It goes
+ *  quiet when even a one-line point would run into the kiosk's Next button. */
+function AddBlock({ onAdd, type }: { onAdd: (type: BlockType) => void; type: BlockType }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Measured after every render (typing in the column above changes how much room is left). The result is written
+  // straight onto the button: it is a measurement of the page, not React state.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const btn = el?.querySelector("button");
+    if (!el || !btn) return;
+    const room = overviewHasRoom(el, colOf(type));
+    btn.disabled = !room;
+    btn.title = room ? "" : "No room for another point: on the kiosk it would run into the Next button";
+    if (room) delete el.dataset.full;
+    else el.dataset.full = "";
+  });
   return (
-    <div className={styles.addBlock} data-editor-only="">
-      <button type="button" className={styles.editAdd} aria-expanded={open} onClick={() => setOpen((o) => !o)}>+ Add content block</button>
-      {open && (
-        <div className={styles.addMenu} role="menu" aria-label="Add a content block">
-          {BLOCK_KINDS.map((k) => (
-            <button key={k.type} type="button" role="menuitem" onClick={() => { setOpen(false); onAdd(k.type); }}>{k.label}</button>
-          ))}
-        </div>
-      )}
+    <div ref={ref} className={styles.addBlock} data-editor-only="">
+      <button type="button" className={styles.editAdd} onClick={(e) => { if (!e.currentTarget.disabled) onAdd(type); }}>
+        <span className={styles.addRoom}>+ Add a point</span>
+        <span className={styles.addFull}>Column full</span>
+      </button>
+    </div>
+  );
+}
+
+// ---- Does the Overview fit? --------------------------------------------------------------------
+/** The Overview's columns have to end above this line (stage px): the top of the Next button (.navBtn, 556) less a
+ *  small gap. The editor draws its text larger than the kiosk does, so it is checked against a hidden copy of the
+ *  columns as visitors see them (OverviewProbe), not against the editor's own boxes. */
+export const OVERVIEW_LIMIT = 548;
+type Col = "left" | "right";
+const colOf = (type: BlockType): Col => (type === "feature" ? "left" : "right");
+const probeCol = (from: Element, col: string) =>
+  from.closest("[data-stage]")?.querySelector<HTMLElement>(`[data-fit-probe] [data-col="${col}"]`) ?? null;
+
+/** Where a copy of a probe column ends (stage px) after `change` edits the copy; the probe itself isn't touched. */
+function bottomWith(col: HTMLElement, change: (copy: HTMLElement, sample: HTMLElement | null) => void): number {
+  const copy = col.cloneNode(true) as HTMLElement;
+  const sample = col.parentElement?.querySelector<HTMLElement>('[data-col="sample"] > [data-id]') ?? null;
+  change(copy, sample);
+  col.parentElement!.appendChild(copy);
+  const bottom = copy.offsetTop + copy.offsetHeight;
+  copy.remove();
+  return bottom;
+}
+
+/** Would the Overview still fit on the kiosk with this block's line (or description) set to `value`? */
+function overviewFits(from: Element, b: Block, field: "text" | "detail", value: string): boolean {
+  const col = probeCol(from, colOf(b.type));
+  if (!col) return true;
+  const text = field === "text" ? value : b.text;
+  const detail = field === "detail" ? value : (b.detail ?? "");
+  const bottom = bottomWith(col, (copy, sample) => {
+    let el = copy.querySelector<HTMLElement>(`[data-id="${CSS.escape(b.id)}"]`);
+    if (!el) {
+      // Not on the kiosk yet (nothing written): it shows once it has text, at the end of its column.
+      if (!sample) return;
+      el = sample.cloneNode(true) as HTMLElement;
+      copy.appendChild(el);
+    }
+    const t = el.querySelector<HTMLElement>('[data-f="text"]');
+    if (t) t.textContent = text;
+    let d = el.querySelector<HTMLElement>('[data-f="detail"]');
+    if (!d && detail.trim()) {
+      d = sample?.querySelector<HTMLElement>('[data-f="detail"]')?.cloneNode(true) as HTMLElement | null;
+      if (d) el.appendChild(d);
+    }
+    if (d) { if (detail.trim()) d.textContent = detail; else d.remove(); }
+  });
+  return bottom <= OVERVIEW_LIMIT;
+}
+
+/** Is there room in this column for one more point (a one-line line and a one-line description)? */
+function overviewHasRoom(from: Element, c: Col): boolean {
+  const col = probeCol(from, c);
+  if (!col) return true;
+  return bottomWith(col, (copy, sample) => { if (sample) copy.appendChild(sample.cloneNode(true)); }) <= OVERVIEW_LIMIT;
+}
+
+/** How far (stage px) the Overview's columns run past OVERVIEW_LIMIT on the kiosk; 0 when they fit. */
+export function overviewOverflow(stage: Element): number {
+  let over = 0;
+  for (const c of ["left", "right"]) {
+    const col = stage.querySelector<HTMLElement>(`[data-fit-probe] [data-col="${c}"]`);
+    if (col) over = Math.max(over, col.offsetTop + col.offsetHeight - OVERVIEW_LIMIT);
+  }
+  return Math.max(0, Math.ceil(over));
+}
+
+/** The Overview's two columns exactly as visitors see them, hidden: the editor measures them to keep the text clear
+ *  of the Next button. Drawn outside the editing view, so the editor's larger text doesn't apply to it. */
+export function OverviewProbe({ demo }: { demo: PublishedDemo }) {
+  const blocks = overviewBlocks(demo);
+  const shown = (b: Block) => b.text.trim() || b.detail?.trim();
+  const left = blocks.filter((b) => b.type === "feature" && shown(b));
+  const right = blocks.filter((b) => b.type !== "headline" && b.type !== "description" && b.type !== "feature" && shown(b));
+  const sample: Block = { id: "fit-sample", type: "feature", text: "Xg", detail: "Xg" };
+  return (
+    <div className={styles.hub} data-view="overview" data-fit-probe="" aria-hidden="true" style={{ visibility: "hidden", pointerEvents: "none" }}>
+      <section className={styles.overview} style={{ animation: "none" }}>
+        <div className={`${styles.ovCol} ${styles.ovLeft}`} data-col="left">{left.map((b) => <ShowBlock key={b.id} b={b} />)}</div>
+        <div className={`${styles.ovCol} ${styles.ovRight}`} data-col="right">{right.map((b) => <ShowBlock key={b.id} b={b} />)}</div>
+        {/* A one-line point, for "is there room for another?" (its first-child spacing doesn't matter: it is copied). */}
+        <div className={`${styles.ovCol} ${styles.ovRight}`} data-col="sample"><div /><ShowBlock b={sample} /></div>
+      </section>
     </div>
   );
 }
@@ -366,6 +547,7 @@ export function Hub(props: {
   const leftBlocks = blocks.filter((b) => b.type === "feature");
   const rightBlocks = blocks.filter((b) => b.type !== "headline" && b.type !== "description" && b.type !== "feature");
   const showBlock = (b: Block) => {
+    if (!be && !b.text.trim() && !b.detail?.trim()) return null; // nothing written: nothing shown
     const i = blocks.indexOf(b);
     return be ? <EditBlock key={b.id} b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock key={b.id} b={b} />;
   };
@@ -373,9 +555,12 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id}>
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
       <div className={styles.eyebrow}>
-        {demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
+        {be && isOverview ? (
+          // Editing the Overview: the product name is typed where visitors see it.
+          <EditText max={40} className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
+        ) : demo ? productName : `${productName} / ${PRODUCT.brand} · ${PRODUCT.booth}`}
       </div>
 
       {/* The pages, as tabs along the top. */}
@@ -420,6 +605,11 @@ export function Hub(props: {
           <span aria-hidden="true">←</span> {back.label}
         </HandButton>
       )}
+      {props.editorPreview && isOverview && forward && (
+        <div className={`${styles.navBtn} ${styles.navForward} ${styles.navGhost}`} aria-hidden="true" data-editor-only="">
+          {forward.label} <span>→</span>
+        </div>
+      )}
       {!zoomPart && !props.editorPreview && forward && (
         <HandButton className={`${styles.navBtn} ${styles.navForward}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(forward.to))}>
           {forward.label} <span aria-hidden="true">→</span>
@@ -432,8 +622,9 @@ export function Hub(props: {
         <h1 className={styles.panelTitle}>{focusName}</h1>
         <div className={styles.partDetail}>
           {focusText?.hover && <span className={styles.partDetailLead}>{focusText.hover}</span>}
-          {focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
-          {focusText?.specs && (
+          {/* Parts: what the part does. Key specs: its numbers. */}
+          {t.id !== "specs" && focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
+          {t.id === "specs" && focusText?.specs && (
             <div className={styles.partDetailSpecs}>
               <span className={styles.partDetailLabel}>SPECS</span>
               <span>{focusText.specs}</span>
@@ -446,15 +637,16 @@ export function Hub(props: {
       // The Overview: the headline above the product, selling points on its left, the rest on its right.
       <section key="overview" className={styles.overview} data-panel="" aria-live="polite">
         <div className={styles.ovHead}>
-          {be ? (
-            <EditText className={styles.productName} value={demo?.productName ?? ""} placeholder="Product name" label="Product name" onChange={be.onName} />
-          ) : null /* the name is already in the top-left corner */}
+          {/* The product name is in the top-left corner (typed there when editing). */}
           {headBlocks.map(showBlock)}
         </div>
-        <div className={`${styles.ovCol} ${styles.ovLeft}`}>{leftBlocks.map(showBlock)}</div>
+        <div className={`${styles.ovCol} ${styles.ovLeft}`}>
+          {leftBlocks.map(showBlock)}
+          {be && leftBlocks.length < MAX_POINTS && <AddBlock onAdd={be.onAdd} type="feature" />}
+        </div>
         <div className={`${styles.ovCol} ${styles.ovRight}`}>
           {rightBlocks.map(showBlock)}
-          {be && <AddBlock onAdd={be.onAdd} />}
+          {be && rightBlocks.length < MAX_POINTS && <AddBlock onAdd={be.onAdd} type="use" />}
         </div>
       </section>
       ) : (
@@ -468,8 +660,8 @@ export function Hub(props: {
           {t.rows.map((r, i) => edit ? (
             // Keyed by position, so a row keeps its text box (and the cursor) while it is typed in.
             <div key={i} className={`${styles.row} ${styles.editRow}`} data-active={rowLit(r, i) ? "" : undefined}>
-              <EditText className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <EditText className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
               <button type="button" className={styles.editRemove} aria-label={`Remove row ${i + 1}`} title="Remove this row" onClick={() => edit.onRemoveRow(i)}>×</button>
             </div>
           ) : (

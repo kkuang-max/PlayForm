@@ -57,6 +57,19 @@ type Screen =
 
 /** The last setup step: what each gesture does on the parts (Explore the parts: Parts and Key specs). */
 const GESTURE_STEP = "Gestures for parts & specs";
+
+/** The Overview as the AI writes it: a headline, a description and up to three points per column. */
+type OverviewDraft = { headline?: string; description?: string; left?: { line: string; detail: string }[]; right?: { line: string; detail: string }[] };
+/** The AI's Overview as content blocks: points on the left are selling points, on the right uses. */
+function blocksFromDraft(o: OverviewDraft): Block[] {
+  const point = (type: BlockType) => (p: { line: string; detail: string }): Block => ({ id: newBlockId(), type, text: p.line ?? "", ...(p.detail?.trim() ? { detail: p.detail } : {}) });
+  return [
+    { id: newBlockId(), type: "headline", text: o.headline ?? "" },
+    { id: newBlockId(), type: "description", text: o.description ?? "" },
+    ...(o.left ?? []).slice(0, 3).map(point("feature")),
+    ...(o.right ?? []).slice(0, 3).map(point("use")),
+  ];
+}
 const STAGE_W = 1280;
 const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
@@ -94,7 +107,14 @@ const defaultConfig: BusinessConfig = {
 };
 
 /** The draft's Overview blocks: its own, or (not edited yet) built from its sections. */
-const currentBlocks = (config: BusinessConfig): Block[] => config.overview?.blocks ?? blocksFromSections(config.sections);
+/** The Overview always has exactly one headline and one description, at the top (they can be edited, not added or
+ *  removed); everything after them is points: a line and its description. */
+const currentBlocks = (config: BusinessConfig): Block[] => {
+  const bs = config.overview?.blocks ?? blocksFromSections(config.sections);
+  const head = bs.find((b) => b.type === "headline") ?? { id: "legacy-headline", type: "headline" as const, text: "" };
+  const desc = bs.find((b) => b.type === "description") ?? { id: "legacy-description", type: "description" as const, text: "" };
+  return [head, desc, ...bs.filter((b) => b.type !== "headline" && b.type !== "description")];
+};
 
 /** What the kiosk shows from a draft. Shared by the live preview, Try it and Publish, so they always match. */
 const draftContent = (config: BusinessConfig) => ({
@@ -423,6 +443,8 @@ export default function BusinessPage() {
   const [focusBlock, setFocusBlock] = useState<string | null>(null); // a block just added: its text box takes the cursor
   // How far each page's text runs past its space on the kiosk (stage px), as measured on the preview.
   const [overflow, setOverflow] = useState<Record<string, number>>({});
+  // The status banner shows one note at a time when there are several; Next / Back step through them.
+  const [noteAt, setNoteAt] = useState(0);
   const [idleAt, setIdleAt] = useState(0); // Idle animation preview: which page of the loop is showing
   // Signed-in business (Supabase): the draft and uploaded files follow the account, not just this browser.
   const { user, ready } = useAccount();
@@ -704,8 +726,9 @@ export default function BusinessPage() {
         const prev = partText[t.part] ?? EMPTY_PART_TEXT;
         partText[t.part] = { hover: prev.hover || t.hover || "", pinch: prev.pinch || t.pinch || "", specs: prev.specs || t.specs || "" };
       }
-      // A whole new build: the Overview is built afresh from the new sections.
-      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true, overview: undefined });
+      // A whole new build: the Overview as the AI wrote it (one screen of points that each stand alone), or, from an
+      // older answer without one, built from the new sections.
+      save({ ...config, productName: json.productName || config.productName, sections, mappings: json.mappings?.length ? json.mappings : config.mappings, partText, aiBuilt: true, overview: json.overview ? { blocks: blocksFromDraft(json.overview) } : undefined });
       setNotice(`Built from ${docFile.name}. Check anything marked “Needs attention”.`);
       go({ name: "a-edit", id: config.sections[0].id });
     } catch {
@@ -715,18 +738,39 @@ export default function BusinessPage() {
     }
   };
 
-  // Regenerate with AI: the product doc again, for one page. The Overview is written from its three sections (what it
-  // is, what's different, where it's used) and its blocks rebuilt from them.
+  // Regenerate with AI: the product doc again, for one page. The Overview is written as one screen (a headline, a
+  // description and points that each make sense on their own), not from the topic sections.
   const regenerateFromDoc = async (id: string, file: File | null = docFile) => {
     if (!file) { setNotice(config.documentName ? `Upload ${config.documentName} again so the AI can read it.` : "Upload a product doc first."); return; }
     if (id !== "what") { await writeSection(id, "", file); return; }
     setFormatting(id);
     setEditingPreview(false);
     try {
-      await Promise.all(["what", "different", "uses"].map((sid) => writeSection(sid, "", file, false)));
-      saveWith((c) => ({ ...c, overview: undefined }));
+      await writeOverview(file);
     } finally {
       setFormatting(null);
+    }
+  };
+  const writeOverview = async (file: File) => {
+    const form = new FormData();
+    form.append("sectionId", "overview");
+    form.append("document", file);
+    form.append("productName", config.productName);
+    try {
+      const res = await fetch("/api/build-section", { method: "POST", body: form });
+      const json = await res.json().catch(() => ({ error: `The AI request failed (${res.status}).` }));
+      if (!res.ok) { setNotice(json.error ?? `The AI request failed (${res.status}).`); return; }
+      // What the AI flagged goes on the Overview's own section (What it is), so the banner shows it.
+      saveWith((c) => ({
+        ...c,
+        overview: { blocks: blocksFromDraft(json) },
+        sections: c.sections.map((x) =>
+          x.id === "what" ? { ...x, source: json.source, quote: json.quote, needsReview: json.needsReview, reviewNote: json.reviewNote }
+          : x.id === "different" || x.id === "uses" ? { ...x, needsReview: false } : x),
+      }));
+      setNotice(json.needsReview ? "Written. Some facts are missing: look for the [brackets]." : "Written. Edit anything in the preview.");
+    } catch {
+      setNotice("Couldn't reach the AI. Check the connection and try again.");
     }
   };
   // No doc yet: upload one, then the AI writes the page from it.
@@ -787,8 +831,9 @@ export default function BusinessPage() {
   // In the preview, Contact's "get the brochure" opens that page; elsewhere the follow-up buttons say what they do.
   const onPreviewAction = (a: KioskAction) =>
     screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
-  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode } = {}) => (
+  const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string; bigEdit?: boolean } = {}) => (
     <KioskCanvas
+      bigEdit={opts.bigEdit}
       demo={liveDemo}
       modelFile={liveFile}
       topicId={topicId}
@@ -800,6 +845,8 @@ export default function BusinessPage() {
       screen={opts.screen}
       onBack={opts.onBack}
       footer={opts.footer}
+      footerSummary={opts.footerSummary}
+      footerKey={opts.footerKey}
       onOverflow={opts.measure ? (px) => setOverflow((o) => (o[topicId] === px ? o : { ...o, [topicId]: px })) : undefined}
     />
   );
@@ -918,7 +965,7 @@ export default function BusinessPage() {
             return next;
           })),
         onAdd: (type: BlockType) => {
-          const b: Block = { id: newBlockId(), type, text: "" };
+          const b: Block = { id: newBlockId(), type, text: "", detail: "" }; // a point and its description
           setFocusBlock(b.id);
           setBlocks([...blocks, b]);
         },
@@ -1028,10 +1075,9 @@ export default function BusinessPage() {
     const topicId = view === "idle" ? STORY[idleAt % STORY.length] : view === "how" || view === "specs" ? view : "what";
     const s = config.sections.find((x) => x.id === topicId) ?? config.sections[0];
     const busy = formatting === s.id;
-    const gestureStatus: Status = interactionStatus();
     const blocks = currentBlocks(config);
-    const over = overflow[topicId] ?? 0;
-    const overNote = over > 0 ? `Text runs ${over} px past its space (the dashed line). Shorten it, or remove a ${view === "overview" ? "block or detail line" : "row"}.` : null;
+    // Boxes have length limits and a set number of points, so text can't run past its space: no "too long" note.
+    const overNote: string | null = null;
 
     // What the shown page still needs.
     const aiNotes = view === "overview" ? config.sections.filter((x) => ["what", "different", "uses"].includes(x.id) && x.needsReview) : [];
@@ -1041,10 +1087,10 @@ export default function BusinessPage() {
     const statusFor = (v: string): Status => {
       if (v === "overview") {
         const p = overviewProblems(blocks);
-        return p.some((x) => x.level === "insufficient") ? "insufficient" : p.length || (overflow.what ?? 0) > 0 ? "attention" : "good";
+        return p.some((x) => x.level === "insufficient") ? "insufficient" : p.length ? "attention" : "good";
       }
       const worst = ["how", "specs"].map((id) => config.sections.find((x) => x.id === id)).filter(Boolean).map((x) => sectionStatus(x as Section));
-      return worst.includes("insufficient") ? "insufficient" : worst.includes("attention") || (overflow.how ?? 0) > 0 || (overflow.specs ?? 0) > 0 ? "attention" : "good";
+      return worst.includes("insufficient") ? "insufficient" : worst.includes("attention") ? "attention" : "good";
     };
 
     const edit = hubEditFor(s.id);
@@ -1107,11 +1153,6 @@ export default function BusinessPage() {
                     SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
                   </button>
                 )}
-                {view !== "overview" && (
-                  <button type="button" className={styles.gestureGlow} title={`Interactions: ${STATUS_TEXT[gestureStatus]}`} onClick={() => go({ name: "i-list" })}>
-                    <StatusIcon status={gestureStatus} label={`Interactions: ${STATUS_TEXT[gestureStatus]}`} /> GESTURES <Arrow />
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -1130,9 +1171,19 @@ export default function BusinessPage() {
         <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
-            measure: view !== "idle" && !followUp,
+            measure: false,
+            bigEdit: true,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
+            // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
+            footerSummary: view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
+              <span className={styles.footerStatus}>
+                <StatusLabel status={status} />
+                {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
+              </span>
+            ),
+            // What the notes say: when it changes, the folded pill flags it (NEW) until it's opened.
+            footerKey: status === "good" ? "good" : [status, ...notes, ...aiNotes.map((x) => x.id)].join("|"),
             footer:
               view === "idle" ? (
                 <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
@@ -1145,14 +1196,31 @@ export default function BusinessPage() {
                     {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
                   </span>
                   <div className={styles.footerNotes}>
-                    {notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>)}
-                    {aiNotes.map((x) => (
-                      <p key={x.id} className={styles.footerNote}>
-                        <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
-                        <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
-                      </p>
-                    ))}
-                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a block for its tools; + Add content block adds more." : "Ready. Click any text to change it."}</p>}
+                    {(() => {
+                      // Every note, then one at a time: Next shows the next one without checking this one off.
+                      const items: ReactNode[] = [
+                        ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
+                        ...aiNotes.map((x) => (
+                          <p key={x.id} className={styles.footerNote}>
+                            <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
+                            <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                          </p>
+                        )),
+                      ];
+                      if (items.length <= 1) return items;
+                      const at = ((noteAt % items.length) + items.length) % items.length;
+                      return (
+                        <>
+                          {items[at]}
+                          <div className={styles.notePager}>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
+                            <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
+                          </div>
+                        </>
+                      );
+                    })()}
+                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a point for its tools; + Add a point adds another." : "Ready. Click any text to change it."}</p>}
                   </div>
                 </>
               ),
@@ -1185,18 +1253,18 @@ export default function BusinessPage() {
     const whole = !slide || slide.label === "Whole product";
     const text = slide ? { ...EMPTY_PART_TEXT, ...config.partText?.[slide.label] } : EMPTY_PART_TEXT;
     const set = (patch: Partial<PartText>) => slide && setPartText(slide.label, patch);
-    type GRow = { icon: "right" | "reset"; gesture: string; does: string; page: string; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
+    type GRow = { icon: "right" | "reset"; gesture: string; does: string; pages: string[]; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
     const rows: GRow[] = whole
       ? [
-          { icon: "right", gesture: "Hover", does: "Pauses the spin", page: "Overview", key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "—", page: "—", fixed: "Not used on the whole product" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Pauses the spin", pages: ["Overview"], key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "—", pages: [], fixed: "Not used on the whole product" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ]
       : [
-          { icon: "right", gesture: "Hover", does: "Lights it up", page: "Parts & specs", removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "Zooms in", page: "Parts & specs", removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
-          { icon: "right", gesture: "Pinch", does: "Shows specs", page: "Parts & specs", removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", page: "All pages", fixed: "Always on", demo: "palm" },
+          { icon: "right", gesture: "Hover", does: "Lights it up", pages: ["Parts", "Key specs"], removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
+          { icon: "right", gesture: "Pinch", does: "Zooms in", pages: ["Parts"], removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
+          { icon: "right", gesture: "Pinch", does: "Shows specs", pages: ["Key specs"], removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
+          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ];
     // Gestures removed for this part (pinch off takes the specs with it).
     const off = new Set(text.off ?? []);
@@ -1241,6 +1309,12 @@ export default function BusinessPage() {
         />
         )}
         <div className={`${styles.card} ${styles.gestureCard}`}>
+          {/* Whose gestures these are: the piece shown on the left. */}
+          <div className={styles.gestureFor}>
+            <Arrow dir="left" size={13} />
+            <span className={styles.gestureForKicker}>GESTURES FOR</span>
+            <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
+          </div>
           <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
@@ -1257,11 +1331,17 @@ export default function BusinessPage() {
                 <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
                 <span className={styles.gestureCell}>{r.gesture}</span>
                 <span className={`${styles.gestureCell} ${styles.gestureDoes}`}>{r.does}</span>
-                <span className={`${styles.gestureCell} ${styles.gesturePage}`}>{r.page}</span>
+                <span className={styles.gesturePages}>{r.pages.length ? r.pages.map((pg) => <span key={pg} className={styles.pageTag}>{pg}</span>) : <span className={styles.pageNone}>—</span>}</span>
                 {isOff(r) ? (
-                  <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>
-                    {r.key === "specs" && off.has("pinch") && !off.has("specs") ? "Off with pinch" : `Removed for ${slide.label}`}
-                  </span>
+                  r.key === "specs" && off.has("pinch") && !off.has("specs") ? (
+                    <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>Off with pinch</span>
+                  ) : (
+                    // Two rectangles side by side: what happened, and the way to undo it.
+                    <span className={styles.removedPair}>
+                      <span className={`${styles.gestureCell} ${styles.gestureRemoved}`}>Removed</span>
+                      <button type="button" className={styles.addBack} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`}>+ ADD BACK</button>
+                    </span>
+                  )
                 ) : r.key ? (
                   <Cell label={r.label ?? r.gesture} placeholder={r.placeholder} value={text[r.key]} onChange={(v) => set({ [r.key!]: v })} />
                 ) : (
@@ -1269,9 +1349,7 @@ export default function BusinessPage() {
                 )}
                 {r.removable && r.key ? (
                   r.key === "specs" && off.has("pinch") ? <span /> :
-                  isOff(r) ? (
-                    <button type="button" className={styles.gestureRestore} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`} title="Add it back">+</button>
-                  ) : (
+                  isOff(r) ? <span /> : (
                     <button type="button" className={styles.gestureRemove} onClick={(e) => { e.stopPropagation(); setOff(r.key!, true); }} aria-label={`Remove ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) for ${slide.label}`} title={`Remove for ${slide.label}`}>×</button>
                   )
                 ) : <span />}

@@ -3060,7 +3060,8 @@
 }
 
 .authHead {
-  text-align: center;
+  width: 440px;
+  text-align: left;
 }
 
 .authHead h1 {
@@ -3072,6 +3073,7 @@
 
 .authHead p {
   margin: 6px 0 0;
+  line-height: 1.45;
   font-size: 14px;
   color: #b9c0d3;
 }
@@ -3099,7 +3101,7 @@
 
 /* Setup: the 3D model is required to move on. */
 .required {
-  color: #f2c27a;
+  color: #ff7a7a;
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -3107,7 +3109,7 @@
 /* Interactions table: gesture · does · page · what it says · remove. */
 .gestureHead,
 .gestureRow {
-  grid-template-columns: 22px 100px 116px 116px minmax(0, 1fr) 26px;
+  grid-template-columns: 22px 92px 106px 136px minmax(0, 1fr) 26px;
   gap: 8px;
 }
 
@@ -3151,4 +3153,195 @@
     linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* Interactions: whose gestures these are (the piece on the left), and which page each works on. */
+.gestureFor {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0 4px;
+  min-width: 0;
+  color: #c8d8ff;
+}
+
+.gestureFor svg {
+  align-self: center;
+  flex: none;
+}
+
+.gestureForKicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #aeb4c6;
+}
+
+.gestureForName {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.gesturePages {
+  display: flex;
+  gap: 4px;
+}
+
+.pageTag {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 216, 255, 0.35);
+  background: rgba(200, 216, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: #c8d8ff;
+  white-space: nowrap;
+}
+
+.pageNone {
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+/* A removed gesture: says so, with a clear way to add it back. */
+.gestureRemoved {
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 6px 0 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+.gestureRemoved > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addBack {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.1);
+  color: #c8d8ff !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.addBack:hover {
+  background: #c8d8ff;
+  color: #1b2036 !important;
+}
+
+.gestureRow[data-off] .gestureRemoved {
+  opacity: 1;
+}
+
+/* Gestures table: columns wide enough for their words, and the same 12 px inside every text box. The last column
+   holds × (remove) or, for a removed gesture, + ADD BACK beside its "Removed" box. */
+.gestureHead,
+.gestureRow {
+  grid-template-columns: 20px 100px 128px 122px minmax(0, 1fr) 92px;
+  gap: 6px;
+}
+
+.gestureRow .gestureCell,
+.gestureRow .cellText,
+.gestureRow .gestureRemoved {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+.gestureRemoved {
+  height: 42px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  justify-content: flex-start;
+  color: #9aa0b3;
+  font-size: 13px;
+}
+
+.gestureRow .addBack {
+  justify-self: start;
+  height: 32px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.gestureRow .gestureRemove {
+  justify-self: start;
+}
+
+.pageTag {
+  padding: 0 7px;
+}
+
+.gestureHead,
+.gestureRow {
+  grid-template-columns: 20px 100px 128px 122px minmax(0, 1fr) 26px;
+}
+
+.removedPair {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.removedPair .gestureRemoved {
+  flex: 1;
+  min-width: 0;
+}
+
+.removedPair .addBack {
+  flex: none;
+  height: 42px;
+  border-radius: 10px;
+}
+
+/* Several notes in the status banner: one at a time, with Back / Next to step through them (nothing has to be
+   checked off first). */
+.notePager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.footerNotes .notePagerBtn {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 10px;
+  border: 1px solid rgba(191, 216, 255, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #c8d8ff;
+  cursor: pointer;
+}
+
+.footerNotes .notePagerBtn:hover {
+  background: rgba(191, 216, 255, 0.1);
+}
+
+.notePagerCount {
+  font-size: 12px;
+  color: #9aa0b3;
 }

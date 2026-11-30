@@ -989,8 +989,9 @@ export default function Kiosk() {
         {preview && (
           <div className={styles.previewTag}>
             PREVIEW · NOT PUBLISHED
-            <button type="button" className={styles.previewClose} aria-label="Exit the preview" title="Exit the preview" onClick={exitPreview}>
+            <button type="button" className={styles.previewExit} onClick={exitPreview} title="Close this preview and go back to editing">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              EXIT PREVIEW
             </button>
           </div>
         )}

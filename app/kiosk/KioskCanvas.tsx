@@ -9,10 +9,10 @@
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { PART_TOPICS, TOPICS } from "@/lib/product";
+import { PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
-import { Brochure, Contact, DemoContext, Hub, ModelFileContext, Team, type HubEdit } from "./Screens";
+import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, Team, type HubEdit } from "./Screens";
 import { newSession, type Session } from "@/lib/session";
 import styles from "./kiosk.module.css";
 
@@ -35,7 +35,7 @@ export type KioskAction = "team" | "brochure" | "contact";
 /** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
 export type CanvasScreen = "hub" | KioskAction;
 
-export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, width, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, bigEdit, className }: {
   demo: PublishedDemo;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
@@ -60,13 +60,22 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   /** Editor only: shown along the bottom, where visitors see the follow-up bar (the editor's preview leaves that
    *  out). Drawn at page size, not scaled with the kiosk. */
   footer?: ReactNode;
+  /** The footer folded up: a one-line summary (e.g. the page's status). It starts folded, so it doesn't sit over the
+   *  text being edited; clicking it opens it. */
+  footerSummary?: ReactNode;
+  /** Changes when what the footer says changes (another page, new notes): the folded pill then flags it. */
+  footerKey?: string;
   /** Width on the page (px); the 1280×720 kiosk is scaled to it. */
   width: number;
+  /** Editor only: clicking a text box opens a larger box to type in. */
+  bigEdit?: boolean;
   className?: string;
 }) {
   const index = Math.max(0, TOPICS.findIndex((t) => t.id === topicId));
   const id = TOPICS[index].id;
   const interactive = PART_TOPICS.has(id);
+  // Editing the Overview: a hidden copy of its columns as visitors see them, to keep the text clear of the Next button.
+  const probe = screen === "hub" && !!edit?.blocks && viewOf(id).id === "overview";
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
@@ -90,6 +99,12 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   });
   useLayoutEffect(() => {
     if (!report.current) return;
+    // The Overview: measured on the hidden kiosk copy of its columns (the editor's own text is drawn larger).
+    if (probe && stageRef.current) {
+      const px = overviewOverflow(stageRef.current);
+      if (px !== over) setOver(px);
+      return;
+    }
     // The bottom of the visitor's text: editor-only controls (+ Add content block) don't count.
     const panel = stageRef.current?.querySelector<HTMLElement>("[data-panel]");
     let bottom = 0;
@@ -109,10 +124,12 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
 
   return (
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width, height: STAGE_H * scale }}>
-      <div ref={stageRef} className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+      <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+        <BigEditContext.Provider value={!!bigEdit}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
+            {probe && <OverviewProbe demo={demo} />}
             {screen === "team" && <Team key="team" {...follow} />}
             {screen === "brochure" && <Brochure key="brochure" {...follow} />}
             {screen === "contact" && <Contact key="contact" {...follow} onBrochure={() => onAction?.("brochure")} />}
@@ -133,7 +150,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               edit={edit}
               editorPreview={!!edit}
             />}
-            {onOverflow && over > 0 && (
+            {onOverflow && over > 0 && !probe && (
               // Editor only: where the text has to end, so the business can see how much to cut.
               <div className={styles.overflowLine} style={{ top: PANEL_LIMIT }} aria-hidden="true">
                 <span>Text must end above this line · {over} px over</span>
@@ -141,11 +158,46 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
             )}
           </ModelFileContext.Provider>
         </DemoContext.Provider>
+        </BigEditContext.Provider>
       </div>
       {footer && (
-        <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+        <FoldingFooter summary={footerSummary} scale={scale} changeKey={footerKey}>
           {footer}
-        </div>
+        </FoldingFooter>
+      )}
+    </div>
+  );
+}
+
+/** The editor's footer over the bottom of the preview: folded into a small pill (its status) so it never covers the
+ *  boxes; Show opens the details, Hide folds them again. When what it says changes (another note, a new status), the
+ *  pill says so (a pulsing dot and "New") until it's opened. */
+function FoldingFooter({ children, summary, scale, changeKey }: { children: ReactNode; summary?: ReactNode; scale: number; changeKey?: string }) {
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(changeKey); // the notes last shown open
+  const changed = changeKey !== seen && !open;
+  if (!open && summary) {
+    return (
+      <button
+        type="button"
+        className={styles.canvasFooterPill}
+        data-changed={changed ? "" : undefined}
+        style={{ left: 40 * scale, bottom: 14 * scale }}
+        onClick={() => { setOpen(true); setSeen(changeKey); }}
+        aria-expanded="false"
+        title={changed ? "Something new needs a look: show the details" : "Show the details"}
+      >
+        {changed && <span className={styles.footerNew} aria-label="Changed">NEW</span>}
+        {summary}
+        <span className={styles.footerToggle} aria-hidden="true">Show ▴</span>
+      </button>
+    );
+  }
+  return (
+    <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+      {children}
+      {summary && (
+        <button type="button" className={styles.footerHide} onClick={() => { setOpen(false); setSeen(changeKey); }} aria-expanded="true" title="Hide the details">Hide ▾</button>
       )}
     </div>
   );
