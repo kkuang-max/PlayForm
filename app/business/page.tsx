@@ -146,7 +146,7 @@ const ResetIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
 );
 // ---- Small building blocks ---------------------------------------------------------
-/** Setup progress, in the top bar: "STEP 2 OF 3 · Edit your demo" over a thin segmented bar. Each segment jumps to
+/** Setup progress, in the top bar: "2/3  Edit your demo" over a thin segmented bar. Each segment jumps to
  *  its step. */
 function Progress({ steps, current, onJump, reachable = steps.length - 1, lockedNote }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
   return (
