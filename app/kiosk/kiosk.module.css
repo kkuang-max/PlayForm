@@ -2503,19 +2503,17 @@ video.camVideo {
 /* The Overview is edited at the kiosk's own sizes (not enlarged), so what the business types sits exactly where
    visitors will see it, and the Next button's place means the same in both. */
 
-/* Parts / Key specs rows while editing: a little larger, and the same rhythm as the Overview (a small gap between a
-   row's line and its detail, a larger one between rows) so the five rows still fit their space. */
-.hub[data-editing] .editRow .rowA.editText {
-  font-size: 17px;
-}
-
-.hub[data-editing] .editRow .rowB.editText {
-  font-size: 15px;
-}
-
+/* Parts / Key specs rows are edited at the kiosk's own sizes and spacing too: each box's padding and border sit in a
+   negative margin, so a row takes the room it takes on the kiosk. */
 .hub[data-editing] .row.editRow {
-  gap: 6px;
-  padding: 5px 0;
+  gap: 2px;
+  padding: 9px 0;
+}
+
+.hub[data-editing] .editRow .editText {
+  padding: 1px 7px;
+  margin: -2px -8px;
+  width: calc(100% + 16px);
 }
 
 .hub[data-editing] .editAdd {
@@ -2791,11 +2789,13 @@ video.camVideo {
 }
 
 .addFull,
-.addBlock[data-full] .addRoom {
+.addBlock[data-full] .addRoom,
+.editAdd[data-full] .addRoom {
   display: none;
 }
 
-.addBlock[data-full] .addFull {
+.addBlock[data-full] .addFull,
+.editAdd[data-full] .addFull {
   display: inline;
 }
 
@@ -2923,4 +2923,12 @@ video.camVideo {
 
 .canvas > .fullBtn:hover {
   background: #2a3350;
+}
+
+/* + Add part / spec with no room left above the Next button. */
+.editAdd:disabled {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: default;
 }

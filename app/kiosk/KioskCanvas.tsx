@@ -9,10 +9,10 @@
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
+import { PAGE_LABEL, PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
-import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, Team, type HubEdit } from "./Screens";
+import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, PanelProbe, OVERVIEW_LIMIT, Team, type HubEdit } from "./Screens";
 import { newSession, type Session } from "@/lib/session";
 import styles from "./kiosk.module.css";
 
@@ -76,6 +76,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   const interactive = PART_TOPICS.has(id);
   // Editing the Overview: a hidden copy of its columns as visitors see them, to keep the text clear of the Next button.
   const probe = screen === "hub" && !!edit?.blocks && viewOf(id).id === "overview";
+  // Editing Parts / Key specs: the same, for the page's headline and rows.
+  const panelSection = screen === "hub" && edit && viewOf(id).id !== "overview" ? demo.sections.find((x) => x.id === id) : undefined;
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
   const activeRow = row && row.topic === id ? row.i : null;
@@ -122,6 +124,12 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
       if (px !== over) setOver(px);
       return;
     }
+    const panelProbe = stageRef.current?.querySelector<HTMLElement>("[data-panel-probe] [data-probe-panel]");
+    if (panelProbe) {
+      const px = Math.max(0, Math.ceil(panelProbe.offsetTop + panelProbe.offsetHeight - OVERVIEW_LIMIT));
+      if (px !== over) setOver(px);
+      return;
+    }
     // The bottom of the visitor's text: editor-only controls (+ Add content block) don't count.
     const panel = stageRef.current?.querySelector<HTMLElement>("[data-panel]");
     let bottom = 0;
@@ -148,6 +156,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
             {probe && <OverviewProbe demo={demo} />}
+            {panelSection && <PanelProbe title={panelSection.title} rows={panelSection.rows} kicker={`EXPLORE THE PARTS · ${(PAGE_LABEL[id] ?? id).toUpperCase()}`} />}
             {screen === "team" && <Team key="team" {...follow} />}
             {screen === "brochure" && <Brochure key="brochure" {...follow} />}
             {screen === "contact" && <Contact key="contact" {...follow} onBrochure={() => onAction?.("brochure")} />}
@@ -168,7 +177,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               edit={edit}
               editorPreview={!!edit}
             />}
-            {onOverflow && over > 0 && !probe && (
+            {onOverflow && over > 0 && !probe && !panelSection && (
               // Editor only: where the text has to end, so the business can see how much to cut.
               <div className={styles.overflowLine} style={{ top: PANEL_LIMIT }} aria-hidden="true">
                 <span>Text must end above this line · {over} px over</span>
