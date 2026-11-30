@@ -105,13 +105,3 @@
   font-size: 32px;
   font-weight: 700;
 }
-
-/* The kiosk mirrors what's typed here, live. */
-.live {
-  margin: 0 0 16px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(200, 216, 255, 0.1);
-  font-size: 14px;
-  color: #c8d8ff;
-}

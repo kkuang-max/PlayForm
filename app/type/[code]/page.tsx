@@ -4,7 +4,7 @@
 // phone; Send hands it to the kiosk (/api/handoff/<code>), which sends it on and shows the confirmation.
 
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import styles from "./type.module.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,21 +27,6 @@ export default function TypeOnPhone() {
   const [questions, setQuestions] = useState("");
   const [state, setState] = useState<"form" | "sending" | "sent">("form");
   const [error, setError] = useState("");
-
-  // Live: what they type shows on the kiosk as they type (a moment after each change).
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (state !== "form") return;
-    const id = setTimeout(() => {
-      fetch(`/api/handoff/${encodeURIComponent(code)}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, company, questions, draft: true }),
-      }).catch(() => {});
-    }, 350);
-    return () => clearTimeout(id);
-  }, [name, email, company, questions, code, state]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -83,7 +68,6 @@ export default function TypeOnPhone() {
         <span className={styles.kicker}>PLAYFORM · TYPE ON YOUR PHONE</span>
         <h1>{KINDS[kind].title}</h1>
         <p className={styles.lead}>{KINDS[kind].lead}</p>
-        <p className={styles.live}>Look up: the kiosk shows what you type as you type.</p>
         <label htmlFor="p-name">Your name</label>
         <input id="p-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="First name, last name" />
         <label htmlFor="p-email">{anyContact ? "Email or phone number" : "Email"}</label>

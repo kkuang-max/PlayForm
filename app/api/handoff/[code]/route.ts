@@ -1,6 +1,6 @@
 // /api/handoff/<code>: "Type on your phone". The kiosk shows a QR code for /type/<code>; the visitor fills the form on
-// their phone (POST here: as they type, marked draft, then once more when they press Send), and the kiosk, which checks
-// about once a second (GET), fills its fields in as they type and sends the details like any other lead after Send. The details are held for at most 15 minutes and deleted as soon as the kiosk reads
+// their phone (POST here), and the kiosk, which checks every couple of seconds (GET), picks the details up once and
+// sends them like any other lead. The details are held for at most 15 minutes and deleted as soon as the kiosk reads
 // them. Kept in the private Supabase storage bucket, or in Vercel Blob on a deployment without Supabase; 503 when
 // neither is set up.
 
@@ -79,10 +79,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     email: str(body.email, 320),
     company: str(body.company, 200),
     questions: str(body.questions, 4000),
-    // Sent while the visitor types (the kiosk fills its fields in live); false once they press Send.
-    draft: body.draft === true,
   };
-  if (!details.draft && !details.email) return Response.json({ error: "add an email or phone number" }, { status: 400 });
+  if (!details.email) return Response.json({ error: "add an email or phone number" }, { status: 400 });
   if (!(await db.save(path(code), JSON.stringify(details)))) return Response.json({ error: "couldn't send. Try again." }, { status: 502 });
   return Response.json({ ok: true });
 }

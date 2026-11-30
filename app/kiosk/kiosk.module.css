@@ -2500,66 +2500,6 @@ video.camVideo {
   outline: none;
 }
 
-/* Leave your details: the phone is the main way in. */
-.phoneCard {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 12px 10px 10px;
-  margin-bottom: 4px;
-  border: 1px solid rgba(200, 216, 255, 0.45);
-  border-radius: 16px;
-  background: rgba(200, 216, 255, 0.08);
-}
-
-.phoneCard[data-live] {
-  border-color: #c8d8ff;
-  box-shadow: 0 0 0 3px rgba(200, 216, 255, 0.15);
-}
-
-.phoneCardQr {
-  flex: none;
-  width: 84px;
-  height: 84px;
-  border-radius: 8px;
-  background: #ffffff;
-  overflow: hidden;
-}
-
-.phoneCard[data-off] .phoneCardQr {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.phoneCardQr img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.phoneCardText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.phoneCardText b {
-  font-size: 14px;
-  letter-spacing: 0.16em;
-  color: #ffffff;
-}
-
-.phoneCardText span {
-  font-size: 14px;
-  line-height: 1.4;
-  color: #dfe3ee;
-}
-
-.phoneCardText small {
-  font-size: 12px;
-  color: #aeb4c6;
-}
-
 /* Editing in the portal's preview (drawn smaller than the kiosk): larger text so it's comfortable to read and edit. */
 .hub[data-editing] .ovHead .blockDesc.editText,
 .hub[data-editing] .ovHead .blockDesc {
@@ -2601,35 +2541,6 @@ video.camVideo {
 
 .editAdd {
   white-space: nowrap;
-}
-
-/* With the phone card on top, the form's own fields are a little more compact so everything fits. */
-.formCard .input {
-  min-height: 46px;
-}
-
-.formCard .inputSmall {
-  min-height: 42px;
-}
-
-.formCard .textarea {
-  min-height: 84px;
-}
-
-.formCard .phoneCardQr {
-  width: 72px;
-  height: 72px;
-}
-
-/* Talk to someone now / brochure: the badge card above the form is a little tighter, so the form fits below it. */
-.sendColumn {
-  gap: 8px;
-}
-
-.sendColumn .badgeCard {
-  padding-top: 14px;
-  padding-bottom: 14px;
-  min-height: 0;
 }
 
 /* Top right, clear of the page tabs. */
