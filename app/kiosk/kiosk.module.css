@@ -2570,16 +2570,29 @@ video.camVideo {
 .hub[data-editing] .ovCol .rowA.editText,
 .hub[data-editing] .ovCol .blockUse,
 .hub[data-editing] .ovCol .blockText,
-.hub[data-editing] .ovCol .blockSpecName,
-.hub[data-editing] .rowA.editText {
+.hub[data-editing] .ovCol .blockSpecName {
   font-size: 20px;
 }
 
 .hub[data-editing] .ovCol .rowB,
 .hub[data-editing] .ovCol .rowB.editText,
-.hub[data-editing] .ovCol .blockSpecValue,
-.hub[data-editing] .rowB.editText {
+.hub[data-editing] .ovCol .blockSpecValue {
   font-size: 18px;
+}
+
+/* Parts / Key specs rows while editing: a little larger, and the same rhythm as the Overview (a small gap between a
+   row's line and its detail, a larger one between rows) so the five rows still fit their space. */
+.hub[data-editing] .editRow .rowA.editText {
+  font-size: 17px;
+}
+
+.hub[data-editing] .editRow .rowB.editText {
+  font-size: 15px;
+}
+
+.hub[data-editing] .row.editRow {
+  gap: 6px;
+  padding: 5px 0;
 }
 
 .hub[data-editing] .editAdd {
