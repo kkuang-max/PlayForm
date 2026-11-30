@@ -86,7 +86,7 @@
 }
 
 /* ---- Progress: a breadcrumb of the setup steps in small caps, top left ----
-   Earlier steps are links in grey, the current step is white and bold; all on one baseline, level with the
+   Every step: earlier ones in grey, later ones dimmer, the current step white and bold; all on one baseline, level with the
    Restart / Account buttons on the right. */
 .progressAt {
   position: absolute;
@@ -126,6 +126,20 @@
 
 .crumbs .crumbLink:hover {
   color: #ffffff;
+}
+
+/* Steps still ahead: dimmer; locked ones (no 3D model yet) can't be clicked. */
+.crumbs .crumbLink[data-later] {
+  color: #6f7690;
+}
+
+.crumbs .crumbLink[data-later]:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.crumbs .crumbLink:disabled {
+  color: rgba(255, 255, 255, 0.25);
+  cursor: not-allowed;
 }
 
 .crumbs .crumbLink:focus-visible {
