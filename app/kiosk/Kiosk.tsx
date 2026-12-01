@@ -1197,6 +1197,11 @@ export default function Kiosk() {
         ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
   const hubGuide = pinchGuide ?? rowGuide;
+  // The camera view carries the hand instruction (in place of a separate pill): one short line, or a nudge when the
+  // hand nears the edge of the camera's view. Off the topic screens it's the plain press hint.
+  const camShown = camOk && ((present && showSelf) || teaching);
+  const camHint = tip ?? (screen === "hub" ? hubGuide.title : guide.title);
+  const camHintText = camHint.charAt(0) + camHint.slice(1).toLowerCase();
 
   const s = view;
   return (
@@ -1247,6 +1252,7 @@ export default function Kiosk() {
             explode={explode}
             accent={ACCENT}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
+            hintInCamera={camShown}
             attract={!present}
             attractScene={present ? null : attractScene}
             onTeam={() => go("staff")}
@@ -1295,7 +1301,8 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              <span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer
+              <span className={styles.camDot} style={{ background: ACCENT }} />
+              <span key={camHintText} className={styles.camHint} style={tip ? { color: ACCENT } : undefined}>{camHintText}</span>
             </div>
           )}
           {teaching && (

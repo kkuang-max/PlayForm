@@ -3508,15 +3508,38 @@ video.camVideo {
    Parts / Key specs in the left half, short of the text. The model is framed to its frame, so it never runs out
    of it (the idle show keeps its own frames). */
 .hub[data-view="overview"]:not([data-attract]) .modelZoomClip .modelPicture {
-  left: 400px;
-  top: 178px;
-  width: 480px;
-  height: 460px;
+  left: 408px;
+  top: 174px;
+  width: 464px;
+  height: 464px; /* square: the 3D view is square, so it isn't stretched */
 }
 
 .hub[data-view="explore"]:not([data-attract]) .modelZoomClip .modelPicture {
   left: 80px;
-  top: 40px;
-  width: 590px;
-  height: 580px;
+  top: 38px;
+  width: 584px;
+  height: 584px; /* square, like the 3D view */
+}
+
+/* The hand instruction sits in the camera view's label strip (in place of "Fingertip moves the pointer"): one short
+   line in sentence case, wrapping to two if it must. */
+.cam .camLabel {
+  padding: 22px 10px 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  line-height: 1.25;
+  color: #ffffff;
+  background: linear-gradient(to top, rgba(13, 17, 28, 0.95) 55%, transparent);
+}
+
+.camHint {
+  font-weight: 600;
+  text-align: center;
+  animation: rise 300ms ease-out both;
+}
+
+.cam .camDot {
+  flex: none;
 }

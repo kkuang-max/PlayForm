@@ -85,6 +85,17 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       root.position.sub(center);
       pivot.add(root);
       root.updateMatrixWorld(true);
+      // How far the model actually reaches from its turning centre (its furthest point, not its box's corner): the
+      // assembled model is framed to this, so it stays wholly in view at every angle as it turns.
+      let reach2 = 0;
+      const pt = new THREE.Vector3();
+      root.traverse((o) => {
+        const pos = (o as import("three").Mesh).isMesh ? (o as import("three").Mesh).geometry?.attributes?.position : undefined;
+        if (!pos) return;
+        const step = Math.max(1, Math.floor(pos.count / 5000));
+        for (let i = 0; i < pos.count; i += step) reach2 = Math.max(reach2, pt.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).lengthSq());
+      });
+      const fitRadius = reach2 > 0 ? Math.min(Math.sqrt(reach2), radius) : radius;
 
       // Per part: where it sits, and which way it moves when the model comes apart.
       const info = parts.map((p, i) => {
@@ -147,7 +158,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
       const camera = new THREE.PerspectiveCamera(30, 1, radius / 100, radius * 100);
       const viewDir = new THREE.Vector3(1, 0.55, 1.4).normalize();
-      const dist = (radius / Math.sin(THREE.MathUtils.degToRad(15))) * 0.8; // the bounding sphere is generous: frame a little tighter so the model fills its space
+      const dist = (fitRadius / Math.sin(THREE.MathUtils.degToRad(15))) * 1.03; // the furthest point just inside the picture, whichever way the model faces
       const camPos = viewDir.clone().multiplyScalar(dist);
       const camLook = new THREE.Vector3();
       camera.position.copy(camPos);

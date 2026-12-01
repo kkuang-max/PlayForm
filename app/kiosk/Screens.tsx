@@ -708,6 +708,8 @@ export function Hub(props: {
   explode: number;
   accent: string;
   guide: { title: string; sub: string; tip: boolean };
+  /** The camera view shows the hand instruction, so the pill at the top is left out (screen readers keep the note). */
+  hintInCamera?: boolean;
   attract: boolean;
   /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts). The page's own text, tabs and buttons make
    *  way for the show's words on the right and an invitation to step up. */
@@ -848,8 +850,12 @@ export function Hub(props: {
         </nav>
       )}
 
-      {/* How to use it: a short pill along the top, midway between the camera view and the follow-up buttons. */}
-      {!props.editorPreview && (
+      {/* How to use it: a short pill along the top, centred; when the camera view is showing, the instruction is in it
+          instead (Kiosk.tsx), and only the screen-reader note stays here. */}
+      {!props.editorPreview && props.hintInCamera && (
+        <span className="sr-only">With a keyboard or screen reader: use the page tabs, choose a row to zoom in on its part, and Escape to zoom out.</span>
+      )}
+      {!props.editorPreview && !props.hintInCamera && (
         <div className={styles.hubHint}>
           <HandIcon />
           {/* One short line: the instruction, or a nudge when the hand nears the camera's edge. */}
