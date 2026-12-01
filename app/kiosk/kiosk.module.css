@@ -3325,8 +3325,10 @@ video.camVideo {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* The hand instructions sit just above the page tabs, under the Back / Next buttons. */
 .hub .hubHint {
-  top: 86px;
+  top: auto;
+  bottom: 88px;
 }
 
 /* Contact, brochure and talk-to-the-team screens: Back sits lower, level with the form's Submit button. */
