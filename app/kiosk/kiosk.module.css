@@ -3495,11 +3495,28 @@ video.camVideo {
   color: #a7aec6;
 }
 
-/* The hand instructions along the top, centred in the gap between the camera view (ends at x 240) and the
-   follow-up buttons (start near x 852): one short line, level with the buttons. */
+/* The hand instructions along the top: one short line, centred on the page (in line with the headline and the
+   tabs) and level with the follow-up buttons, clear of the camera view and the buttons. */
 .hub .hubHint {
   top: 30px;
   bottom: auto;
-  left: 546px;
-  max-width: 572px;
+  left: 50%;
+  max-width: 560px;
+}
+
+/* The model a little larger, in a bigger frame only where there's room: on Overview between the two columns, and on
+   Parts / Key specs in the left half, short of the text. The model is framed to its frame, so it never runs out
+   of it (the idle show keeps its own frames). */
+.hub[data-view="overview"]:not([data-attract]) .modelZoomClip .modelPicture {
+  left: 400px;
+  top: 178px;
+  width: 480px;
+  height: 460px;
+}
+
+.hub[data-view="explore"]:not([data-attract]) .modelZoomClip .modelPicture {
+  left: 80px;
+  top: 40px;
+  width: 590px;
+  height: 580px;
 }
