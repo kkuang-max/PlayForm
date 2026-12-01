@@ -9,6 +9,7 @@ import type { User } from "@supabase/supabase-js";
 import { TOPICS } from "@/lib/product";
 import { supabase, supabaseEnabled } from "@/lib/supabase";
 import styles from "./business.module.css";
+import { announce } from "../a11y/announce";
 
 // ---- The signed-in business ---------------------------------------------------------------------------------------
 /** Every account needs its business and demo rows (made at sign-up). If they're missing, e.g. the tables were
@@ -53,10 +54,16 @@ export const KioskIcon = () => (
 export function AccountMenu({ email, current, onKiosk, onBooths, onSignOut }: { email: string; current: boolean; onKiosk: () => void; onBooths: () => void; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Keyboard: back to the Account button if focus was in the menu (it goes away).
+      if (ref.current?.contains(document.activeElement) && document.activeElement !== trigger.current) trigger.current?.focus();
+      setOpen(false);
+    };
     window.addEventListener("pointerdown", away);
     window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc); };
@@ -64,21 +71,22 @@ export function AccountMenu({ email, current, onKiosk, onBooths, onSignOut }: { 
   const pick = (fn: () => void) => () => { setOpen(false); fn(); };
   return (
     <div ref={ref} className={styles.accountMenu}>
-      <button type="button" className={styles.accountBtn} aria-haspopup="menu" aria-expanded={open} data-current={current ? "" : undefined} onClick={() => setOpen((v) => !v)} title={email}>
+      {/* A button that shows and hides a short list of buttons (not a menu with arrow-key navigation). */}
+      <button ref={trigger} type="button" className={styles.accountBtn} aria-expanded={open} aria-controls="account-menu" data-current={current ? "" : undefined} onClick={() => setOpen((v) => !v)} title={email}>
         <span className={styles.avatar} aria-hidden="true">{(email[0] ?? "?").toUpperCase()}</span>
         ACCOUNT
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (
-        <div className={styles.menu} role="menu">
+        <div id="account-menu" className={styles.menu} onBlur={(e) => { if (e.relatedTarget && !ref.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
           <span className={styles.menuEmail}>{email}</span>
-          <button type="button" role="menuitem" onClick={pick(onKiosk)}><KioskIcon /> Open kiosk</button>
-          <button type="button" role="menuitem" onClick={pick(onBooths)}>
+          <button type="button" onClick={pick(onKiosk)}><KioskIcon /> Open kiosk</button>
+          <button type="button" onClick={pick(onBooths)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V9l8-6 8 6v12" /><path d="M9 21v-6h6v6" /></svg>
             Booths &amp; leads
           </button>
           <span className={styles.menuRule} />
-          <button type="button" role="menuitem" onClick={pick(onSignOut)}>
+          <button type="button" onClick={pick(onSignOut)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
             Sign out
           </button>
@@ -177,10 +185,10 @@ export function SignIn() {
           </>
         )}
         <label className={styles.fieldLabel} htmlFor="auth-email">EMAIL</label>
-        <input id="auth-email" type="email" className={styles.field} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
+        <input id="auth-email" type="email" className={styles.field} aria-invalid={!!error || undefined} aria-describedby={error ? "auth-error" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
         <label className={styles.fieldLabel} htmlFor="auth-password">PASSWORD</label>
-        <input id="auth-password" type="password" className={styles.field} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "in" ? "current-password" : "new-password"} />
-        {error && <p className={styles.authError} role="alert">{error}</p>}
+        <input id="auth-password" type="password" className={styles.field} aria-invalid={!!error || undefined} aria-describedby={error ? "auth-error" : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "in" ? "current-password" : "new-password"} />
+        {error && <p id="auth-error" className={styles.authError} role="alert">{error}</p>}
         {info && <p className={styles.authInfo} role="status">{info}</p>}
         {pending && !resent && (
           <button type="button" className={styles.textLink} onClick={resend} disabled={busy}>Didn&apos;t get it? Send the link again</button>
@@ -295,7 +303,7 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
           {!loading && booths.length === 0 && <p className={styles.emptyNote}>No booths yet. Add one for each kiosk.</p>}
         </div>
         <div className={styles.retention}>
-          <label htmlFor="retention">Delete leads after</label>
+          <label htmlFor="retention">Delete leads after<span className="sr-only"> (days)</span></label>
           <input id="retention" type="number" min={1} max={365} className={`${styles.field} ${styles.retentionInput}`} value={retention} onChange={(e) => setRetention(Number(e.target.value))} onBlur={(e) => saveRetention(Number(e.target.value))} />
           <span>days</span>
           <p className={styles.boothHint}>Visitors are told this when they leave their details.</p>
@@ -303,26 +311,36 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
       </div>
       <div className={`${styles.card} ${styles.leadsCard}`}>
         <div className={styles.statsRow}>
-          <span><b>{visits.length}</b>visits</span>
-          <span><b>{leads.length}</b>leads</span>
-          <span><b>{avgMs ? `${Math.max(1, Math.round(avgMs / 60000))} min` : "—"}</b>average visit</span>
-          <span><b>{topLabel}</b>most time on</span>
+          <span><b>{visits.length}</b> visits</span>
+          <span><b>{leads.length}</b> leads</span>
+          <span><b>{avgMs ? `${Math.max(1, Math.round(avgMs / 60000))} min` : "—"}</b> average visit</span>
+          <span><b>{topLabel}</b> most time on</span>
         </div>
-        <div className={styles.leadsHead}><span>WHO</span><span>CONTACT</span><span>WANTS</span><span>WHEN</span><span /></div>
+        {/* Screen readers get each column's name in its cells instead (below). */}
+        <div className={styles.leadsHead} aria-hidden="true"><span>WHO</span><span>CONTACT</span><span>WANTS</span><span>WHEN</span><span /></div>
         <div className={styles.leadsList}>
           {leads.map((l) => (
             <div key={l.id} className={styles.leadRow} title={l.questions ?? undefined}>
               <span className={styles.oneLine}><b>{l.name || (l.method === "badge" ? "Badge scan" : "—")}</b>{l.company ? ` · ${l.company}` : ""}</span>
-              <span className={styles.oneLine}>{l.email || l.phone || "—"}</span>
-              <span className={styles.oneLine}>{KIND[l.kind] ?? l.kind}{l.explored?.length ? ` · ${l.explored.join(", ")}` : ""}</span>
-              <span className={styles.oneLine}>{when(l.created_at)}<small>Deleted in {days(l.expires_at)} d</small></span>
-              <button type="button" className={styles.remove} aria-label="Delete this lead" onClick={() => removeLead(l)}>×</button>
+              <span className={styles.oneLine}><span className="sr-only">Contact: </span>{l.email || l.phone || "—"}</span>
+              <span className={styles.oneLine}><span className="sr-only">Wants: </span>{KIND[l.kind] ?? l.kind}{l.explored?.length ? ` · ${l.explored.join(", ")}` : ""}</span>
+              <span className={styles.oneLine}><span className="sr-only">When: </span>{when(l.created_at)}<small>Deleted in {days(l.expires_at)} d</small></span>
+              {/* The questions are in the row's tooltip on screen; screen readers don't reliably read tooltips. */}
+              {l.questions && <span className="sr-only">Questions: {l.questions}</span>}
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label={`Delete lead from ${l.name || l.email || l.phone || "badge scan"}, ${when(l.created_at)}`}
+                onClick={async () => { await removeLead(l); announce("Lead deleted."); }}
+              >
+                ×
+              </button>
             </div>
           ))}
           {!loading && leads.length === 0 && <p className={styles.emptyNote}>No leads yet. They appear here when visitors leave their details at one of your booths.</p>}
         </div>
       </div>
-      <button type="button" className={styles.backLink} onClick={onBack}>← BACK TO SETUP</button>
+      <button type="button" className={styles.backLink} onClick={onBack} aria-label="Back to setup">← BACK TO SETUP</button>
     </>
   );
 }
