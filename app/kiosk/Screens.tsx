@@ -700,7 +700,7 @@ export function Hub(props: {
   const rowLit = (r: (typeof t.rows)[number], i: number) => interactive && (hoverPart ? rowPart(r) === hoverPart : i === props.activeRow);
   // A published demo shows only what the business wrote (nothing is made up); before anything is published, the
   // built-in Orbit Earbuds example.
-  const gestureText: GestureText = demo ? (demo.gestureText ?? { whole: "", parts: {} }) : SAMPLE_GESTURE_TEXT;
+  const gestureText: GestureText = demo ? (demo.gestureText ?? { parts: {} }) : SAMPLE_GESTURE_TEXT;
   // Explore the parts: pointing at (or zooming into) a part shows just that part's details on the right.
   const focusPart = zoomPart ?? hoverPart;
   const focusRaw = focusPart ? gestureText.parts[focusPart] : undefined;
@@ -761,7 +761,7 @@ export function Hub(props: {
         data-zoomed={zoomPart ? "" : undefined}
         style={{ transform: zoomPart ? `translate(${props.hold.shift[0]}px, ${props.hold.shift[1]}px) scale(${props.hold.scale})` : "none", transformOrigin: "0 0" }}
       >
-        <ProductModel topicId={t.id} accent={props.accent} explode={props.explode} highlight={highlight} glow={glow} rowPart={litPart} zoomPart={zoomPart} interactive={interactive} paused={props.hold.holding || !!zoomPart} frozen={!!zoomPart} zoomScale={zoomPart ? props.hold.scale : 1} />
+        <ProductModel topicId={t.id} accent={props.accent} explode={props.explode} highlight={highlight} glow={glow} rowPart={litPart} zoomPart={zoomPart} interactive={interactive} paused={(interactive && props.hold.holding) || !!zoomPart} frozen={!!zoomPart} zoomScale={zoomPart ? props.hold.scale : 1} />
       </div>
       </div>
 

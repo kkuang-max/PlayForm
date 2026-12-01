@@ -38,7 +38,7 @@ export default function GestureDemo(props: {
 }) {
   const { gesture, part, file } = props;
   const whole = part === "Whole product";
-  const first: Phase = gesture === "palm" ? (whole ? "lit" : "zoom") : "idle";
+  const first: Phase = gesture === "palm" && !whole ? "zoom" : "idle";
   const [phase, setPhase] = useState<Phase>(first);
   const [aim, setAim] = useState<{ x: number; y: number; s: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,9 +83,9 @@ export default function GestureDemo(props: {
   const zoomed = phase === "zoom";
   const caption =
     phase === "reset" ? "Back to the start: the model turns again and the topics come back."
-    : gesture === "palm" ? (whole ? "Paused…" : "Zoomed in on this part. An open palm resets everything…")
+    : gesture === "palm" ? (whole ? "An open palm resets the demo…" : "Zoomed in on this part. An open palm resets everything…")
     : lit ? props.says
-    : whole ? "The product turns slowly until a visitor holds a hand over it."
+    : whole ? "On the Overview the product just turns slowly."
     : "Explore the parts: the product turns slowly, its parts apart.";
 
   return (

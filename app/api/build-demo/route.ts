@@ -42,12 +42,11 @@ highlights one part of the model. Build a swipe-right sequence that walks a visi
 the most important parts named in "how" and "different", using the given part names exactly; "Swipe up" shows "specs";
 "Swipe left" goes back to "what" with Put back together. Use only part names from the list you are given.
 
-Finally, write what the kiosk shows when a visitor uses their hand on the 3D model (partText), one entry for
-"Whole product" and one for each part name you are given, using those names exactly:
-- hover: shown while the visitor holds their hand over it. For "Whole product", a one-line headline (at most about 60
-  characters). For a part, a short label of what it does (at most about 30 characters), e.g. "Seals the sound in".
-- pinch: shown when they pinch to zoom in on a part: one or two plain sentences (at most about 140 characters). Empty
-  for "Whole product".
+Finally, write what the kiosk shows when a visitor uses their hand on a part of the 3D model (partText), one entry for
+each part name you are given, using those names exactly (the whole product has no entry: on the Overview it just turns):
+- hover: shown while the visitor holds their hand over the part: a short label of what it does (at most about 30
+  characters), e.g. "Seals the sound in".
+- pinch: shown when they pinch to zoom in on the part: one or two plain sentences (at most about 140 characters).
 - specs: the part's key numbers, if the document gives any (at most about 60 characters), else empty.
 Same rules as the sections: only facts from the document, bracketed placeholders for anything missing.`;
 
@@ -132,8 +131,8 @@ export async function POST(request: Request) {
     const sections = SECTION_IDS.map((id) => out.sections.find((s) => s.id === id))
       .filter((s) => s !== undefined)
       .map((s) => ({ ...s, rows: s.rows.slice(0, MAX_ROWS) }));
-    // Only the whole product and the model's own parts.
-    const known = new Set(["Whole product", ...parts]);
+    // Only the model's own parts.
+    const known = new Set(parts);
     const partText = out.partText.filter((t) => known.has(t.part));
     return Response.json({ productName: out.productName, sections, overview: trimOverview(out.overview), mappings: out.mappings, partText, model: response.model });
   } catch (error) {

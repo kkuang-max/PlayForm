@@ -1,7 +1,6 @@
 // What each gesture shows on the kiosk, per part of the model. Written on the business side's Interactions screen
 // (Gesture → Does → What it says) and published with the demo.
 //
-//   Whole product: Hover (hold) → pauses the spin, shows `whole`.
 //   A part:        Hover (hold) → lights the part up, shows `hover` (a short label).
 //                  Pinch        → zooms in, shows `pinch` (one or two sentences) and `specs` (optional).
 //                  Open palm    → resets the demo (always on, nothing to write).
@@ -9,13 +8,13 @@
 /** `off`: gestures the business removed for this part (pinch off also hides the specs). */
 export type PartGesture = "hover" | "pinch" | "specs";
 export type PartText = { hover: string; pinch: string; specs: string; off?: PartGesture[] };
-export type GestureText = { whole: string; parts: Record<string, PartText> };
+/** Per part only: the whole product has no gestures of its own (on the Overview it just turns). */
+export type GestureText = { parts: Record<string, PartText> };
 
 export const EMPTY_PART_TEXT: PartText = { hover: "", pinch: "", specs: "" };
 
 /** The built-in Orbit Earbuds example (dummy values), shown only when nothing has been published. Keys are part ids. */
 export const SAMPLE_GESTURE_TEXT: GestureText = {
-  whole: "Wireless earbuds that tune out the room.",
   parts: {
     shell: { hover: "Holds it all together", pinch: "Shaped to sit flush in the ear, with touch controls on the stem.", specs: "Recycled polycarbonate · Touch controls" },
     tip: { hover: "Seals the sound in", pinch: "Soft silicone in three sizes creates the seal noise cancelling needs.", specs: "Sizes S · M · L" },

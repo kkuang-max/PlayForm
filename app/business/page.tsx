@@ -123,7 +123,6 @@ const draftContent = (config: BusinessConfig) => ({
   sections: config.sections.map(({ id, title, rows }) => ({ id, title, rows: rows.slice(0, MAX_ROWS) })),
   mappings: config.mappings,
   gestureText: {
-    whole: config.partText?.["Whole product"]?.hover ?? "",
     parts: Object.fromEntries(Object.entries(config.partText ?? {}).filter(([k]) => k !== "Whole product")),
   },
 });
@@ -935,11 +934,11 @@ export default function BusinessPage() {
     }
   };
 
-  // Interactions are Good when the whole product and every part have their text, Insufficient when nothing is written.
+  // Interactions are Good when every part has its text, Insufficient when nothing is written.
   const interactionStatus = (): Status => {
     const pt = config.partText ?? {};
     const names = model?.parts.map((p) => p.name) ?? [];
-    const needed = [pt["Whole product"]?.hover ?? "", ...names.flatMap((n) => [pt[n]?.off?.includes("hover") ? "off" : pt[n]?.hover ?? "", pt[n]?.off?.includes("pinch") ? "off" : pt[n]?.pinch ?? ""])];
+    const needed = [...names.flatMap((n) => [pt[n]?.off?.includes("hover") ? "off" : pt[n]?.hover ?? "", pt[n]?.off?.includes("pinch") ? "off" : pt[n]?.pinch ?? ""])];
     const filled = needed.filter((t) => t.trim()).length;
     return filled === 0 ? "insufficient" : filled < needed.length ? "attention" : "good";
   };
@@ -1258,8 +1257,7 @@ export default function BusinessPage() {
     type GRow = { icon: "right" | "reset"; gesture: string; does: string; pages: string[]; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
     const rows: GRow[] = whole
       ? [
-          { icon: "right", gesture: "Hover", does: "Pauses the spin", pages: ["Overview"], key: "hover", placeholder: "Headline shown while paused", label: "Text shown while the spin is paused", demo: "hover" },
-          { icon: "right", gesture: "Pinch", does: "—", pages: [], fixed: "Not used on the whole product" },
+          // The whole product has no hover or pinch of its own (on the Overview it just turns): only the reset.
           { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ]
       : [
@@ -1360,7 +1358,7 @@ export default function BusinessPage() {
           </div>
           <p className={styles.gestureBanner}>
             <Arrow size={14} />
-            <span>Pick a gesture to see it on the whole product, as visitors will. On Overview, hover just pauses the spin; on Explore the parts, it lights parts up and pinch zooms in.</span>
+            <span>Pick a gesture to see it as visitors will. On the Overview the product just turns; on Explore the parts, hover lights parts up and pinch zooms in.</span>
           </p>
         </div>
         <Foot back={{ label: "BACK", onClick: backFromGestures }} next={<>
@@ -1604,7 +1602,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       <div className={styles.viewerBottom}>
         <span className={styles.viewerName}>{slide.label}</span>
         <span className={styles.viewerUsed}>
-          <span className={styles.mutedSmall}>{index === 0 ? "Hover pauses the spin" : "Lights up on hover · zooms in on pinch"}</span>
+          <span className={styles.mutedSmall}>{index === 0 ? "Turns on the Overview" : "Lights up on hover · zooms in on pinch"}</span>
         </span>
       </div>
       <div className={styles.stepRail}>
