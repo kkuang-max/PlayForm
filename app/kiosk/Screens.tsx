@@ -844,6 +844,7 @@ export function Hub(props: {
               key={`${i}-${r.a}`}
               className={styles.row}
               data-fit-item=""
+              data-dwell={interactive ? DWELL_BUTTON_MS : undefined}
               data-row={interactive ? i : undefined}
               data-active={rowLit(r, i) ? "" : undefined}
               onClick={interactive ? () => props.onRow(i) : undefined}

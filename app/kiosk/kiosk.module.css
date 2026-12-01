@@ -3264,19 +3264,21 @@ video.camVideo {
    to a bar at the top centre (clear of the camera view in the top-left corner), with the hint line under it. */
 .hub .hubTabs {
   top: auto;
-  bottom: 14px;
+  bottom: 16px;
   left: 64px;
   right: 64px;
+  height: 52px; /* the same height as the contact bar at the top */
+  box-sizing: border-box;
   transform: none;
   gap: 6px;
-  padding: 5px;
+  padding: 4px;
 }
 
 /* The page tabs along the bottom share the width equally and are taller: big targets to hold a hand over. */
 .hub .hubTabs .hubTab {
   flex: 1;
-  height: 54px;
-  font-size: 15px;
+  height: 42px;
+  font-size: 12px;
 }
 
 .stage .hubActions {
