@@ -3543,3 +3543,15 @@ video.camVideo {
 .cam .camDot {
   flex: none;
 }
+
+/* Preview from the portal: the preview tag sits top centre, clear of the follow-up buttons in the top-right corner
+   and the camera view in the top-left; without a camera, the hand hint pill sits just under it. */
+.stage .previewTag {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.stage:has(.previewTag) .hub .hubHint {
+  top: 56px;
+}
