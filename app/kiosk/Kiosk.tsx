@@ -28,6 +28,12 @@ const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody 
 // Nobody here: the idle tour plays (lib/attract.ts): the kiosk walks through its own pages, scene by scene.
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
+// Nobody using the kiosk: a hand only takes over from the idle show when it is deliberately raised: upright (fingers
+// above the wrist), in the top part of the camera's view, close enough to be someone at the kiosk rather than someone
+// walking past, and held up for a moment. Once someone is using it, any hand works as before.
+const RAISE_MS = 900; // held up this long
+const RAISE_MIN_SIZE = 0.06; // wrist to middle knuckle, as a share of the camera's height (smaller: too far away)
+const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
 const HAND_GRACE_MS = 250; // keep a dwell going through brief tracking misses
 const HAND_MARGIN = 0.12; // ignore the outer edge of the camera frame
@@ -195,6 +201,7 @@ export default function Kiosk() {
   const [screen, setScreen] = useState<Screen>("hub");
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
+  const [raising, setRaising] = useState(false); // nobody using it yet: a hand is being held up to start
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
@@ -304,6 +311,7 @@ export default function Kiosk() {
     lastCycle: 0,
     scene: -1, // the idle show's scene (-1: start from the first)
     showZoom: false, // the idle show (not a visitor) is zoomed in on a part
+    raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
     showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
@@ -674,6 +682,23 @@ export default function Kiosk() {
       if (teach) teach(now, hand ? hand.palmX * hand.aspect : null, hand ? hand.palmY : null);
       // Swipes are only read on How it works / Specs; everywhere else the hand just points.
       const swiping = swipeModeRef.current && s.screen === "hub" && PART_TOPICS.has(TOPICS[s.topic].id);
+
+      // Nobody using the kiosk: hands passing by are ignored until one is raised and held up (RAISE_MS).
+      if (hand && !s.present && !teach) {
+        const lm = hand.landmarks;
+        const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
+        const upright = lm[12].y < lm[0].y - size * 1.2 && lm[8].y < lm[0].y - size;
+        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y) {
+          s.raiseSince = 0;
+          setRaising(false);
+          return;
+        }
+        if (!s.raiseSince) s.raiseSince = now;
+        setRaising(true);
+        if (now - s.raiseSince < RAISE_MS) return;
+      }
+      s.raiseSince = 0;
+      setRaising(false);
 
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
@@ -1101,7 +1126,7 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              {present ? <><span className={styles.camDot} style={{ background: ACCENT }} /> Your fingertip moves the pointer</> : "Raise a hand to start"}
+              {present ? <><span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer</> : raising ? "Keep your hand up…" : "Raise a hand to start"}
             </div>
           )}
           {teaching && (
