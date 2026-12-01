@@ -21,6 +21,11 @@ type Props = { name: string; data: ArrayBuffer; part: string | null; mode: strin
 const SIZE = 460; // CSS px, the same box as the sample earbud
 const SWAY_S = 14; // one sway cycle, as the sample earbud
 const EASE = 3.5; // how fast explode / camera moves settle (per second)
+/** Parts and Key specs: each part moves out from the middle by this many times its own distance from it (plus a little),
+ *  so parts further out move further and nested pieces (a piston inside its cylinder) come apart too. The camera then
+ *  frames the whole spread-out model (see `spread` below). */
+const SPREAD = 1.6;
+const SPREAD_MIN = 0.35; // at least this share of the model's radius, so pieces near the middle still move
 
 export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -94,10 +99,17 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         // Movement happens in the part's parent's space.
         const parent = p.node.parent ?? root;
         const from = parent.worldToLocal(c.clone());
-        const to = parent.worldToLocal(c.clone().addScaledVector(dir, radius * 0.45));
+        const reach = c.length() * SPREAD + radius * SPREAD_MIN;
+        const to = parent.worldToLocal(c.clone().addScaledVector(dir, reach));
         const local = to.sub(from);
-        return { ...p, home: p.node.position.clone(), away: local, center: c, pulled: 0, size: Math.max(box.getSize(new THREE.Vector3()).length() / 2, radius * 0.08) };
+        return { ...p, home: p.node.position.clone(), away: local, center: c, pulled: 0, size: Math.max(box.getSize(new THREE.Vector3()).length() / 2, radius * 0.08), box, dir, reach };
       });
+      // The model fully apart: every part's box moved out along its direction. The camera frames this whole spread
+      // (centred on it, far enough back to fit it) so no piece leaves the picture.
+      const spread = new THREE.Box3();
+      for (const p of info) spread.union(p.box.clone().translate(p.dir.clone().multiplyScalar(p.reach)));
+      const spreadCenter = spread.getCenter(new THREE.Vector3());
+      const spreadRadius = Math.max(spread.getSize(new THREE.Vector3()).length() / 2, radius);
 
       // Lit and dimmed versions of each mesh's material.
       const accentColor = new THREE.Color(accent);
@@ -194,7 +206,8 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         if (how === "Slow turn" && shownHow !== "Slow turn") turn = pivot.rotation.y;
         shownHow = how;
         if (how === "Slow turn" && !hold) turn += dt * ((Math.PI * 2) / 20);
-        const sway = how === "Slow turn" ? turn : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
+        // Parts and Key specs (Explode apart): the model holds still, facing the viewer, so each piece stays where it is.
+        const sway = how === "Slow turn" ? turn : how === "Explode apart" ? 0 : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
         // Leaving the slow turn (Overview → Parts), the model may have turned round many times: it eases back the
         // short way (under half a turn), not by unwinding every turn it made.
         let gap = sway - pivot.rotation.y;
@@ -206,8 +219,10 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.
-        let wantPos = viewDir.clone().multiplyScalar(dist * (1 + 0.35 * explode));
-        let wantLook = new THREE.Vector3();
+        // Apart, it frames the whole spread: centred on it and far enough back to fit it, in the same picture area.
+        const spreadDist = (spreadRadius / Math.sin(THREE.MathUtils.degToRad(15))) * 0.78;
+        let wantLook = spreadCenter.clone().multiplyScalar(explode);
+        let wantPos = wantLook.clone().add(viewDir.clone().multiplyScalar(dist + (spreadDist - dist) * explode));
         if (how === "Zoom in" && focus) {
           const c = focus.center.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), pivot.rotation.y);
           wantLook = c;
