@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
+import { PART_TOPICS, PRODUCT, STORY, TOPICS, topicIndex } from "@/lib/product";
+import { attractScenes, type AttractScene } from "@/lib/attract";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
@@ -24,9 +25,15 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
-const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through Overview, Parts and Key specs like a pamphlet on a stand
+// Nobody here: the idle tour plays (lib/attract.ts): the kiosk walks through its own pages, scene by scene.
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
+// Nobody using the kiosk: a hand only takes over from the idle show when it is deliberately raised: upright (fingers
+// above the wrist), in the top part of the camera's view, close enough to be someone at the kiosk rather than someone
+// walking past, and held up for a moment. Once someone is using it, any hand works as before.
+const RAISE_MS = 900; // held up this long
+const RAISE_MIN_SIZE = 0.06; // wrist to middle knuckle, as a share of the camera's height (smaller: too far away)
+const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
 const HAND_GRACE_MS = 250; // keep a dwell going through brief tracking misses
 const HAND_MARGIN = 0.12; // ignore the outer edge of the camera frame
@@ -194,6 +201,8 @@ export default function Kiosk() {
   const [screen, setScreen] = useState<Screen>("hub");
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
+  const [raising, setRaising] = useState(false); // nobody using it yet: a hand is being held up to start
+  const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [modelPart, setModelPart] = useState<string | null>(null); // the part of the model under the pointer
@@ -207,7 +216,8 @@ export default function Kiosk() {
   const [teaching, setTeaching] = useState(false); // 't' (swipe mode): record how someone swipes and tune to it
   const [hasSaved, setHasSaved] = useState(false);
   const [cameraOn, setCameraOn] = useState(true);
-  const [showSelf, setShowSelf] = useState(false); // hidden self-view; tracking still runs
+  // The camera view in the corner: shows people what it sees and which point moves the pointer (staff can hide it).
+  const [showSelf, setShowSelf] = useState(true);
   const [scale, setScale] = useState(1);
   const [debug, setDebug] = useState<string | null>(null); // 'd': tracking rate and last swipe
   const [edge, setEdge] = useState<Edge | null>(null);
@@ -299,6 +309,10 @@ export default function Kiosk() {
     present: false,
     lastActive: 0, // last time a hand, touch or mouse was seen
     lastCycle: 0,
+    scene: -1, // the idle show's scene (-1: start from the first)
+    showZoom: false, // the idle show (not a visitor) is zoomed in on a part
+    raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
+    showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
     y: 0,
@@ -342,6 +356,14 @@ export default function Kiosk() {
     s.lastActive = now;
     if (!s.present) {
       s.present = true;
+      s.scene = -1; // the show starts from the top next time nobody is here
+      setAttractScene(null);
+      clearTimeout(s.showTimer);
+      if (s.showZoom) {
+        // The show was zoomed in on a part: the visitor starts with the whole product.
+        Object.assign(s, { showZoom: false, zoomed: false, zoomPart: null, zoomShift: [0, 0], zoomScale: 1 });
+        setHold(NO_HOLD);
+      }
       setPresent(true);
       if (!session.current.start) session.current.start = Date.now();
     }
@@ -384,7 +406,8 @@ export default function Kiosk() {
     // The visitor is done: a booth's kiosk records what they did (not in a Try it preview).
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
-    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0 });
+    clearTimeout(ix.current.showTimer);
+    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1, showZoom: false });
     setHold(NO_HOLD);
     ix.current.screen = "hub";
     setScreen("hub");
@@ -493,6 +516,22 @@ export default function Kiosk() {
     window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === near.part) aimZoom(); }, ZOOM_TURN_MS);
     if (!session.current.zoomed.includes(near.part)) session.current.zoomed.push(near.part);
     return true;
+  }, [aimZoom, pushHold]);
+  /** The idle show: zoom in on a part (the rest fades back), or back out to the whole product (part null). Moving
+   *  from one part to the next pulls back out first, then goes in again. */
+  const showZoom = useCallback((part: string | null) => {
+    const s = ix.current;
+    clearTimeout(s.showTimer);
+    const zoomTo = (p: string) => {
+      Object.assign(s, { showZoom: true, zoomed: true, zoomPart: p, zoomShift: [0, 0], zoomScale: 1 });
+      pushHold();
+      s.showTimer = setTimeout(() => { if (s.showZoom && s.zoomPart === p) aimZoom(); }, ZOOM_TURN_MS);
+    };
+    if (s.zoomed) {
+      Object.assign(s, { showZoom: false, zoomed: false, zoomPart: null });
+      pushHold();
+      if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 1000);
+    } else if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 300);
   }, [aimZoom, pushHold]);
   const zoomOut = useCallback(() => {
     const s = ix.current;
@@ -644,6 +683,23 @@ export default function Kiosk() {
       // Swipes are only read on How it works / Specs; everywhere else the hand just points.
       const swiping = swipeModeRef.current && s.screen === "hub" && PART_TOPICS.has(TOPICS[s.topic].id);
 
+      // Nobody using the kiosk: hands passing by are ignored until one is raised and held up (RAISE_MS).
+      if (hand && !s.present && !teach) {
+        const lm = hand.landmarks;
+        const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
+        const upright = lm[12].y < lm[0].y - size * 1.2 && lm[8].y < lm[0].y - size;
+        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y) {
+          s.raiseSince = 0;
+          setRaising(false);
+          return;
+        }
+        if (!s.raiseSince) s.raiseSince = now;
+        setRaising(true);
+        if (now - s.raiseSince < RAISE_MS) return;
+      }
+      s.raiseSince = 0;
+      setRaising(false);
+
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
         if (swipe) onSwipe(swipe.dir);
@@ -762,6 +818,9 @@ export default function Kiosk() {
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const now = performance.now();
+      // While the idle show plays, a mouse just moving (say, the presenter's) doesn't count as a visitor: a click, a
+      // touch or a raised hand does. Once someone is using the kiosk, moving the mouse keeps them here.
+      if (!ix.current.present && e.pointerType === "mouse") return;
       markPresent(now);
       if (ix.current.hasPos || e.pointerType === "touch") return; // a tracked hand takes priority
       pointAt(e.clientX, e.clientY, "mouse", now);
@@ -779,7 +838,8 @@ export default function Kiosk() {
     const blur = () => held.clear();
     const key = (e: KeyboardEvent) => {
       if ((e.target as Element).closest("input, textarea")) return; // typing an email
-      markPresent(performance.now());
+      // Staff shortcuts (full screen, camera…) don't count as a visitor, so they don't stop the idle show. The arrow
+      // keys act as swipes, which do.
       held.add(e.code);
       if (held.has("KeyC") && e.code === "Space") {
         e.preventDefault();
@@ -907,7 +967,8 @@ export default function Kiosk() {
       const idle = now - s.lastActive;
       // Zoomed in on a part: it stays until the visitor pinches in, even with no hand or finger in view, so they still
       // count as here (no attract loop, no reset) unless nobody has been seen for a long while.
-      if (s.zoomed && idle < ZOOM_ABANDON_MS) {
+      // (The idle show's own zoom doesn't count: the show carries on to the next part.)
+      if (s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) {
         s.lastCycle = now;
       } else if (s.present) {
         if (s.screen === "hub") {
@@ -919,12 +980,25 @@ export default function Kiosk() {
           s.lastCycle = now;
           setPresent(false);
         }
-      } else if (s.screen === "hub" && session.current.start === 0 && now - s.lastCycle > ATTRACT_CYCLE_MS) {
-        // Nobody here (and no unfinished visit): flip to the next page of the story to draw people in.
-        s.lastCycle = now;
-        pickTopic(topicIndex(STORY[(STORY.indexOf(TOPICS[s.topic].id) + 1) % STORY.length]), false);
+      } else if (s.screen === "hub") {
+        // Nobody here (no hand, touch or mouse for PRESENT_MS): play the idle show, built from the demo's own content.
+        // A visit left unfinished is still cleared after RESET_MS, below; the show just doesn't wait for it.
+        // The built-in sample also shows its company name.
+        const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, brand: PRODUCT.brand, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
+        if (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms) {
+          s.scene = s.scene < 0 ? 0 : (s.scene + 1) % scenes.length;
+          s.lastCycle = now;
+          const scene = scenes[s.scene];
+          pickTopic(topicIndex(scene.topic), false);
+          // A Parts scene lights its part (and row); the others light nothing.
+          s.activeRow = scene.row ?? null;
+          setActiveRow(scene.row ?? null);
+          setAttractScene(scene);
+          // Parts: zoom in on that part; every other scene shows the whole product.
+          showZoom(scene.kind === "part" ? (scene.part ?? null) : null);
+        }
       }
-      if (session.current.start && !s.present && !(s.zoomed && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
+      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
         resetVisitor();
       }
@@ -938,7 +1012,7 @@ export default function Kiosk() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [pickTopic, resetVisitor]);
+  }, [pickTopic, resetVisitor, showZoom]);
 
   // ---- Fit the 1280×720 artboard to any screen -----------------------------
   useEffect(() => {
@@ -1015,11 +1089,13 @@ export default function Kiosk() {
             accent={ACCENT}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             attract={!present}
+            attractScene={present ? null : attractScene}
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
             onContact={() => go("reach")}
           />
         )}
+
         {screen === "reach" && (
           <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}
@@ -1048,6 +1124,11 @@ export default function Kiosk() {
             onLoadedMetadata={(e) => setCamAspect(e.currentTarget.videoWidth / Math.max(e.currentTarget.videoHeight, 1))}
           />
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
+          {!teaching && (
+            <div className={styles.camLabel}>
+              {present ? <><span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer</> : raising ? "Keep your hand up…" : "Raise a hand to start"}
+            </div>
+          )}
           {teaching && (
             <>
               <div className={styles.camGuide} />

@@ -2,6 +2,8 @@
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
+import type { AttractScene } from "@/lib/attract";
+import { demoSpec } from "@/lib/demoFill";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
@@ -597,6 +599,47 @@ export function OverviewProbe({ demo }: { demo: PublishedDemo }) {
 const NO_PARTS: PartId[] = [];
 const ONE_PART = Object.fromEntries(MODEL.parts.map((p) => [p.id, [p.id]])) as Record<PartId, PartId[]>;
 
+// ---- The idle show ------------------------------------------------------------------------------------------------
+/** A person outline raising a hand: the invitation at the bottom of the idle show. */
+const PersonIcon = () => (
+  <svg className={styles.personIcon} width="34" height="40" viewBox="0 0 34 40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="14" cy="7" r="4.2" />
+    <path d="M14 13v13M14 26l-5 11M14 26l5 11M14 16l-7 7" />
+    <path className={styles.personArm} d="M14 16l8-6 3-8" />
+  </svg>
+);
+
+/** The idle show's words on the right: they change scene by scene, each line easing in after the one before. */
+function AttractSide({ scene }: { scene: AttractScene }) {
+  return (
+    <section key={scene.id} className={styles.attractSide} data-kind={scene.kind} aria-live="polite">
+      {scene.kicker && <span className={styles.attractKicker}>{scene.kicker}</span>}
+      <h2 className={styles.attractTitle}>{scene.title}</h2>
+      {scene.sub && <p className={styles.attractSub}>{scene.sub}</p>}
+      {!!scene.items?.length && (
+        <dl className={styles.attractSpecs}>
+          {scene.items.map((x, i) => (
+            <div key={i} className={styles.attractSpec} style={{ animationDelay: `${700 + i * 900}ms` }}>
+              <dt>{x.a}</dt>
+              {x.b && <dd>{x.b}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** The idle show's invitation, along the bottom in place of the visitor buttons. */
+function AttractBeckon() {
+  return (
+    <div className={styles.attractBeckon} aria-hidden="true">
+      <PersonIcon />
+      <span>Step up and raise a hand to explore</span>
+    </div>
+  );
+}
+
 export function Hub(props: {
   topic: number;
   onPick: (i: number) => void;
@@ -609,6 +652,9 @@ export function Hub(props: {
   accent: string;
   guide: { title: string; sub: string; tip: boolean };
   attract: boolean;
+  /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts). The page's own text, tabs and buttons make
+   *  way for the show's words on the right and an invitation to step up. */
+  attractScene?: AttractScene | null;
   onTeam: () => void;
   onBrochure: () => void;
   onContact: () => void;
@@ -672,11 +718,13 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
+      {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
+      {props.attractScene && <AttractBeckon />}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
-      {!zoomPart && (
+      {!zoomPart && !props.attractScene && (
         <nav className={styles.hubTabs} aria-label="Pages">
           {[{ id: "what", label: "OVERVIEW" }, { id: "how", label: "PARTS" }, { id: "specs", label: "KEY SPECS" }].map((x) => {
             const on = isOverview ? x.id === "what" : t.id === x.id;
@@ -728,7 +776,9 @@ export function Hub(props: {
         </HandButton>
       )}
 
-      {focusPart && !isOverview && !edit ? (
+      {props.attractScene ? (
+        <AttractSide scene={props.attractScene} />
+      ) : focusPart && !isOverview && !edit ? (
       <section key={`part-${focusPart}`} className={styles.panel} data-panel="" aria-live="polite">
         <span className={styles.panelKicker}>{zoomPart ? "ZOOMED IN" : "PARTS"}</span>
         <h1 className={styles.panelTitle}>{focusName}</h1>
@@ -739,7 +789,7 @@ export function Hub(props: {
           {t.id === "specs" && focusText?.specs && (
             <div className={styles.partDetailSpecs}>
               <span className={styles.partDetailLabel}>SPECS</span>
-              <span>{focusText.specs}</span>
+              <span>{demoSpec(focusName, focusText.specs)}</span>
             </div>
           )}
           {!zoomPart && <span className={styles.partDetailHint}>Spread your fingers to zoom in</span>}
@@ -785,7 +835,8 @@ export function Hub(props: {
               onClick={interactive ? () => props.onRow(i) : undefined}
             >
               <span className={styles.rowA}>{r.a}</span>
-              {r.b && <span className={styles.rowB}>{r.b}</span>}
+              {/* Key specs left as placeholders show stand-in numbers to visitors (lib/demoFill.ts). */}
+              {r.b && <span className={styles.rowB}>{t.id === "specs" ? demoSpec(r.a, r.b) : r.b}</span>}
             </div>
           ))}
           {edit && t.rows.length < edit.maxRows && <AddRow onAdd={edit.onAddRow} noun={t.id === "specs" ? "spec" : "part"} />}

@@ -144,6 +144,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       let explode = 0;
       let turn = 0;
       let turnTo: number | null = null; // while zoomed: the turn that shows the part best
+      let shownHow = ""; // the turn mode last frame
       let shownRatio = 0;
       let swayClock = performance.now() / 1000;
       let last = performance.now();
@@ -189,9 +190,19 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         // Turn: slow full turn, or a gentle sway like the sample earbud
         // Holding over the model stops it turning; it picks up again from where it stopped.
         if (!hold) swayClock += dt;
+        // A slow turn carries on from wherever the model is facing, rather than snapping to its own count.
+        if (how === "Slow turn" && shownHow !== "Slow turn") turn = pivot.rotation.y;
+        shownHow = how;
         if (how === "Slow turn" && !hold) turn += dt * ((Math.PI * 2) / 20);
         const sway = how === "Slow turn" ? turn : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
-        if (!hold) pivot.rotation.y += (sway - pivot.rotation.y) * (how === "Slow turn" ? 1 : k);
+        // Leaving the slow turn (Overview → Parts), the model may have turned round many times: it eases back the
+        // short way (under half a turn), not by unwinding every turn it made.
+        let gap = sway - pivot.rotation.y;
+        if (how !== "Slow turn") {
+          gap = ((gap % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+          pivot.rotation.y = sway - gap; // the same way round, counted within a turn of the sway
+        }
+        if (!hold) pivot.rotation.y += gap * (how === "Slow turn" ? 1 : k);
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.

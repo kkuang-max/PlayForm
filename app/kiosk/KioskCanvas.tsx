@@ -14,6 +14,7 @@ import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
 import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, PanelProbe, OVERVIEW_LIMIT, Team, type HubEdit } from "./Screens";
 import { newSession, type Session } from "@/lib/session";
+import { attractScenes } from "@/lib/attract";
 import styles from "./kiosk.module.css";
 
 const STAGE_W = 1280;
@@ -71,7 +72,21 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   bigEdit?: boolean;
   className?: string;
 }) {
-  const index = Math.max(0, TOPICS.findIndex((t) => t.id === topicId));
+  // The idle show (Idle animation): the same scenes as the kiosk plays, each for its own time, looping. The demo is read
+  // through a ref so the editor re-rendering doesn't restart a scene's timer.
+  const demoNow = useRef(demo);
+  useLayoutEffect(() => {
+    demoNow.current = demo;
+  });
+  const [sceneAt, setSceneAt] = useState(0);
+  useEffect(() => {
+    if (!attract) return;
+    const scenes = attractScenes(demoNow.current);
+    const t = setTimeout(() => setSceneAt((n) => n + 1), scenes[sceneAt % scenes.length].ms);
+    return () => clearTimeout(t);
+  }, [attract, sceneAt]);
+  const scene = attract ? (() => { const sc = attractScenes(demo); return sc[sceneAt % sc.length]; })() : null;
+  const index = Math.max(0, TOPICS.findIndex((t) => t.id === (scene ? scene.topic : topicId)));
   const id = TOPICS[index].id;
   const interactive = PART_TOPICS.has(id);
   // Editing the Overview: a hidden copy of its columns as visitors see them, to keep the text clear of the Next button.
@@ -80,7 +95,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   const panelSection = screen === "hub" && edit && viewOf(id).id !== "overview" ? demo.sections.find((x) => x.id === id) : undefined;
   // The row clicked in Explore the parts lights its part, until another page shows.
   const [row, setRow] = useState<{ topic: string; i: number } | null>(null);
-  const activeRow = row && row.topic === id ? row.i : null;
+  const activeRow = scene ? (scene.row ?? null) : row && row.topic === id ? row.i : null;
   // Editor: the preview full screen (Esc or the button leaves it), drawn as large as the screen allows.
   const fsRef = useRef<HTMLDivElement>(null);
   const [fsWidth, setFsWidth] = useState<number | null>(null);
@@ -171,6 +186,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               accent={ACCENT}
               guide={attract ? IDLE_GUIDE : interactive ? PART_GUIDE : GUIDE}
               attract={!!attract}
+              attractScene={scene}
               onTeam={() => onAction?.("team")}
               onBrochure={() => onAction?.("brochure")}
               onContact={() => onAction?.("contact")}
