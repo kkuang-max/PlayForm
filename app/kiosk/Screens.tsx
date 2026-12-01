@@ -229,8 +229,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     setFull(false);
     setNudged(false);
   };
-  // A click anywhere else while the larger box is open does nothing (no other box can be picked until this one is
-  // finished); the box shakes and says how to finish.
+  // Tab while the larger box is open doesn't move to another box: the box shakes and says how to finish.
   const [nudged, setNudged] = useState(false);
   const nudgeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nudge = () => {
@@ -259,8 +258,9 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
     {at && createPortal(
-      // Catches every click outside the box (keeping the cursor in it); only the preview is dimmed.
-      <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); nudge(); }} aria-hidden="true">
+      // Catches every click outside the box: it finishes the box, and goes no further, so that click doesn't also open
+      // another box (pick the next one with a second click). Only the preview is dimmed.
+      <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); closeBig(); }} aria-hidden="true">
         <div className={styles.bigEditBackdrop} style={at.dim} />
       </div>,
       document.fullscreenElement ?? document.body,
@@ -286,14 +286,14 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
           maxLength={max}
           spellCheck
           onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected) el.focus(); }); }}
+          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected && document.hasFocus()) el.focus(); }); }}
           onChange={(e) => commit(e.target.value)}
           onKeyDown={(e) => keys(e, closeBig)}
         />
         <div className={styles.bigEditFoot}>
           {full ? <span className={styles.bigEditTip} role="status">{tip}</span>
-            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: press Enter or Done</span>
-            : <span className={styles.bigEditHint}>Enter or Esc to finish · it shows on the kiosk as you type</span>}
+            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: Enter, Done or click outside</span>
+            : <span className={styles.bigEditHint}>Enter, Esc or click outside to finish · it shows on the kiosk as you type</span>}
           <button type="button" className={styles.bigEditDone} onMouseDown={(e) => e.preventDefault()} onClick={closeBig}>Done</button>
         </div>
       </div>,
