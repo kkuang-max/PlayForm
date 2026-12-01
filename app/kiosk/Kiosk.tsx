@@ -1068,10 +1068,10 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH A BUTTON", sub: "The buttons below open the other pages" }
+      ? { title: "TOUCH A BUTTON", sub: "The tabs below open the other pages" }
       : swipeMode
         ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
-        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The buttons below open the other pages" };
+        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The tabs below open the other pages" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);

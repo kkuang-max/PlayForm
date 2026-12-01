@@ -3349,3 +3349,143 @@ video.camVideo {
   height: 44px;
   font-size: 13px;
 }
+
+/* ===== C6 — follow-up buttons top right, hint pill above the tabs =====
+   Digital brochure and Contact our team are two separate outlined buttons in the top-right corner (the camera view
+   keeps the top-left); the headline moves up into the room they free; the hand instructions are a pill just above
+   the page tabs. */
+.stage .hubActions {
+  top: 24px;
+  right: 48px;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  gap: 10px;
+  transform: none;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.stage .hubActions .pillBtn {
+  flex: none;
+  height: 52px;
+  padding: 0 22px;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: none;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.stage .hubActions .pillBtn:hover,
+.stage .hubActions .pillBtn[data-dwelling] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stage .hubActions .pillBtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.stage .hubActions .pillBtn + .pillBtn::before {
+  content: none;
+}
+
+/* The page tabs: a little taller and darker. */
+.hub .hubTabs {
+  height: 60px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(14, 17, 30, 0.7);
+}
+
+.hub .hubTabs .hubTab {
+  height: 50px;
+  color: #c3c9dd;
+}
+
+.hub .hubTabs .hubTab[data-current] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+/* The hand instructions: a soft blue pill just above the tabs. */
+.hub .hubHint {
+  bottom: 96px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  gap: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 180, 255, 0.4);
+  background: rgba(159, 180, 255, 0.12);
+  font-size: 15px;
+  color: #d4dbf2;
+}
+
+.hub .hubHint b {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.hub .hubHint svg {
+  width: 20px;
+  height: 20px;
+  color: #9fb4ff;
+}
+
+/* Overview: a bigger headline higher up, the columns a little wider and nearer the edges. */
+.hub .overview .ovHead {
+  top: 100px;
+  gap: 10px;
+}
+
+.hub .overview .ovHead .panelTitle {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hub .overview .ovHead .blockDesc {
+  font-size: 16px;
+  color: #a7aec6;
+}
+
+.hub .overview .ovCol {
+  top: 218px;
+  width: 310px;
+}
+
+.hub .overview .ovLeft {
+  left: 72px;
+}
+
+.hub .overview .ovRight {
+  right: 72px;
+}
+
+.hub .overview .ovCol > .block,
+.hub .overview .ovCol > .blockSpec {
+  gap: 6px;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.hub .overview .ovCol .rowA,
+.hub .overview .ovCol .blockUse,
+.hub .overview .ovCol .blockText,
+.hub .overview .ovCol .blockSpecName {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.hub .overview .ovCol .rowB,
+.hub .overview .ovCol .blockSpecValue {
+  font-size: 14px;
+  color: #a7aec6;
+}

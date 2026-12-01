@@ -751,7 +751,7 @@ export function Hub(props: {
         </nav>
       )}
 
-      {/* How to use it: one quiet line under the tabs. */}
+      {/* How to use it: a pill just above the page tabs. */}
       {!props.editorPreview && (
         <div className={styles.hubHint} role="status">
           <HandIcon />
@@ -859,17 +859,17 @@ export function Hub(props: {
       </section>
       )}
 
-      {/* The ways to follow up, together in a bar at the top (the page tabs are along the bottom). The business
+      {/* The ways to follow up, two buttons in the top-right corner (the page tabs are along the bottom). The business
           portal's preview leaves the bar out: its sidebar opens those screens. */}
       {!props.editorPreview && (
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />
-          DIGITAL BROCHURE
+          Digital brochure
         </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onContact}>
           <TeamIcon />
-          CONTACT OUR TEAM
+          Contact our team
         </HandButton>
       </div>
       )}
