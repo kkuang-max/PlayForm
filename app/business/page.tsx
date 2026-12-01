@@ -142,9 +142,6 @@ const Arrow = ({ dir = "right", size = 14, color = "currentColor" }: { dir?: "ri
 const UploadIcon = ({ w = 26, h = 32, sw = 1.6 }: { w?: number; h?: number; sw?: number }) => (
   <svg width={w} height={h} viewBox="0 0 24 30" fill="none" stroke="#8E94A8" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11H5.5A1.5 1.5 0 0 0 4 12.5v12A1.5 1.5 0 0 0 5.5 26h13a1.5 1.5 0 0 0 1.5-1.5v-12a1.5 1.5 0 0 0-1.5-1.5H17M12 19V3M8 7l4-4 4 4" /></svg>
 );
-const ResetIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
-);
 // ---- Small building blocks ---------------------------------------------------------
 /** Setup progress, top left: a breadcrumb of every step in small caps, level with the top-right buttons. The current
  *  step is white and bold, in full; the others use short names: earlier ones in grey, later ones dimmer. Any step that
@@ -1296,17 +1293,15 @@ export default function BusinessPage() {
     const whole = !slide || slide.label === "Whole product";
     const text = slide ? { ...EMPTY_PART_TEXT, ...config.partText?.[slide.label] } : EMPTY_PART_TEXT;
     const set = (patch: Partial<PartText>) => slide && setPartText(slide.label, patch);
-    type GRow = { icon: "right" | "reset"; gesture: string; does: string; pages: string[]; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
+    type GRow = { icon: "right"; gesture: string; does: string; pages: string[]; key?: "hover" | "pinch" | "specs"; placeholder?: string; fixed?: string; label?: string; demo?: DemoGesture; removable?: boolean };
     const rows: GRow[] = whole
       ? [
-          // The whole product has no hover or pinch of its own (on the Overview it just turns): only the reset.
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
+          // The whole product has no gestures of its own (on the Overview it just turns).
         ]
       : [
           { icon: "right", gesture: "Hover", does: "Lights it up", pages: ["Parts", "Key specs"], removable: true, key: "hover", placeholder: "Short label", label: `Label shown when ${slide?.label} lights up`, demo: "hover" },
           { icon: "right", gesture: "Pinch", does: "Zooms in", pages: ["Parts"], removable: true, key: "pinch", placeholder: "One or two sentences", label: `Text shown when zoomed in on ${slide?.label}`, demo: "pinch" },
           { icon: "right", gesture: "Pinch", does: "Shows specs", pages: ["Key specs"], removable: true, key: "specs", placeholder: "Optional", label: `Specs shown when zoomed in on ${slide?.label}`, demo: "specs" },
-          { icon: "reset", gesture: "Open palm", does: "Resets demo", pages: ["All pages"], fixed: "Always on", demo: "palm" },
         ];
     // Gestures removed for this part (pinch off takes the specs with it).
     const off = new Set(text.off ?? []);
@@ -1361,6 +1356,7 @@ export default function BusinessPage() {
           <div className={styles.gestureHead} aria-hidden="true"><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
+            {slide && rows.length === 0 && <p className={styles.emptyNote}>The whole product has no gestures of its own: on the Overview it just turns. Pick a part to set what hover and pinch show.</p>}
             {slide && rows.map((r, i) => (
               <div
                 key={`${slide.label}-${i}`}
@@ -1382,10 +1378,10 @@ export default function BusinessPage() {
                     aria-current={playing?.row === i ? "true" : undefined}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                   >
-                    {r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}
+                    <Arrow size={14} />
                   </span>
                 ) : (
-                  <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
+                  <span className={styles.gestureIcon} aria-hidden="true"><Arrow size={14} /></span>
                 )}
                 <span className={styles.gestureCell}>{r.gesture}</span>
                 <span className={`${styles.gestureCell} ${styles.gestureDoes}`}><span className="sr-only">Does: </span>{r.does}</span>

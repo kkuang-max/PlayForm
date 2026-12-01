@@ -5,7 +5,6 @@
 //   Pinch      ...then the model turns so the part is easy to see, the rest goes see-through, and the part is centred
 //              and fitted, with what it says when zoomed in
 //   Specs      the same zoom, with the part's specs
-//   Open palm  from a zoom, everything goes back to the start
 // Uses the kiosk's own live 3D view (LiveModel), so it looks the same as on the kiosk. Without the model file (still
 // loading, or it couldn't be read) it plays the same steps with the part pictures.
 
@@ -14,16 +13,15 @@ import LiveModel, { liveBox } from "../kiosk/LiveModel";
 import styles from "./business.module.css";
 import { announce } from "../a11y/announce";
 
-export type DemoGesture = "hover" | "pinch" | "specs" | "palm";
-type Phase = "idle" | "lit" | "zoom" | "reset";
+export type DemoGesture = "hover" | "pinch" | "specs";
+type Phase = "idle" | "lit" | "zoom";
 
 const LIT_AT = 700; // ms: hold starts (the spin stops, the part lights up)
 const ZOOM_AT = 1500; // ms: the pinch
 const TURN_MS = 480; // the model turns to the part before it is centred (as on the kiosk)
-const RESET_AT = 1600; // ms after the start of an Open palm (which starts zoomed in)
 const MAX_ZOOM = 3;
 
-const GESTURE_NAME: Record<DemoGesture, string> = { hover: "Hover", pinch: "Pinch", specs: "Pinch", palm: "Open palm" };
+const GESTURE_NAME: Record<DemoGesture, string> = { hover: "Hover", pinch: "Pinch", specs: "Pinch" };
 
 export default function GestureDemo(props: {
   file: { name: string; data: ArrayBuffer } | null;
@@ -39,7 +37,7 @@ export default function GestureDemo(props: {
 }) {
   const { gesture, part, file } = props;
   const whole = part === "Whole product";
-  const first: Phase = gesture === "palm" && !whole ? "zoom" : "idle";
+  const first: Phase = "idle";
   const [phase, setPhase] = useState<Phase>(first);
   const [aim, setAim] = useState<{ x: number; y: number; s: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,12 +49,8 @@ export default function GestureDemo(props: {
     const t: number[] = [];
     const at = (ms: number, f: () => void) => t.push(window.setTimeout(f, ms));
     at(0, () => { setAim(null); setPhase(first); }); // replay: back to the first step (the 3D view stays loaded)
-    if (gesture === "palm") {
-      at(RESET_AT, () => { setPhase("reset"); setAim(null); });
-    } else {
-      at(LIT_AT, () => setPhase("lit"));
-      if ((gesture === "pinch" || gesture === "specs") && !whole) at(ZOOM_AT, () => setPhase("zoom"));
-    }
+    at(LIT_AT, () => setPhase("lit"));
+    if ((gesture === "pinch" || gesture === "specs") && !whole) at(ZOOM_AT, () => setPhase("zoom"));
     return () => t.forEach(clearTimeout);
   }, [gesture, whole, first, props.playKey]);
 
@@ -83,14 +77,12 @@ export default function GestureDemo(props: {
   const lit = phase === "lit" || phase === "zoom";
   const zoomed = phase === "zoom";
   const caption =
-    phase === "reset" ? "Back to the start: the model turns again and the topics come back."
-    : gesture === "palm" ? (whole ? "An open palm resets the demo…" : "Zoomed in on this part. An open palm resets everything…")
-    : lit ? props.says
+    lit ? props.says
     : whole ? "On the Overview the product just turns slowly."
     : "Explore the parts: the product turns slowly, its parts apart.";
 
   // Screen readers: the caption changes as the demo plays; say it (it isn't a live region, and focus stays put).
-  const spoken = `${whole ? "Whole product" : part}: ${lit && !props.says && gesture !== "palm" ? "nothing written yet" : caption}`;
+  const spoken = `${whole ? "Whole product" : part}: ${lit && !props.says ? "nothing written yet" : caption}`;
   useEffect(() => {
     if (phase !== "idle") announce(spoken);
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -137,10 +129,10 @@ export default function GestureDemo(props: {
         </span>
       </div>
 
-      <div className={styles.gdemoCaption} data-on={lit || phase === "reset" ? "" : undefined}>
+      <div className={styles.gdemoCaption} data-on={lit ? "" : undefined}>
         <span className={styles.gdemoPart}>{whole ? "Whole product" : part}</span>
-        <span className={styles.gdemoSays} data-empty={lit && !props.says && gesture !== "palm" ? "" : undefined}>
-          {lit && !props.says && gesture !== "palm" ? "Nothing written yet: type it in the table on the right." : caption}
+        <span className={styles.gdemoSays} data-empty={lit && !props.says ? "" : undefined}>
+          {lit && !props.says ? "Nothing written yet: type it in the table on the right." : caption}
         </span>
       </div>
     </div>

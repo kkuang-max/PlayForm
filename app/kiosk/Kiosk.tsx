@@ -59,10 +59,12 @@ const HOLD_GRACE_MS = 450; // keep holding through brief slips off the model
 const PINCH_OPEN = 0.45;
 const PINCH_CLOSE = 0.2;
 const PINCH_WINDOW_MS = 900;
-const PINCH_QUIET_MS = 700; // after a zoom in / out, ignore the hand settling
 // After any hand action (a press, a zoom, a swipe), wait this long before the next one, so opening or closing the hand
 // as it settles doesn't set off another. The on-screen keyboard's keys are exempt: typing needs quick presses.
 const ACTION_QUIET_MS = 1000;
+// After a hand zoom (in or out), the next zoom waits longer: a visitor who spreads then relaxes, or pinches then
+// opens their hand again, only gets the first one.
+const ZOOM_QUIET_MS = 3000;
 // A pinch only counts from a hand that is held fairly still, in view and facing the camera. A hand being lowered or
 // taken away also brings the fingers together, so zooming out also needs the fingers to stay closed for a moment.
 const PINCH_MAX_SPEED = 1.5; // palm speed (camera frames per second) above which the hand is moving, not pinching
@@ -843,7 +845,7 @@ export default function Kiosk() {
         const fired = open ? zoomIn(x, y) : zoomOut();
         if (fired) {
           s.pinch = [newPinch(), newPinch()];
-          s.pinchQuiet = now + PINCH_QUIET_MS;
+          s.pinchQuiet = now + ZOOM_QUIET_MS;
           s.actionQuiet = now + ACTION_QUIET_MS;
         }
         return fired;
@@ -1197,6 +1199,11 @@ export default function Kiosk() {
         ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
   const hubGuide = pinchGuide ?? rowGuide;
+  // The camera view carries the hand instruction (in place of a separate pill): one short line, or a nudge when the
+  // hand nears the edge of the camera's view. Off the topic screens it's the plain press hint.
+  const camShown = camOk && ((present && showSelf) || teaching);
+  const camHint = tip ?? (screen === "hub" ? hubGuide.title : guide.title);
+  const camHintText = camHint.charAt(0) + camHint.slice(1).toLowerCase();
 
   const s = view;
   return (
@@ -1247,6 +1254,7 @@ export default function Kiosk() {
             explode={explode}
             accent={ACCENT}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
+            hintInCamera={camShown}
             attract={!present}
             attractScene={present ? null : attractScene}
             onTeam={() => go("staff")}
@@ -1295,7 +1303,8 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              <span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer
+              <span className={styles.camDot} style={{ background: ACCENT }} />
+              <span key={camHintText} className={styles.camHint} style={tip ? { color: ACCENT } : undefined}>{camHintText}</span>
             </div>
           )}
           {teaching && (
