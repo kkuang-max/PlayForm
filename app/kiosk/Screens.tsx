@@ -919,7 +919,7 @@ type SendProps = {
 function BackLink({ onBack }: { onBack: () => void }) {
   // Bottom left, in the same place and style as the demo pages' Back button, so it's as easy to hold a hand over.
   return (
-    <HandButton className={`${styles.navBtn} ${styles.navBack}`} onClick={onBack} label="Back to exploring">
+    <HandButton className={`${styles.navBtn} ${styles.navBack} ${styles.navBackLow}`} onClick={onBack} label="Back to exploring">
       <span aria-hidden="true">←</span> BACK
     </HandButton>
   );

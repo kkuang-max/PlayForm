@@ -32,7 +32,7 @@ const RESET_STAFF_MS = 180000; // they were told to look around while staff come
 // above the wrist), in the top part of the camera's view, close enough to be someone at the kiosk rather than someone
 // walking past, and held up for a moment. Once someone is using it, any hand works as before.
 const RAISE_MS = 900; // held up this long
-const RESET_HOLD_MS = 2000; // someone using the kiosk holds an open hand up this long: start over (the idle show)
+const RESET_KEY_MS = 450; // staff: Space twice within this long starts over (back to the idle show)
 const RAISE_MIN_SIZE = 0.06; // wrist to middle knuckle, as a share of the camera's height (smaller: too far away)
 const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -203,7 +203,6 @@ export default function Kiosk() {
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
   const [raising, setRaising] = useState(false); // nobody using it yet: a hand is being held up to start
-  const [resetting, setResetting] = useState(false); // someone using it is holding an open hand up to start over
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
@@ -318,8 +317,7 @@ export default function Kiosk() {
     scene: -1, // the idle show's scene (-1: start from the first)
     showZoom: false, // the idle show (not a visitor) is zoomed in on a part
     raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
-    resetSince: 0, // someone using it: when an open hand was first seen held up to start over (0 = not)
-    needLower: false, // just started over with a raised hand: it has to come down before a raised hand starts again
+    lastSpace: 0, // staff: when Space was last pressed (twice quickly starts over)
     showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
@@ -429,6 +427,16 @@ export default function Kiosk() {
     pickTopic(DEFAULT_TOPIC, false);
     bump();
   }, [pickTopic, bump]);
+
+  /** Back to the idle show: the visit is cleared and the kiosk waits for the next person (Space twice). */
+  const startOver = useCallback(() => {
+    resetVisitor();
+    const s = ix.current;
+    s.present = false;
+    s.lastActive = 0;
+    s.lastCycle = performance.now();
+    setPresent(false);
+  }, [resetVisitor]);
 
   const updateSession = useCallback(
     (patch: Partial<Session>) => {
@@ -703,8 +711,7 @@ export default function Kiosk() {
         const lm = hand.landmarks;
         const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
         const upright = lm[12].y < lm[0].y - size * 1.2 && lm[8].y < lm[0].y - size;
-        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y || s.needLower) {
-          if (!(size >= RAISE_MIN_SIZE && upright)) s.needLower = false; // the hand came down: it can start again
+        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y) {
           s.raiseSince = 0;
           setRaising(false);
           return;
@@ -715,37 +722,6 @@ export default function Kiosk() {
       }
       s.raiseSince = 0;
       setRaising(false);
-      if (!hand && !s.present) s.needLower = false;
-
-      // Someone using the kiosk holds an open hand up (all four fingers up, not pointing) for RESET_HOLD_MS: start over,
-      // back to the idle show.
-      if (hand && s.present && !teach) {
-        const lm = hand.landmarks;
-        const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
-        const open = size >= RAISE_MIN_SIZE && lm[12].y < lm[0].y - size * 1.2 && ([[8, 6], [12, 10], [16, 14], [20, 18]] as const).every(([tip, joint]) => lm[tip].y < lm[joint].y - size * 0.15);
-        if (open) {
-          if (!s.resetSince) s.resetSince = now;
-          setResetting(true);
-          if (now - s.resetSince >= RESET_HOLD_MS) {
-            s.resetSince = 0;
-            setResetting(false);
-            resetVisitor();
-            s.present = false;
-            s.needLower = true;
-            s.lastCycle = now;
-            setPresent(false);
-            pointerGone();
-            return;
-          }
-        } else if (s.resetSince) {
-          s.resetSince = 0;
-          setResetting(false);
-        }
-      } else if (s.resetSince) {
-        s.resetSince = 0;
-        setResetting(false);
-      }
-
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
         if (swipe) onSwipe(swipe.dir);
@@ -836,7 +812,7 @@ export default function Kiosk() {
         }
       }
     },
-    [onSwipe, pointAt, pointerGone, markPresent, zoomIn, zoomOut, resetVisitor],
+    [onSwipe, pointAt, pointerGone, markPresent, zoomIn, zoomOut],
   );
 
   const status = useHandTracking(videoRef, camCanvasRef, onHand, ACCENT, cameraOn);
@@ -878,7 +854,7 @@ export default function Kiosk() {
       if (e.pointerType === "touch") pointAt(e.clientX, e.clientY, "mouse", now);
     };
     // Staff shortcuts are chords on C (held) so a visitor can't trigger them by accident:
-    // C + Space camera on/off · C + Option/Alt + Space camera view · C + S swipe mode.
+    // C + Space camera on/off · C + Option/Alt + Space camera view · C + S swipe mode. Space twice: start over.
     const held = new Set<string>();
     const up = (e: KeyboardEvent) => held.delete(e.code);
     const blur = () => held.clear();
@@ -887,6 +863,16 @@ export default function Kiosk() {
       // Staff shortcuts (full screen, camera…) don't count as a visitor, so they don't stop the idle show. The arrow
       // keys act as swipes, which do.
       held.add(e.code);
+      // Space twice quickly (without C): start over, back to the idle show.
+      if (e.code === "Space" && !held.has("KeyC") && !e.repeat) {
+        e.preventDefault();
+        const t = performance.now();
+        if (t - ix.current.lastSpace < RESET_KEY_MS) {
+          ix.current.lastSpace = 0;
+          startOver();
+        } else ix.current.lastSpace = t;
+        return;
+      }
       if (held.has("KeyC") && e.code === "Space") {
         e.preventDefault();
         if (e.altKey) setShowSelf((v) => !v);
@@ -980,7 +966,7 @@ export default function Kiosk() {
       window.removeEventListener("blur", blur);
       document.documentElement.removeEventListener("pointerleave", pointerGone);
     };
-  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold]);
+  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold]);
 
   // ---- Frame loop: dwell, time per topic, attract loop, reset, explode easing ----
   useEffect(() => {
@@ -1079,7 +1065,7 @@ export default function Kiosk() {
       ? { title: "TOUCH A BUTTON", sub: "The buttons below open the other pages" }
       : swipeMode
         ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
-        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The buttons below open the other pages · raise an open hand to start over" };
+        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The buttons below open the other pages" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
@@ -1098,8 +1084,7 @@ export default function Kiosk() {
       : hold.holding
         ? { title: "SPREAD YOUR FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
-  // Holding an open hand up to start over: say what's happening.
-  const hubGuide = resetting ? { title: "KEEP YOUR HAND UP TO START OVER", sub: "Lower it to carry on" } : (pinchGuide ?? rowGuide);
+  const hubGuide = pinchGuide ?? rowGuide;
 
   const s = view;
   return (

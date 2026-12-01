@@ -3264,7 +3264,19 @@ video.camVideo {
    to a bar at the top centre (clear of the camera view in the top-left corner), with the hint line under it. */
 .hub .hubTabs {
   top: auto;
-  bottom: 16px;
+  bottom: 14px;
+  left: 64px;
+  right: 64px;
+  transform: none;
+  gap: 6px;
+  padding: 5px;
+}
+
+/* The page tabs along the bottom share the width equally and are taller: big targets to hold a hand over. */
+.hub .hubTabs .hubTab {
+  flex: 1;
+  height: 54px;
+  font-size: 15px;
 }
 
 .stage .hubActions {
@@ -3280,4 +3292,22 @@ video.camVideo {
 
 .hub .hubHint {
   top: 80px;
+}
+
+/* Contact, brochure and talk-to-the-team screens: Back sits lower, level with the form's Submit button. */
+.navBtn.navBackLow {
+  top: 624px;
+}
+
+/* The portal's preview keeps the tabs compact in the middle, clear of its status pill in the bottom-left corner. */
+.hub[data-editing] .hubTabs {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.hub[data-editing] .hubTabs .hubTab {
+  flex: none;
+  height: 44px;
+  font-size: 13px;
 }
