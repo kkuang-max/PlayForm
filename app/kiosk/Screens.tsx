@@ -3,6 +3,7 @@
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
 import type { AttractScene } from "@/lib/attract";
+import { demoSpec } from "@/lib/demoFill";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
@@ -788,7 +789,7 @@ export function Hub(props: {
           {t.id === "specs" && focusText?.specs && (
             <div className={styles.partDetailSpecs}>
               <span className={styles.partDetailLabel}>SPECS</span>
-              <span>{focusText.specs}</span>
+              <span>{demoSpec(focusName, focusText.specs)}</span>
             </div>
           )}
           {!zoomPart && <span className={styles.partDetailHint}>Spread your fingers to zoom in</span>}
@@ -834,7 +835,8 @@ export function Hub(props: {
               onClick={interactive ? () => props.onRow(i) : undefined}
             >
               <span className={styles.rowA}>{r.a}</span>
-              {r.b && <span className={styles.rowB}>{r.b}</span>}
+              {/* Key specs left as placeholders show stand-in numbers to visitors (lib/demoFill.ts). */}
+              {r.b && <span className={styles.rowB}>{t.id === "specs" ? demoSpec(r.a, r.b) : r.b}</span>}
             </div>
           ))}
           {edit && t.rows.length < edit.maxRows && <AddRow onAdd={edit.onAddRow} noun={t.id === "specs" ? "spec" : "part"} />}

@@ -10,6 +10,7 @@
 import { overviewBlocks, type Block } from "./overview";
 import type { GestureText } from "./gestureText";
 import { matchPart } from "./published";
+import { demoSpec } from "./demoFill";
 
 export type AttractKind = "hero" | "specs" | "inside" | "part";
 
@@ -143,7 +144,7 @@ export function attractScenes(demo: {
   const parts = showParts(demo);
   // Key specs: the Key specs page; without one, the Overview's spec blocks.
   const specBlocks = blocks.filter((b) => b.type === "spec" && b.text.trim()).map((b) => ({ a: b.text.trim(), b: (b.detail ?? "").trim() }));
-  const specs = (filled("specs").length ? filled("specs") : specBlocks).slice(0, 5);
+  const specs = (filled("specs").length ? filled("specs") : specBlocks).slice(0, 5).map((x) => ({ a: x.a, b: demoSpec(x.a, x.b) }));
   const name = (demo.productName ?? "").trim();
   const brand = (demo.brand ?? "").trim();
 
