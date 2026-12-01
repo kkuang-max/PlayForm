@@ -3494,3 +3494,12 @@ video.camVideo {
   font-size: 14px;
   color: #a7aec6;
 }
+
+/* The hand instructions along the top, centred in the gap between the camera view (ends at x 240) and the
+   follow-up buttons (start near x 852): one short line, level with the buttons. */
+.hub .hubHint {
+  top: 30px;
+  bottom: auto;
+  left: 546px;
+  max-width: 572px;
+}

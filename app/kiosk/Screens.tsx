@@ -848,11 +848,14 @@ export function Hub(props: {
         </nav>
       )}
 
-      {/* How to use it: a pill just above the page tabs. */}
+      {/* How to use it: a short pill along the top, midway between the camera view and the follow-up buttons. */}
       {!props.editorPreview && (
         <div className={styles.hubHint}>
           <HandIcon />
-          <span key={props.guide.title}><b>{props.guide.title.charAt(0) + props.guide.title.slice(1).toLowerCase()}</b> · <span style={props.guide.tip ? { color: props.accent } : undefined}>{props.guide.sub}</span></span>
+          {/* One short line: the instruction, or a nudge when the hand nears the camera's edge. */}
+          {props.guide.tip
+            ? <span key="tip" style={{ color: props.accent }}><b>{props.guide.sub}</b></span>
+            : <span key={props.guide.title}><b>{props.guide.title.charAt(0) + props.guide.title.slice(1).toLowerCase()}</b></span>}
           <span className="sr-only">With a keyboard or screen reader: use the page tabs, choose a row to zoom in on its part, and Escape to zoom out.</span>
         </div>
       )}
