@@ -1079,6 +1079,8 @@ export default function Kiosk() {
         )}
         {!loading && screen === "hub" && (
           <Hub
+            raising={!present && raising}
+            raiseMs={RAISE_MS}
             topic={topic}
             onPick={(i) => pickTopic(i)}
             activeRow={activeRow}
@@ -1114,7 +1116,10 @@ export default function Kiosk() {
 
         <div
           className={teaching && camOk ? `${styles.cam} ${styles.camTeach}` : styles.cam}
-          style={{ opacity: camOk && (showSelf || teaching) ? 1 : 0, ...(teaching ? { height: 456 / camAspect } : null) }}
+          // The idle show has no camera view at all (the invitation pill reacts to a raised hand instead); once someone
+          // is using the kiosk it sits in the top-left corner. The video keeps running either way, for hand tracking.
+          data-on={camOk && ((present && showSelf) || teaching) ? "" : undefined}
+          style={{ opacity: camOk && ((present && showSelf) || teaching) ? 1 : 0, ...(teaching ? { height: 456 / camAspect } : null) }}
         >
           <video
             ref={videoRef}
@@ -1126,7 +1131,7 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              {present ? <><span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer</> : raising ? "Keep your hand up…" : "Raise a hand to start"}
+              <span className={styles.camDot} style={{ background: ACCENT }} /> Fingertip moves the pointer
             </div>
           )}
           {teaching && (

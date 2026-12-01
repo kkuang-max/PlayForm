@@ -73,7 +73,7 @@
   position: absolute;
   z-index: 7;
   left: 32px;
-  bottom: 16px;
+  top: 16px; /* top-left corner; the idle show hides it (Kiosk.tsx) */
   width: 208px;
   height: 117px;
   border-radius: 12px;
@@ -3181,7 +3181,40 @@ video.camVideo {
   white-space: nowrap;
   color: #ffffff;
   pointer-events: none;
+  overflow: hidden;
   animation: attract-beckon 2.4s ease-in-out infinite;
+}
+
+/* A raised hand is being held up: the pill colours in from left to right while it waits (--raise long). */
+.beckonFill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(191, 216, 255, 0.18), rgba(191, 216, 255, 0.42));
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.attractBeckon[data-raising] {
+  border-color: #bfd8ff;
+}
+
+.attractBeckon[data-raising] .beckonFill {
+  animation: beckon-fill var(--raise, 900ms) linear forwards;
+}
+
+.attractBeckon .personIcon,
+.beckonText {
+  position: relative;
+}
+
+@keyframes beckon-fill {
+  to { transform: scaleX(1); }
+}
+
+/* With the camera view in the top-left corner, the follow-up screens' label and back link move clear of it. */
+.stage:has(.cam[data-on]) .eyebrow,
+.stage:has(.cam[data-on]) .backLink {
+  left: 264px;
 }
 
 .personIcon {
@@ -3212,5 +3245,11 @@ video.camVideo {
   .attractBeckon,
   .personArm {
     animation: none;
+  }
+
+  /* Still shows the hold filling, but in one step rather than a sweep. */
+  .attractBeckon[data-raising] .beckonFill {
+    animation: none;
+    transform: scaleX(1);
   }
 }

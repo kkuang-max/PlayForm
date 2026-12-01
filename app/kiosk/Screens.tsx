@@ -630,12 +630,14 @@ function AttractSide({ scene }: { scene: AttractScene }) {
   );
 }
 
-/** The idle show's invitation, along the bottom in place of the visitor buttons. */
-function AttractBeckon() {
+/** The idle show's invitation, along the bottom in place of the visitor buttons. While a raised hand is being held up,
+ *  the pill fills from left to right over the time it takes to start (raiseMs), so the visitor can see it working. */
+function AttractBeckon({ raising, raiseMs }: { raising: boolean; raiseMs: number }) {
   return (
-    <div className={styles.attractBeckon} aria-hidden="true">
+    <div className={styles.attractBeckon} data-raising={raising ? "" : undefined} style={{ ["--raise" as string]: `${raiseMs}ms` }} aria-hidden="true">
+      <span className={styles.beckonFill} />
       <PersonIcon />
-      <span>Step up and raise a hand to explore</span>
+      <span className={styles.beckonText}>{raising ? "Keep your hand up…" : "Step up and raise a hand to explore"}</span>
     </div>
   );
 }
@@ -655,6 +657,9 @@ export function Hub(props: {
   /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts). The page's own text, tabs and buttons make
    *  way for the show's words on the right and an invitation to step up. */
   attractScene?: AttractScene | null;
+  /** The idle show: a raised hand is being held up to start (the invitation fills up), and how long that takes. */
+  raising?: boolean;
+  raiseMs?: number;
   onTeam: () => void;
   onBrochure: () => void;
   onContact: () => void;
@@ -720,7 +725,7 @@ export function Hub(props: {
   return (
     <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
       {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
-      {props.attractScene && <AttractBeckon />}
+      {props.attractScene && <AttractBeckon raising={!!props.raising} raiseMs={props.raiseMs ?? 900} />}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
