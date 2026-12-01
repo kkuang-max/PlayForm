@@ -23,7 +23,7 @@ From the exhibitor's product document, write the kiosk's five sections:
 - specs: key specifications and compatibility (label + value rows)
 
 Kiosk copy is read standing up, from a few steps away, so keep it short and plain:
-- title: one headline sentence, at most about 60 characters
+- title: one short headline sentence, at most about 40 characters, so it fits on one line beside the model
 - rows: 3 to ${MAX_ROWS} per section, never more than ${MAX_ROWS} (for "how", one per main part, the ${MAX_ROWS} most
   important if there are more); "a" at most about 40 characters, "b" one short
   supporting line at most about 70 characters (it may be empty for "what")

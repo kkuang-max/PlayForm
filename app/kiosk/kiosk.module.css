@@ -3253,3 +3253,8 @@ video.camVideo {
     transform: scaleX(1);
   }
 }
+
+/* Kiosk: a row or point that would run into the Next / Back buttons is left out (Screens.tsx, Hub). */
+.hub [data-fit-item][hidden] {
+  display: none !important;
+}

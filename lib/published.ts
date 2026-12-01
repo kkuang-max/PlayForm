@@ -43,7 +43,7 @@ const PREVIEW_KEY = "preview";
 const PREVIEW_CHANNEL = "playform-preview";
 export const MAX_SERVER_BYTES = 4_000_000; // Vercel caps request bodies at 4.5 MB
 /** Every kiosk section shows a headline and at most this many rows. */
-export const MAX_ROWS = 5;
+export const MAX_ROWS = 4; // what fits above the kiosk's Next / Back buttons with a one-line headline
 const capRows = (d: PublishedDemo): PublishedDemo => ({ ...d, sections: d.sections.map((s) => ({ ...s, rows: s.rows.slice(0, MAX_ROWS) })) });
 
 function open(): Promise<IDBDatabase> {

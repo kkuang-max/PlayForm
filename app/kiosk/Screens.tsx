@@ -337,7 +337,7 @@ function ShowBlock({ b }: { b: Block }) {
       </div>
     );
   return (
-    <div className={styles.block} data-type={b.type} data-id={b.id}>
+    <div className={styles.block} data-type={b.type} data-id={b.id} data-fit-item="">
       <span className={BLOCK_TEXT[b.type]} data-f="text">{b.text}</span>
       {b.detail?.trim() && <span className={BLOCK_DETAIL[b.type]} data-f="detail">{b.detail}</span>}
     </div>
@@ -710,6 +710,19 @@ export function Hub(props: {
     : focusRaw;
   const focusName = focusPart ? (demo ? focusPart : (SAMPLE_PART_NAMES[focusPart] ?? focusPart)) : "";
   const isOverview = view.id === "overview";
+  // Visitors never see text run into the Next / Back buttons: whatever was published (an AI draft can be long), rows
+  // and points that would end below the line are left out. Measured after every render; the editor shows everything
+  // (it stops typing at the line instead).
+  const hubRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const hub = hubRef.current;
+    if (!hub || edit) return;
+    const items = Array.from(hub.querySelectorAll<HTMLElement>("[data-panel] [data-fit-item]"));
+    for (const el of items) el.hidden = false;
+    const box = hub.getBoundingClientRect();
+    const k = box.height / 720 || 1;
+    for (const el of items) if ((el.getBoundingClientRect().bottom - box.top) / k > OVERVIEW_LIMIT) el.hidden = true;
+  });
   // Overview: selling points on the left of the product; use cases, specs and other text on the right.
   const headBlocks = blocks.filter((b) => b.type === "headline" || b.type === "description");
   const leftBlocks = blocks.filter((b) => b.type === "feature");
@@ -723,7 +736,7 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
+    <div ref={hubRef} className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
       {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
       {props.attractScene && <AttractBeckon raising={!!props.raising} raiseMs={props.raiseMs ?? 900} />}
       {/* No product name in the top-left corner: the headline says what it is. */}
@@ -835,6 +848,7 @@ export function Hub(props: {
             <div
               key={`${i}-${r.a}`}
               className={styles.row}
+              data-fit-item=""
               data-row={interactive ? i : undefined}
               data-active={rowLit(r, i) ? "" : undefined}
               onClick={interactive ? () => props.onRow(i) : undefined}
