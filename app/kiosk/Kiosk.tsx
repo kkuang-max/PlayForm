@@ -60,6 +60,9 @@ const PINCH_OPEN = 0.45;
 const PINCH_CLOSE = 0.2;
 const PINCH_WINDOW_MS = 900;
 const PINCH_QUIET_MS = 700; // after a zoom in / out, ignore the hand settling
+// After any hand action (a press, a zoom, a swipe), wait this long before the next one, so opening or closing the hand
+// as it settles doesn't set off another. The on-screen keyboard's keys are exempt: typing needs quick presses.
+const ACTION_QUIET_MS = 1000;
 // A pinch only counts from a hand that is held fairly still, in view and facing the camera. A hand being lowered or
 // taken away also brings the fingers together, so zooming out also needs the fingers to stay closed for a moment.
 const PINCH_MAX_SPEED = 1.5; // palm speed (camera frames per second) above which the hand is moving, not pinching
@@ -359,6 +362,7 @@ export default function Kiosk() {
     // Pinch tracking for the pointing hand and the visitor's other hand (zoom only).
     pinch: [newPinch(), newPinch()] as [PinchTrack, PinchTrack],
     pinchQuiet: 0,
+    actionQuiet: 0, // no hand action until then (ACTION_QUIET_MS)
     otherSeen: 0, // when the visitor's other hand was last in view
     wheelAcc: 0,
     wheelAt: 0,
@@ -763,7 +767,10 @@ export default function Kiosk() {
       setRaising(false);
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
-        if (swipe) onSwipe(swipe.dir);
+        if (swipe && now >= s.actionQuiet) {
+          onSwipe(swipe.dir);
+          s.actionQuiet = now + ACTION_QUIET_MS;
+        }
         if (s.hasPos) {
           s.hasPos = false;
           s.trail = [];
@@ -777,7 +784,10 @@ export default function Kiosk() {
 
       if (!swipes.current) swipes.current = new SwipeDetector(loadSwipeOptions());
       const swipe = teach || !swiping ? null : swipes.current.push(now, hand.palmX * hand.aspect, hand.palmY);
-      if (swipe) onSwipe(swipe.dir);
+      if (swipe && now >= s.actionQuiet) {
+        onSwipe(swipe.dir);
+        s.actionQuiet = now + ACTION_QUIET_MS;
+      }
 
       if (dbg.on && swiping) { // pointing: the pinch line below
         if (swipe) dbg.last = `${swipe.dir.toUpperCase()} (dx ${swipe.dx.toFixed(2)}, dy ${swipe.dy.toFixed(2)})`;
@@ -829,11 +839,12 @@ export default function Kiosk() {
       // part (then the zoom goes where the pointer is).
       if (swiping) return;
       const fire = (open: boolean, x: number, y: number) => {
-        if (now < s.pinchQuiet) return false;
+        if (now < s.pinchQuiet || now < s.actionQuiet) return false;
         const fired = open ? zoomIn(x, y) : zoomOut();
         if (fired) {
           s.pinch = [newPinch(), newPinch()];
           s.pinchQuiet = now + PINCH_QUIET_MS;
+          s.actionQuiet = now + ACTION_QUIET_MS;
         }
         return fired;
       };
@@ -1069,8 +1080,10 @@ export default function Kiosk() {
       last = now;
 
       // Held long enough over something: press it.
-      if (s.dwellEl && !s.dwellFired && now - s.dwellSince >= (Number(s.dwellEl.dataset.dwell) || 1000)) {
+      const dwellKey = !!s.dwellEl?.hasAttribute("data-dwell-key");
+      if (s.dwellEl && !s.dwellFired && (dwellKey || now >= s.actionQuiet) && now - s.dwellSince >= (Number(s.dwellEl.dataset.dwell) || 1000)) {
         const el = s.dwellEl;
+        if (!dwellKey) s.actionQuiet = now + ACTION_QUIET_MS;
         if (el.hasAttribute("data-dwell-repeat")) {
           // Keys like Delete keep pressing while the hand stays on them (a little slower after the first press).
           s.dwellSince = now + 250;

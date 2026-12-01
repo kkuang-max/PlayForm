@@ -67,6 +67,7 @@ function Key({ label, onPress, wide, accent, repeat, aria }: { label: React.Reac
       type="button"
       className={styles.key}
       data-dwell={KEY_MS}
+      data-dwell-key=""
       data-dwell-repeat={repeat ? "" : undefined}
       data-accent={accent ? "" : undefined}
       style={wide ? { flex: wide } : undefined}
@@ -137,7 +138,7 @@ export function TypingPanel(props: {
       <div className={styles.typingHead}>
         {props.onDeviceKeyboard && <button type="button" className="sr-only" onClick={props.onDeviceKeyboard}>Use this device’s keyboard instead</button>}
         <span>{props.label.toUpperCase()}</span>
-        <button type="button" className={styles.typingClose} data-dwell={KEY_MS} onClick={props.onClose} aria-label="Close the keyboard">×<span className={styles.keyFill} aria-hidden="true" /></button>
+        <button type="button" className={styles.typingClose} data-dwell={KEY_MS} data-dwell-key="" onClick={props.onClose} aria-label="Close the keyboard">×<span className={styles.keyFill} aria-hidden="true" /></button>
       </div>
       <div className={styles.suggestRow}>
         {suggestions.map((s) => <Key key={s.label} label={s.label} onPress={() => onChange(s.value)} />)}
