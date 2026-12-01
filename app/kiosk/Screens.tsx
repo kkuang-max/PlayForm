@@ -761,7 +761,7 @@ export function Hub(props: {
         data-zoomed={zoomPart ? "" : undefined}
         style={{ transform: zoomPart ? `translate(${props.hold.shift[0]}px, ${props.hold.shift[1]}px) scale(${props.hold.scale})` : "none", transformOrigin: "0 0" }}
       >
-        <ProductModel topicId={t.id} accent={props.accent} explode={props.explode} highlight={highlight} glow={glow} rowPart={litPart} zoomPart={zoomPart} interactive={interactive} paused={props.hold.holding || !!zoomPart} frozen={!!zoomPart} zoomScale={zoomPart ? props.hold.scale : 1} />
+        <ProductModel topicId={t.id} accent={props.accent} explode={props.explode} highlight={highlight} glow={glow} rowPart={litPart} zoomPart={zoomPart} interactive={interactive} paused={(interactive && props.hold.holding) || !!zoomPart} frozen={!!zoomPart} zoomScale={zoomPart ? props.hold.scale : 1} />
       </div>
       </div>
 
