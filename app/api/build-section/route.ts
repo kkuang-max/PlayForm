@@ -24,7 +24,7 @@ pamphlet, read standing up from a few steps away, so keep the copy short and pla
 
 The exhibitor gives you their own material for this section: typed or pasted notes and/or an attached document. Turn
 it into the section's copy:
-- title: one headline sentence, at most about 60 characters
+- title: one short headline sentence, at most about 40 characters, so it fits on one line beside the model
 - rows: at most ${MAX_ROWS}, ideally 3 to ${MAX_ROWS}; "a" at most about 40 characters, "b" one short supporting line at
   most about 70 characters
 - Use only facts the material states, in the exhibitor's own terms. Keep their numbers and names exactly. Where the

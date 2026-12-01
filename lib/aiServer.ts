@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export const MAX_DOC_BYTES = 4 * 1024 * 1024; // Vercel caps request bodies at 4.5 MB
 /** Every kiosk section shows a headline and at most this many rows. */
-export const MAX_ROWS = 5;
+export const MAX_ROWS = 4; // matches lib/published.ts: what fits above the kiosk's buttons
 export const SECTION_IDS = ["what", "how", "different", "uses", "specs"] as const;
 
 /** Answer for a deployment without an API key, or null when the key is there. */
