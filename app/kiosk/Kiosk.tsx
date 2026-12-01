@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
+import { PART_TOPICS, PRODUCT, STORY, TOPICS, topicIndex } from "@/lib/product";
+import { attractScenes, type AttractScene } from "@/lib/attract";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
@@ -24,7 +25,7 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
-const ATTRACT_CYCLE_MS = 5000; // nobody here: flip through Overview, Parts and Key specs like a pamphlet on a stand
+// Nobody here: the idle show plays (lib/attract.ts), scene by scene, each for its own time.
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -194,6 +195,7 @@ export default function Kiosk() {
   const [screen, setScreen] = useState<Screen>("hub");
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
+  const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [modelPart, setModelPart] = useState<string | null>(null); // the part of the model under the pointer
@@ -299,6 +301,7 @@ export default function Kiosk() {
     present: false,
     lastActive: 0, // last time a hand, touch or mouse was seen
     lastCycle: 0,
+    scene: -1, // the idle show's scene (-1: start from the first)
     hasPos: false,
     x: 0,
     y: 0,
@@ -342,6 +345,8 @@ export default function Kiosk() {
     s.lastActive = now;
     if (!s.present) {
       s.present = true;
+      s.scene = -1; // the show starts from the top next time nobody is here
+      setAttractScene(null);
       setPresent(true);
       if (!session.current.start) session.current.start = Date.now();
     }
@@ -919,10 +924,19 @@ export default function Kiosk() {
           s.lastCycle = now;
           setPresent(false);
         }
-      } else if (s.screen === "hub" && session.current.start === 0 && now - s.lastCycle > ATTRACT_CYCLE_MS) {
-        // Nobody here (and no unfinished visit): flip to the next page of the story to draw people in.
-        s.lastCycle = now;
-        pickTopic(topicIndex(STORY[(STORY.indexOf(TOPICS[s.topic].id) + 1) % STORY.length]), false);
+      } else if (s.screen === "hub" && session.current.start === 0) {
+        // Nobody here (and no unfinished visit): play the idle show, built from the demo's own content.
+        const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
+        if (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms) {
+          s.scene = s.scene < 0 ? 0 : (s.scene + 1) % scenes.length;
+          s.lastCycle = now;
+          const scene = scenes[s.scene];
+          pickTopic(topicIndex(scene.topic), false);
+          // A Parts scene lights its part (and row); the others light nothing.
+          s.activeRow = scene.row ?? null;
+          setActiveRow(scene.row ?? null);
+          setAttractScene(scene);
+        }
       }
       if (session.current.start && !s.present && !(s.zoomed && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
@@ -1015,6 +1029,7 @@ export default function Kiosk() {
             accent={ACCENT}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             attract={!present}
+            attractScene={present ? null : attractScene}
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
             onContact={() => go("reach")}

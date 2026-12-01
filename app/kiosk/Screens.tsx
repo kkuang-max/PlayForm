@@ -2,6 +2,7 @@
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
+import type { AttractScene } from "@/lib/attract";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
@@ -609,6 +610,8 @@ export function Hub(props: {
   accent: string;
   guide: { title: string; sub: string; tip: boolean };
   attract: boolean;
+  /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts), shown like a product video over the model. */
+  attractScene?: AttractScene | null;
   onTeam: () => void;
   onBrochure: () => void;
   onContact: () => void;
@@ -672,7 +675,24 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined}>
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? "" : undefined}>
+      {/* The idle show: a caption per scene over the model (the page's own buttons and text fade out underneath), and
+          a standing invitation to come and try it. Any hand, touch or mouse ends it. */}
+      {props.attractScene && (
+        <>
+          {!props.attractScene.cta && (
+            <div className={styles.attractBeckon} aria-hidden="true">
+              <HandIcon /> RAISE A HAND TO EXPLORE
+            </div>
+          )}
+          <div key={props.attractScene.id} className={styles.attractShow} data-cta={props.attractScene.cta ? "" : undefined} aria-live="polite">
+            {props.attractScene.cta && <span className={styles.attractHand} aria-hidden="true"><HandIcon /></span>}
+            {props.attractScene.kicker && <span className={styles.attractKicker}>{props.attractScene.kicker}</span>}
+            <h2 className={styles.attractTitle}>{props.attractScene.title}</h2>
+            {props.attractScene.sub && <p className={styles.attractSub}>{props.attractScene.sub}</p>}
+          </div>
+        </>
+      )}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}

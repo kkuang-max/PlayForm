@@ -2984,3 +2984,177 @@ video.camVideo {
   60% { translate: -3px 0; }
   80% { translate: 2px 0; }
 }
+
+/* ---- The idle show (nobody at the kiosk): like a short product video that invites people over ------------------
+   The page's own tabs, hints, buttons and text fade out; the model sits big in the middle; a caption per scene
+   rises in below it; "Raise a hand to explore" stays at the top. Any hand, touch or mouse brings the page back. */
+.hub > .hubTabs,
+.hub > .hubHint,
+.hub > .navBtn,
+.hub > .panel,
+.hub > .overview,
+.hub > .hubActions {
+  transition: opacity 500ms ease;
+}
+
+.hub[data-attract] > .hubTabs,
+.hub[data-attract] > .hubHint,
+.hub[data-attract] > .navBtn,
+.hub[data-attract] > .panel,
+.hub[data-attract] > .overview,
+.hub[data-attract] > .hubActions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The model, big and centred above the captions (assembled, or pulled apart in the Parts scenes). */
+.hub[data-attract] .modelZoomClip .modelPicture {
+  left: 340px;
+  top: 64px;
+  width: 600px;
+  height: 460px;
+}
+
+.hub[data-attract] .modelZoomClip .modelWrap {
+  left: 410px;
+  top: 70px;
+  transform: scale(0.95);
+  transform-origin: 50% 0;
+}
+
+.hub[data-attract] .modelZoomClip .modelShadow {
+  left: 490px;
+  top: 500px;
+  width: 300px;
+}
+
+/* A caption per scene, rising in under the model. */
+.attractShow {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  z-index: 6;
+  width: 980px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  pointer-events: none;
+  animation: attract-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.attractKicker {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: #bfd8ff;
+}
+
+.attractTitle {
+  margin: 0;
+  max-width: 920px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.attractSub {
+  margin: 0;
+  max-width: 780px;
+  font-size: 20px;
+  line-height: 1.4;
+  color: #c9cfdd;
+  text-wrap: balance;
+}
+
+/* The closing invitation: centred on the screen over a dimmed product, with a waving hand. */
+.attractShow[data-cta] {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  gap: 14px;
+  padding: 56px 60px;
+  border-radius: 40px;
+  background: radial-gradient(ellipse at center, rgba(12, 15, 28, 0.88) 0%, rgba(12, 15, 28, 0.6) 60%, rgba(12, 15, 28, 0) 100%);
+  animation-name: attract-cta-in;
+}
+
+.attractShow[data-cta] .attractTitle {
+  font-size: 64px;
+}
+
+.attractHand {
+  display: flex;
+  color: #bfd8ff;
+  animation: attract-wave 1.6s ease-in-out infinite;
+  transform-origin: 70% 90%;
+}
+
+.attractHand svg {
+  width: 72px;
+  height: 72px;
+}
+
+/* A standing invitation at the top while the other scenes play. */
+.attractBeckon {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.55);
+  background: rgba(19, 24, 38, 0.7);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #ffffff;
+  pointer-events: none;
+  animation: attract-beckon 2.4s ease-in-out infinite;
+}
+
+.attractBeckon svg {
+  width: 18px;
+  height: 18px;
+  color: #bfd8ff;
+}
+
+@keyframes attract-in {
+  from { opacity: 0; transform: translate(-50%, 18px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes attract-cta-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes attract-wave {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@keyframes attract-beckon {
+  0%, 100% { box-shadow: 0 0 0 rgba(191, 216, 255, 0); }
+  50% { box-shadow: 0 0 22px rgba(191, 216, 255, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attractShow,
+  .attractHand,
+  .attractBeckon {
+    animation: none;
+  }
+}
