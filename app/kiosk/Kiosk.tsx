@@ -15,6 +15,7 @@ import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile,
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
 import TeachSwipes, { type TeachResult, type TeachSink } from "./TeachSwipes";
+import MotionGhost from "./MotionGhost";
 
 const ACCENT = "#BFD8FF";
 const STAGE_W = 1280;
@@ -196,6 +197,7 @@ export default function Kiosk() {
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
+  const [passerBy, setPasserBy] = useState(false); // during the idle show: someone moving in front of the kiosk
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [modelPart, setModelPart] = useState<string | null>(null); // the part of the model under the pointer
@@ -389,7 +391,7 @@ export default function Kiosk() {
     // The visitor is done: a booth's kiosk records what they did (not in a Try it preview).
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
-    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0 });
+    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1 });
     setHold(NO_HOLD);
     ix.current.screen = "hub";
     setScreen("hub");
@@ -767,6 +769,9 @@ export default function Kiosk() {
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const now = performance.now();
+      // While the idle show plays, a mouse just moving (say, the presenter's) doesn't count as a visitor: a click, a
+      // touch or a raised hand does. Once someone is using the kiosk, moving the mouse keeps them here.
+      if (!ix.current.present && e.pointerType === "mouse") return;
       markPresent(now);
       if (ix.current.hasPos || e.pointerType === "touch") return; // a tracked hand takes priority
       pointAt(e.clientX, e.clientY, "mouse", now);
@@ -784,7 +789,8 @@ export default function Kiosk() {
     const blur = () => held.clear();
     const key = (e: KeyboardEvent) => {
       if ((e.target as Element).closest("input, textarea")) return; // typing an email
-      markPresent(performance.now());
+      // Staff shortcuts (full screen, camera…) don't count as a visitor, so they don't stop the idle show. The arrow
+      // keys act as swipes, which do.
       held.add(e.code);
       if (held.has("KeyC") && e.code === "Space") {
         e.preventDefault();
@@ -924,8 +930,9 @@ export default function Kiosk() {
           s.lastCycle = now;
           setPresent(false);
         }
-      } else if (s.screen === "hub" && session.current.start === 0) {
-        // Nobody here (and no unfinished visit): play the idle show, built from the demo's own content.
+      } else if (s.screen === "hub") {
+        // Nobody here (no hand, touch or mouse for PRESENT_MS): play the idle show, built from the demo's own content.
+        // A visit left unfinished is still cleared after RESET_MS, below; the show just doesn't wait for it.
         const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
         if (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms) {
           s.scene = s.scene < 0 ? 0 : (s.scene + 1) % scenes.length;
@@ -1030,11 +1037,14 @@ export default function Kiosk() {
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             attract={!present}
             attractScene={present ? null : attractScene}
+            attractMotion={passerBy}
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
             onContact={() => go("reach")}
           />
         )}
+        {/* The idle show: a glowing outline of anyone moving in front of the kiosk, to catch their eye. */}
+        {!loading && screen === "hub" && cameraOn && <MotionGhost videoRef={videoRef} active={!present && !!attractScene} onMotion={setPasserBy} />}
         {screen === "reach" && (
           <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}
