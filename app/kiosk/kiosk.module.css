@@ -3258,3 +3258,26 @@ video.camVideo {
 .hub [data-fit-item][hidden] {
   display: none !important;
 }
+
+/* ---- Pages along the bottom, follow-up buttons along the top ----
+   The three page tabs sit at the bottom, under the Back / Next buttons; Get digital brochure and Contact our team move
+   to a bar at the top centre (clear of the camera view in the top-left corner), with the hint line under it. */
+.hub .hubTabs {
+  top: auto;
+  bottom: 16px;
+}
+
+.stage .hubActions {
+  top: 16px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: 640px;
+  height: 52px;
+  padding: 4px;
+  transform: translateX(-50%);
+}
+
+.hub .hubHint {
+  top: 80px;
+}

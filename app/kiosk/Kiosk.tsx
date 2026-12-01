@@ -32,6 +32,7 @@ const RESET_STAFF_MS = 180000; // they were told to look around while staff come
 // above the wrist), in the top part of the camera's view, close enough to be someone at the kiosk rather than someone
 // walking past, and held up for a moment. Once someone is using it, any hand works as before.
 const RAISE_MS = 900; // held up this long
+const RESET_HOLD_MS = 2000; // someone using the kiosk holds an open hand up this long: start over (the idle show)
 const RAISE_MIN_SIZE = 0.06; // wrist to middle knuckle, as a share of the camera's height (smaller: too far away)
 const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -202,6 +203,7 @@ export default function Kiosk() {
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
   const [raising, setRaising] = useState(false); // nobody using it yet: a hand is being held up to start
+  const [resetting, setResetting] = useState(false); // someone using it is holding an open hand up to start over
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
@@ -316,6 +318,8 @@ export default function Kiosk() {
     scene: -1, // the idle show's scene (-1: start from the first)
     showZoom: false, // the idle show (not a visitor) is zoomed in on a part
     raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
+    resetSince: 0, // someone using it: when an open hand was first seen held up to start over (0 = not)
+    needLower: false, // just started over with a raised hand: it has to come down before a raised hand starts again
     showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
@@ -362,6 +366,13 @@ export default function Kiosk() {
       s.present = true;
       s.scene = -1; // the show starts from the top next time nobody is here
       setAttractScene(null);
+      // Whatever page the idle show was on, a visitor starts on the Overview.
+      if (s.topic !== DEFAULT_TOPIC) {
+        s.topic = DEFAULT_TOPIC;
+        s.activeRow = null;
+        setTopic(DEFAULT_TOPIC);
+        setActiveRow(null);
+      }
       clearTimeout(s.showTimer);
       if (s.showZoom) {
         // The show was zoomed in on a part: the visitor starts with the whole product.
@@ -692,7 +703,8 @@ export default function Kiosk() {
         const lm = hand.landmarks;
         const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
         const upright = lm[12].y < lm[0].y - size * 1.2 && lm[8].y < lm[0].y - size;
-        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y) {
+        if (size < RAISE_MIN_SIZE || !upright || hand.palmY > RAISE_MAX_Y || s.needLower) {
+          if (!(size >= RAISE_MIN_SIZE && upright)) s.needLower = false; // the hand came down: it can start again
           s.raiseSince = 0;
           setRaising(false);
           return;
@@ -703,6 +715,36 @@ export default function Kiosk() {
       }
       s.raiseSince = 0;
       setRaising(false);
+      if (!hand && !s.present) s.needLower = false;
+
+      // Someone using the kiosk holds an open hand up (all four fingers up, not pointing) for RESET_HOLD_MS: start over,
+      // back to the idle show.
+      if (hand && s.present && !teach) {
+        const lm = hand.landmarks;
+        const size = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
+        const open = size >= RAISE_MIN_SIZE && lm[12].y < lm[0].y - size * 1.2 && ([[8, 6], [12, 10], [16, 14], [20, 18]] as const).every(([tip, joint]) => lm[tip].y < lm[joint].y - size * 0.15);
+        if (open) {
+          if (!s.resetSince) s.resetSince = now;
+          setResetting(true);
+          if (now - s.resetSince >= RESET_HOLD_MS) {
+            s.resetSince = 0;
+            setResetting(false);
+            resetVisitor();
+            s.present = false;
+            s.needLower = true;
+            s.lastCycle = now;
+            setPresent(false);
+            pointerGone();
+            return;
+          }
+        } else if (s.resetSince) {
+          s.resetSince = 0;
+          setResetting(false);
+        }
+      } else if (s.resetSince) {
+        s.resetSince = 0;
+        setResetting(false);
+      }
 
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
@@ -794,7 +836,7 @@ export default function Kiosk() {
         }
       }
     },
-    [onSwipe, pointAt, pointerGone, markPresent, zoomIn, zoomOut],
+    [onSwipe, pointAt, pointerGone, markPresent, zoomIn, zoomOut, resetVisitor],
   );
 
   const status = useHandTracking(videoRef, camCanvasRef, onHand, ACCENT, cameraOn);
@@ -1003,7 +1045,7 @@ export default function Kiosk() {
           showZoom(scene.kind === "part" ? (scene.part ?? null) : null);
         }
       }
-      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
+      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen !== "hub" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
         resetVisitor();
       }
@@ -1034,29 +1076,30 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH A BUTTON", sub: "Or swipe left to explore" }
+      ? { title: "TOUCH A BUTTON", sub: "The buttons below open the other pages" }
       : swipeMode
         ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
-        : { title: "HOLD A HAND OVER A BUTTON", sub: "It opens after a second" };
+        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The buttons below open the other pages · raise an open hand to start over" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "TOUCH OR HOVER OVER A PART", sub: "On the model or in the list: the other lights up too" }
+      ? { title: "SPREAD TWO FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together, or scroll down, to zoom back out" }
       : swipeMode
         ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
-        : { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up" };
+        : { title: "SPREAD YOUR FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together to zoom back out · point at a piece to light it up" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "PINCH IN TO ZOOM BACK OUT", sub: camOk ? "Bring your thumb and finger together, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH YOUR FINGERS TOGETHER TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
         ? { title: "SPREAD YOUR FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
-  const hubGuide = pinchGuide ?? rowGuide;
+  // Holding an open hand up to start over: say what's happening.
+  const hubGuide = resetting ? { title: "KEEP YOUR HAND UP TO START OVER", sub: "Lower it to carry on" } : (pinchGuide ?? rowGuide);
 
   const s = view;
   return (
