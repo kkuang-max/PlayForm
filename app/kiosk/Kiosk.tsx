@@ -1,5 +1,7 @@
 "use client";
 
+import { pinchTune, pinchLive, pinchLog } from "./pinchTune";
+import PinchTuner from "./PinchTuner";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { attractScenes, type AttractScene } from "@/lib/attract";
@@ -58,18 +60,18 @@ const HOLD_GRACE_MS = 450; // keep holding through brief slips off the model
 // in; closing by this much zooms back out. Zoom stays on until then.
 const PINCH_OPEN = 0.45;
 const PINCH_CLOSE = 0.2;
-const PINCH_WINDOW_MS = 900;
-const PINCH_QUIET_MS = 700; // after a zoom in / out, ignore the hand settling
+// const PINCH_WINDOW_MS = 900;  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
+// const PINCH_QUIET_MS = 700; // after a zoom in / out, ignore the hand settling  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
 // After any hand action (a press, a zoom, a swipe), wait this long before the next one, so opening or closing the hand
 // as it settles doesn't set off another. The on-screen keyboard's keys are exempt: typing needs quick presses.
-const ACTION_QUIET_MS = 1000;
+// const ACTION_QUIET_MS = 1000;  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
 // A pinch only counts from a hand that is held fairly still, in view and facing the camera. A hand being lowered or
 // taken away also brings the fingers together, so zooming out also needs the fingers to stay closed for a moment.
 const PINCH_MAX_SPEED = 1.5; // palm speed (camera frames per second) above which the hand is moving, not pinching
 const PINCH_MAX_TURN = 1.45; // hand size changing by more than this within the window: turning or moving away
 const PINCH_OPEN_AT = 0.75; // fingers clearly apart (in hand sizes) to count as spread
 const PINCH_SHUT_AT = 0.7; // fingers together (in hand sizes) to count as pinched in
-const PINCH_HOLD_MS = 100; // ...and kept together this long, with the hand still in view
+// const PINCH_HOLD_MS = 100; // ...and kept together this long, with the hand still in view  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
 // The other hand never points, so it can't zoom by accident while aiming: a smaller spread is enough.
 const PINCH_OPEN_OTHER = 0.3;
 const PINCH_OPEN_AT_OTHER = 0.6;
@@ -178,8 +180,9 @@ function pinchStep(
   }
   const raw = d(4, 8) / size;
   t.spread = t.spread < 0 ? raw : t.spread * 0.5 + raw * 0.5;
+  if (pointing) { pinchLive.spread = t.spread; pinchLive.shutMs = t.shutSince ? now - t.shutSince : 0; pinchLive.zoomed = zoomed; }
   t.hist.push([now, t.spread, size, px, py]);
-  while (t.hist.length && now - t.hist[0][0] > PINCH_WINDOW_MS) t.hist.shift();
+  while (t.hist.length && now - t.hist[0][0] > pinchTune.windowMs) t.hist.shift();
   const sizes = t.hist.map((h) => h[2]);
   const turning = Math.max(...sizes) / Math.min(...sizes) > PINCH_MAX_TURN;
   if (turning) {
@@ -202,7 +205,7 @@ function pinchStep(
   // Pinched in: the fingers came together and stayed together, with the hand steady and in view.
   if (t.spread < PINCH_SHUT_AT && (t.shutSince || closed > PINCH_CLOSE)) {
     if (!t.shutSince) t.shutSince = now;
-    else if (now - t.shutSince >= PINCH_HOLD_MS) fire(false, px, py);
+    else if (now - t.shutSince >= pinchTune.holdMs) fire(false, px, py);
   } else t.shutSince = 0;
 }
 
@@ -769,7 +772,7 @@ export default function Kiosk() {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
         if (swipe && now >= s.actionQuiet) {
           onSwipe(swipe.dir);
-          s.actionQuiet = now + ACTION_QUIET_MS;
+          s.actionQuiet = now + pinchTune.actionQuietMs;
         }
         if (s.hasPos) {
           s.hasPos = false;
@@ -786,7 +789,7 @@ export default function Kiosk() {
       const swipe = teach || !swiping ? null : swipes.current.push(now, hand.palmX * hand.aspect, hand.palmY);
       if (swipe && now >= s.actionQuiet) {
         onSwipe(swipe.dir);
-        s.actionQuiet = now + ACTION_QUIET_MS;
+        s.actionQuiet = now + pinchTune.actionQuietMs;
       }
 
       if (dbg.on && swiping) { // pointing: the pinch line below
@@ -839,12 +842,16 @@ export default function Kiosk() {
       // part (then the zoom goes where the pointer is).
       if (swiping) return;
       const fire = (open: boolean, x: number, y: number) => {
-        if (now < s.pinchQuiet || now < s.actionQuiet) return false;
+        if (now < s.pinchQuiet || now < s.actionQuiet) {
+          pinchLog(`${open ? "Spread" : "Pinch"} ignored (still waiting ${Math.round(Math.max(s.pinchQuiet, s.actionQuiet) - now)} ms)`);
+          return false;
+        }
         const fired = open ? zoomIn(x, y) : zoomOut();
+        pinchLog(fired ? (open ? "ZOOM IN" : "ZOOM OUT") : `${open ? "Spread" : "Pinch"} seen, nothing to zoom`);
         if (fired) {
           s.pinch = [newPinch(), newPinch()];
-          s.pinchQuiet = now + PINCH_QUIET_MS;
-          s.actionQuiet = now + ACTION_QUIET_MS;
+          s.pinchQuiet = now + pinchTune.quietMs;
+          s.actionQuiet = now + pinchTune.actionQuietMs;
         }
         return fired;
       };
@@ -1083,7 +1090,7 @@ export default function Kiosk() {
       const dwellKey = !!s.dwellEl?.hasAttribute("data-dwell-key");
       if (s.dwellEl && !s.dwellFired && (dwellKey || now >= s.actionQuiet) && now - s.dwellSince >= (Number(s.dwellEl.dataset.dwell) || 1000)) {
         const el = s.dwellEl;
-        if (!dwellKey) s.actionQuiet = now + ACTION_QUIET_MS;
+        if (!dwellKey) s.actionQuiet = now + pinchTune.actionQuietMs;
         if (el.hasAttribute("data-dwell-repeat")) {
           // Keys like Delete keep pressing while the hand stays on them (a little slower after the first press).
           s.dwellSince = now + 250;
@@ -1209,6 +1216,7 @@ export default function Kiosk() {
     <ModelFileContext.Provider value={liveFile}>
     <KioskA11yContext.Provider value={a11y}>
     <main className={styles.viewport}>
+      <PinchTuner />
       <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
         <div aria-hidden="true" className={styles.frame} />
         {preview && (
