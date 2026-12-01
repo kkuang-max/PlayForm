@@ -10,7 +10,7 @@ import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
 import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
-import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
+import { kioskBooth, matchPart, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
@@ -302,6 +302,8 @@ export default function Kiosk() {
     lastActive: 0, // last time a hand, touch or mouse was seen
     lastCycle: 0,
     scene: -1, // the idle show's scene (-1: start from the first)
+    showZoom: false, // the idle show (not a visitor) is zoomed in on a part
+    showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
     y: 0,
@@ -347,6 +349,12 @@ export default function Kiosk() {
       s.present = true;
       s.scene = -1; // the show starts from the top next time nobody is here
       setAttractScene(null);
+      clearTimeout(s.showTimer);
+      if (s.showZoom) {
+        // The show was zoomed in on a part: the visitor starts with the whole product.
+        Object.assign(s, { showZoom: false, zoomed: false, zoomPart: null, zoomShift: [0, 0], zoomScale: 1 });
+        setHold(NO_HOLD);
+      }
       setPresent(true);
       if (!session.current.start) session.current.start = Date.now();
     }
@@ -389,7 +397,8 @@ export default function Kiosk() {
     // The visitor is done: a booth's kiosk records what they did (not in a Try it preview).
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
-    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1 });
+    clearTimeout(ix.current.showTimer);
+    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1, showZoom: false });
     setHold(NO_HOLD);
     ix.current.screen = "hub";
     setScreen("hub");
@@ -499,6 +508,33 @@ export default function Kiosk() {
     if (!session.current.zoomed.includes(near.part)) session.current.zoomed.push(near.part);
     return true;
   }, [aimZoom, pushHold]);
+  /** The idle show: zoom in on a part (the rest fades back), or back out to the whole product (part null). Moving
+   *  from one part to the next pulls back out first, then goes in again. */
+  const showZoom = useCallback((part: string | null) => {
+    const s = ix.current;
+    clearTimeout(s.showTimer);
+    const zoomTo = (p: string) => {
+      Object.assign(s, { showZoom: true, zoomed: true, zoomPart: p, zoomShift: [0, 0], zoomScale: 1 });
+      pushHold();
+      s.showTimer = setTimeout(() => { if (s.showZoom && s.zoomPart === p) aimZoom(); }, ZOOM_TURN_MS);
+    };
+    if (s.zoomed) {
+      Object.assign(s, { showZoom: false, zoomed: false, zoomPart: null });
+      pushHold();
+      if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 1000);
+    } else if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 300);
+  }, [aimZoom, pushHold]);
+  /** A Parts row's part on the model: the uploaded model's part whose name matches, or the sample earbud's. */
+  const partOfRow = useCallback((row: number): string | null => {
+    const demo = demoRef.current;
+    if (demo?.model) {
+      const r = demo.sections.find((x) => x.id === "how")?.rows[row];
+      return r ? matchPart(r.a, demo.model.partNames ?? Object.keys(demo.model.parts)) : null;
+    }
+    if (demo) return null;
+    return TOPICS[topicIndex("how")].rows[row]?.part ?? null;
+  }, []);
+
   const zoomOut = useCallback(() => {
     const s = ix.current;
     if (!s.zoomed) return false;
@@ -931,7 +967,8 @@ export default function Kiosk() {
       } else if (s.screen === "hub") {
         // Nobody here (no hand, touch or mouse for PRESENT_MS): play the idle show, built from the demo's own content.
         // A visit left unfinished is still cleared after RESET_MS, below; the show just doesn't wait for it.
-        const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
+        // The built-in sample also shows its company name.
+        const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, brand: PRODUCT.brand, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
         if (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms) {
           s.scene = s.scene < 0 ? 0 : (s.scene + 1) % scenes.length;
           s.lastCycle = now;
@@ -941,9 +978,11 @@ export default function Kiosk() {
           s.activeRow = scene.row ?? null;
           setActiveRow(scene.row ?? null);
           setAttractScene(scene);
+          // Parts: zoom in on that part; every other scene shows the whole product.
+          showZoom(scene.kind === "part" && scene.row !== undefined ? partOfRow(scene.row) : null);
         }
       }
-      if (session.current.start && !s.present && !(s.zoomed && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
+      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
         resetVisitor();
       }
@@ -957,7 +996,7 @@ export default function Kiosk() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [pickTopic, resetVisitor]);
+  }, [pickTopic, resetVisitor, showZoom, partOfRow]);
 
   // ---- Fit the 1280×720 artboard to any screen -----------------------------
   useEffect(() => {

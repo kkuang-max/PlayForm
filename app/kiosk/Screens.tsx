@@ -608,7 +608,28 @@ const PersonIcon = () => (
   </svg>
 );
 
-/** The idle tour's invitation, along the bottom in place of the visitor buttons. */
+/** The idle show's words on the right: they change scene by scene, each line easing in after the one before. */
+function AttractSide({ scene }: { scene: AttractScene }) {
+  return (
+    <section key={scene.id} className={styles.attractSide} data-kind={scene.kind} aria-live="polite">
+      {scene.kicker && <span className={styles.attractKicker}>{scene.kicker}</span>}
+      <h2 className={styles.attractTitle}>{scene.title}</h2>
+      {scene.sub && <p className={styles.attractSub}>{scene.sub}</p>}
+      {!!scene.items?.length && (
+        <dl className={styles.attractSpecs}>
+          {scene.items.map((x, i) => (
+            <div key={i} className={styles.attractSpec} style={{ animationDelay: `${700 + i * 900}ms` }}>
+              <dt>{x.a}</dt>
+              {x.b && <dd>{x.b}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** The idle show's invitation, along the bottom in place of the visitor buttons. */
 function AttractBeckon() {
   return (
     <div className={styles.attractBeckon} aria-hidden="true">
@@ -630,8 +651,8 @@ export function Hub(props: {
   accent: string;
   guide: { title: string; sub: string; tip: boolean };
   attract: boolean;
-  /** Nobody at the kiosk: the idle tour's current scene (lib/attract.ts). The page shows as usual; the buttons and
-   *  hints for visitors make way for an invitation to step up. */
+  /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts). The page's own text, tabs and buttons make
+   *  way for the show's words on the right and an invitation to step up. */
   attractScene?: AttractScene | null;
   onTeam: () => void;
   onBrochure: () => void;
@@ -696,13 +717,13 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? "" : undefined}>
-      {/* The idle tour (nobody at the kiosk): the kiosk walks through its own pages; it invites people over. */}
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
+      {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
       {props.attractScene && <AttractBeckon />}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
-      {!zoomPart && (
+      {!zoomPart && !props.attractScene && (
         <nav className={styles.hubTabs} aria-label="Pages">
           {[{ id: "what", label: "OVERVIEW" }, { id: "how", label: "PARTS" }, { id: "specs", label: "KEY SPECS" }].map((x) => {
             const on = isOverview ? x.id === "what" : t.id === x.id;
@@ -754,7 +775,9 @@ export function Hub(props: {
         </HandButton>
       )}
 
-      {focusPart && !isOverview && !edit ? (
+      {props.attractScene ? (
+        <AttractSide scene={props.attractScene} />
+      ) : focusPart && !isOverview && !edit ? (
       <section key={`part-${focusPart}`} className={styles.panel} data-panel="" aria-live="polite">
         <span className={styles.panelKicker}>{zoomPart ? "ZOOMED IN" : "PARTS"}</span>
         <h1 className={styles.panelTitle}>{focusName}</h1>
