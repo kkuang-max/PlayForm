@@ -16,19 +16,20 @@ export const liveNearest = new WeakMap<HTMLCanvasElement, (x: number, y: number)
 /** Where a named part is on screen right now (for centring a zoom on it). */
 export const liveBox = new WeakMap<HTMLCanvasElement, (part: string) => { l: number; t: number; r: number; b: number } | null>();
 
-type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number };
+type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number; spin?: number };
 
 const SIZE = 460; // CSS px, the same box as the sample earbud
 const SWAY_S = 14; // one sway cycle, as the sample earbud
 const EASE = 3.5; // how fast explode / camera moves settle (per second)
+const SPIN_EASE = 1.4; // Parts / Key specs: how fast the model turns to where the visitor swiped it (slow and smooth)
 
-export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1 }: Props) {
+export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1, spin = 0 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const target = useRef({ part, mode, paused, glow, frozen, zoomScale });
+  const target = useRef({ part, mode, paused, glow, frozen, zoomScale, spin });
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    target.current = { part, mode, paused, glow, frozen, zoomScale };
-  }, [part, mode, paused, glow, frozen, zoomScale]);
+    target.current = { part, mode, paused, glow, frozen, zoomScale, spin };
+  }, [part, mode, paused, glow, frozen, zoomScale, spin]);
   const failRef = useRef(onFail);
   useEffect(() => {
     failRef.current = onFail;
@@ -153,7 +154,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
         const k = 1 - Math.exp(-dt * EASE);
-        const { part: want, mode: how, paused: hold, glow: glowing, frozen, zoomScale: zs } = target.current;
+        const { part: want, mode: how, paused: hold, glow: glowing, frozen, zoomScale: zs, spin: spun } = target.current;
         const litName = want && want !== "Whole product" && want !== "None" ? want : null;
         const focus = info.find((p) => p.name === litName);
         const glowName = glowing && glowing !== "Whole product" && glowing !== "None" ? glowing : null;
@@ -194,7 +195,9 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         if (how === "Slow turn" && shownHow !== "Slow turn") turn = pivot.rotation.y;
         shownHow = how;
         if (how === "Slow turn" && !hold) turn += dt * ((Math.PI * 2) / 20);
-        const sway = how === "Slow turn" ? turn : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
+        // Parts and Key specs (Explode apart): no sway of its own; it turns only where the visitor swipes or drags it.
+        const userTurn = how === "Explode apart";
+        const sway = how === "Slow turn" ? turn : userTurn ? spun : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
         // Leaving the slow turn (Overview → Parts), the model may have turned round many times: it eases back the
         // short way (under half a turn), not by unwinding every turn it made.
         let gap = sway - pivot.rotation.y;
@@ -202,7 +205,9 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
           gap = ((gap % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
           pivot.rotation.y = sway - gap; // the same way round, counted within a turn of the sway
         }
-        if (!hold) pivot.rotation.y += gap * (how === "Slow turn" ? 1 : k);
+        // A visitor's swipe turns it slowly and smoothly, even with their hand resting over the model.
+        if (userTurn) pivot.rotation.y += gap * (1 - Math.exp(-dt * SPIN_EASE));
+        else if (!hold) pivot.rotation.y += gap * (how === "Slow turn" ? 1 : k);
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.

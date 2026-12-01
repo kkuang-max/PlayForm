@@ -43,6 +43,13 @@ const TAU_EXPLODE = 0.35; // easing time constant (s) for the earbud coming apar
 
 // Hold and pinch on the 3D model.
 const HOLD_MS = { hand: 300, mouse: 120 }; // resting over the model this long stops it turning
+// Parts / Key specs: a quick sideways swipe of the hand over the model turns it a step (slowly and smoothly; the turn
+// itself is eased in LiveModel). The mouse or a finger can also drag it round.
+const SPIN_STEP = 0.7; // radians per swipe (about 40°)
+const FLICK_MS = 380; // the swipe has to happen within this long…
+const FLICK_SHARE = 0.16; // …and cover this share of the model area's width, mostly sideways
+const FLICK_REST_MS = 600; // then a pause before the next swipe counts
+const DRAG_RATE = 0.008; // radians per screen px when dragging
 const PART_SETTLE_MS = [220, 90]; // hand, mouse: stay on a part this long before it lights up
 const PART_LEAVE_MS = [350, 150]; // hand, mouse: off the parts this long before the light goes out
 const HOLD_GRACE_MS = 450; // keep holding through brief slips off the model
@@ -202,6 +209,11 @@ export default function Kiosk() {
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
   const [raising, setRaising] = useState(false); // nobody using it yet: a hand is being held up to start
+  const [spin, setSpin] = useState(0); // Parts / Key specs: how far the visitor has turned the model (radians)
+  const spinRef = useRef(0);
+  useEffect(() => {
+    spinRef.current = spin;
+  }, [spin]);
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
@@ -312,6 +324,9 @@ export default function Kiosk() {
     scene: -1, // the idle show's scene (-1: start from the first)
     showZoom: false, // the idle show (not a visitor) is zoomed in on a part
     raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
+    flick: [] as { t: number; x: number; y: number }[], // Parts / Key specs: the hand's recent path over the model
+    flickUntil: 0, // no new swipe-to-turn before this
+    drag: null as { x: number; from: number } | null, // the mouse or a finger dragging the model round
     showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
@@ -373,6 +388,7 @@ export default function Kiosk() {
     (i: number, byVisitor = true) => {
       const n = TOPICS.length;
       i = ((i % n) + n) % n;
+      if (!PART_TOPICS.has(TOPICS[i].id)) setSpin(0); // back on the Overview, the model faces front again
       if (i !== ix.current.topic) {
         // A new topic starts with no row picked (re-picking the same topic keeps it).
         setActiveRow(null);
@@ -407,7 +423,8 @@ export default function Kiosk() {
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
     clearTimeout(ix.current.showTimer);
-    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1, showZoom: false });
+    Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1, showZoom: false, drag: null, flick: [] });
+    setSpin(0);
     setHold(NO_HOLD);
     ix.current.screen = "hub";
     setScreen("hub");
@@ -579,6 +596,27 @@ export default function Kiosk() {
     pushHold();
   }, [topic, screen, pushHold]);
 
+  // ---- Turning the model on Parts / Key specs -------------------------------
+  /** A quick sideways swipe of the hand over the model turns it a step that way (right swipe: the front moves right). */
+  const flickToTurn = useCallback((x: number, y: number, now: number) => {
+    const s = ix.current;
+    if (s.screen !== "hub" || !PART_TOPICS.has(TOPICS[s.topic].id) || s.zoomed || !overModel(x, y)) {
+      s.flick = [];
+      return;
+    }
+    s.flick.push({ t: now, x, y });
+    while (s.flick.length && now - s.flick[0].t > FLICK_MS) s.flick.shift();
+    if (now < s.flickUntil || s.flick.length < 2) return;
+    const zone = document.querySelector("[data-model-zone]")?.getBoundingClientRect();
+    if (!zone) return;
+    const dx = x - s.flick[0].x, dy = y - s.flick[0].y;
+    if (Math.abs(dx) > zone.width * FLICK_SHARE && Math.abs(dy) < Math.abs(dx) * 0.7) {
+      setSpin((v) => v + Math.sign(dx) * SPIN_STEP);
+      s.flickUntil = now + FLICK_REST_MS;
+      s.flick = [];
+    }
+  }, []);
+
   // ---- Pointing: whatever the hand (or mouse) is over ------------------------
   // Hands press things by holding still over them (dwell); the mouse only dwells on topics and clicks the rest.
   const pointAt = useCallback((x: number, y: number, source: "hand" | "mouse", now: number) => {
@@ -603,6 +641,7 @@ export default function Kiosk() {
     cursor?.toggleAttribute("data-over", !!target);
     cursor?.toggleAttribute("data-dwelling", !!target && !s.dwellFired);
     updateHold(x, y, source, now);
+    if (source === "hand" && !swipeModeRef.current) flickToTurn(x, y, now);
 
     // In swipe mode a hand picks rows by swiping, so its pointer doesn't also hover them.
     if (source === "hand" && swipeModeRef.current) return;
@@ -639,7 +678,7 @@ export default function Kiosk() {
       setActiveRow(row);
     }
     if (part !== null || !s.holding) pushHold();
-  }, [updateHold, pushHold]);
+  }, [updateHold, pushHold, flickToTurn]);
 
   const pointerGone = useCallback(() => {
     const s = ix.current;
@@ -818,6 +857,13 @@ export default function Kiosk() {
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const now = performance.now();
+      // Dragging the model on Parts / Key specs turns it with the pointer.
+      const drag = ix.current.drag;
+      if (drag && e.isPrimary && e.buttons) {
+        setSpin(drag.from + (e.clientX - drag.x) * DRAG_RATE);
+        markPresent(now);
+        return;
+      }
       // While the idle show plays, a mouse just moving (say, the presenter's) doesn't count as a visitor: a click, a
       // touch or a raised hand does. Once someone is using the kiosk, moving the mouse keeps them here.
       if (!ix.current.present && e.pointerType === "mouse") return;
@@ -828,6 +874,10 @@ export default function Kiosk() {
     const down = (e: PointerEvent) => {
       const now = performance.now();
       markPresent(now);
+      const s = ix.current;
+      if (e.isPrimary && s.screen === "hub" && PART_TOPICS.has(TOPICS[s.topic].id) && !s.zoomed && overModel(e.clientX, e.clientY)) {
+        s.drag = { x: e.clientX, from: spinRef.current };
+      }
       // Taps: pick the row or model part under the finger (touch has no hover).
       if (e.pointerType === "touch") pointAt(e.clientX, e.clientY, "mouse", now);
     };
@@ -915,8 +965,11 @@ export default function Kiosk() {
     window.addEventListener("touchstart", touchStart, { passive: true });
     window.addEventListener("touchmove", touchMove, { passive: false });
     window.addEventListener("touchend", touchEnd);
+    const dragEnd = () => { ix.current.drag = null; };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", dragEnd);
+    window.addEventListener("pointercancel", dragEnd);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
@@ -928,6 +981,8 @@ export default function Kiosk() {
       window.removeEventListener("touchmove", touchMove);
       window.removeEventListener("touchend", touchEnd);
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", dragEnd);
+      window.removeEventListener("pointercancel", dragEnd);
       window.removeEventListener("pointerdown", down);
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", up);
@@ -1039,10 +1094,10 @@ export default function Kiosk() {
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "TOUCH OR HOVER OVER A PART", sub: "On the model or in the list: the other lights up too" }
+      ? { title: "TOUCH OR HOVER OVER A PART", sub: "Drag the model sideways to turn it" }
       : swipeMode
         ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
-        : { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up" };
+        : { title: "POINT AT A PART OR A ROW", sub: "Swipe sideways over the model to turn it" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
@@ -1086,6 +1141,7 @@ export default function Kiosk() {
             activeRow={activeRow}
             modelPart={modelPart}
             hold={hold}
+            spin={spin}
             onRow={(i) => { ix.current.activeRow = i; ix.current.rowFromHover = false; setActiveRow(i); }}
             explode={explode}
             accent={ACCENT}
