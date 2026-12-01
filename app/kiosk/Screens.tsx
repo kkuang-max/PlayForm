@@ -859,13 +859,13 @@ export function Hub(props: {
       </section>
       )}
 
-      {/* The ways to follow up, together along the bottom (Talk to our team used to sit top right). The business
-          portal's preview leaves the bar out: its sidebar opens those screens, and its warnings sit here instead. */}
+      {/* The ways to follow up, together in a bar at the top (the page tabs are along the bottom). The business
+          portal's preview leaves the bar out: its sidebar opens those screens. */}
       {!props.editorPreview && (
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />
-          GET DIGITAL BROCHURE
+          DIGITAL BROCHURE
         </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onContact}>
           <TeamIcon />

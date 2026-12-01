@@ -3262,38 +3262,71 @@ video.camVideo {
 /* ---- Pages along the bottom, follow-up buttons along the top ----
    The three page tabs sit at the bottom, under the Back / Next buttons; Get digital brochure and Contact our team move
    to a bar at the top centre (clear of the camera view in the top-left corner), with the hint line under it. */
+/* Matched bookends: the contact bar at the top and the page tabs at the bottom are the same pill, 600 × 56, centred,
+   20 px from the edge, with the same border and background. */
 .hub .hubTabs {
   top: auto;
-  bottom: 16px;
-  left: 64px;
-  right: 64px;
-  height: 52px; /* the same height as the contact bar at the top */
+  bottom: 20px;
+  left: 50%;
+  right: auto;
+  width: 600px;
+  height: 56px;
   box-sizing: border-box;
-  transform: none;
-  gap: 6px;
+  transform: translateX(-50%);
+  gap: 4px;
   padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 17, 30, 0.55);
 }
 
-/* The page tabs along the bottom share the width equally and are taller: big targets to hold a hand over. */
 .hub .hubTabs .hubTab {
   flex: 1;
-  height: 42px;
-  font-size: 12px;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #a7aec6;
+}
+
+.hub .hubTabs .hubTab[data-current] {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .stage .hubActions {
-  top: 16px;
+  top: 20px;
   bottom: auto;
   left: 50%;
   right: auto;
-  width: 640px;
-  height: 52px;
-  padding: 4px;
+  width: 600px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0;
+  gap: 0;
+  align-items: center;
   transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 17, 30, 0.55);
+}
+
+.stage .hubActions .pillBtn {
+  height: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  border-radius: 999px;
+}
+
+.stage .hubActions .pillBtn + .pillBtn::before {
+  left: 0;
+  top: 19px;
+  bottom: 19px;
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .hub .hubHint {
-  top: 80px;
+  top: 86px;
 }
 
 /* Contact, brochure and talk-to-the-team screens: Back sits lower, level with the form's Submit button. */
@@ -3305,6 +3338,7 @@ video.camVideo {
 .hub[data-editing] .hubTabs {
   left: 50%;
   right: auto;
+  width: auto;
   transform: translateX(-50%);
 }
 
