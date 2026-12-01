@@ -54,11 +54,6 @@ const SendIcon = () => (
     <path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" />
   </svg>
 );
-const BackIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M19 12H5M11 6l-6 6 6 6" />
-  </svg>
-);
 const BadgeIcon = ({ size = 44 }: { size?: number }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img src="/icons/badge.svg" width={size} height={size} alt="" aria-hidden="true" />
@@ -922,9 +917,10 @@ type SendProps = {
 };
 
 function BackLink({ onBack }: { onBack: () => void }) {
+  // Bottom left, in the same place and style as the demo pages' Back button, so it's as easy to hold a hand over.
   return (
-    <HandButton className={styles.backLink} onClick={onBack}>
-      <BackIcon /> BACK TO EXPLORING
+    <HandButton className={`${styles.navBtn} ${styles.navBack} ${styles.navBackLow}`} onClick={onBack} label="Back to exploring">
+      <span aria-hidden="true">←</span> BACK
     </HandButton>
   );
 }

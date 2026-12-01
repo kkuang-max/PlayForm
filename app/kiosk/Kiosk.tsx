@@ -32,6 +32,7 @@ const RESET_STAFF_MS = 180000; // they were told to look around while staff come
 // above the wrist), in the top part of the camera's view, close enough to be someone at the kiosk rather than someone
 // walking past, and held up for a moment. Once someone is using it, any hand works as before.
 const RAISE_MS = 900; // held up this long
+const RESET_KEY_MS = 450; // staff: Space twice within this long starts over (back to the idle show)
 const RAISE_MIN_SIZE = 0.06; // wrist to middle knuckle, as a share of the camera's height (smaller: too far away)
 const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -316,6 +317,7 @@ export default function Kiosk() {
     scene: -1, // the idle show's scene (-1: start from the first)
     showZoom: false, // the idle show (not a visitor) is zoomed in on a part
     raiseSince: 0, // nobody using the kiosk: when a hand was first seen raised (0 = not raised)
+    lastSpace: 0, // staff: when Space was last pressed (twice quickly starts over)
     showTimer: 0 as number | ReturnType<typeof setTimeout>, // the idle show's next zoom step
     hasPos: false,
     x: 0,
@@ -362,6 +364,13 @@ export default function Kiosk() {
       s.present = true;
       s.scene = -1; // the show starts from the top next time nobody is here
       setAttractScene(null);
+      // Whatever page the idle show was on, a visitor starts on the Overview.
+      if (s.topic !== DEFAULT_TOPIC) {
+        s.topic = DEFAULT_TOPIC;
+        s.activeRow = null;
+        setTopic(DEFAULT_TOPIC);
+        setActiveRow(null);
+      }
       clearTimeout(s.showTimer);
       if (s.showZoom) {
         // The show was zoomed in on a part: the visitor starts with the whole product.
@@ -418,6 +427,16 @@ export default function Kiosk() {
     pickTopic(DEFAULT_TOPIC, false);
     bump();
   }, [pickTopic, bump]);
+
+  /** Back to the idle show: the visit is cleared and the kiosk waits for the next person (Space twice). */
+  const startOver = useCallback(() => {
+    resetVisitor();
+    const s = ix.current;
+    s.present = false;
+    s.lastActive = 0;
+    s.lastCycle = performance.now();
+    setPresent(false);
+  }, [resetVisitor]);
 
   const updateSession = useCallback(
     (patch: Partial<Session>) => {
@@ -703,7 +722,6 @@ export default function Kiosk() {
       }
       s.raiseSince = 0;
       setRaising(false);
-
       if (!hand) {
         const swipe = teach || !swiping ? null : swipes.current?.lost(now);
         if (swipe) onSwipe(swipe.dir);
@@ -836,7 +854,7 @@ export default function Kiosk() {
       if (e.pointerType === "touch") pointAt(e.clientX, e.clientY, "mouse", now);
     };
     // Staff shortcuts are chords on C (held) so a visitor can't trigger them by accident:
-    // C + Space camera on/off · C + Option/Alt + Space camera view · C + S swipe mode.
+    // C + Space camera on/off · C + Option/Alt + Space camera view · C + S swipe mode. Space twice: start over.
     const held = new Set<string>();
     const up = (e: KeyboardEvent) => held.delete(e.code);
     const blur = () => held.clear();
@@ -845,6 +863,16 @@ export default function Kiosk() {
       // Staff shortcuts (full screen, camera…) don't count as a visitor, so they don't stop the idle show. The arrow
       // keys act as swipes, which do.
       held.add(e.code);
+      // Space twice quickly (without C): start over, back to the idle show.
+      if (e.code === "Space" && !held.has("KeyC") && !e.repeat) {
+        e.preventDefault();
+        const t = performance.now();
+        if (t - ix.current.lastSpace < RESET_KEY_MS) {
+          ix.current.lastSpace = 0;
+          startOver();
+        } else ix.current.lastSpace = t;
+        return;
+      }
       if (held.has("KeyC") && e.code === "Space") {
         e.preventDefault();
         if (e.altKey) setShowSelf((v) => !v);
@@ -938,7 +966,7 @@ export default function Kiosk() {
       window.removeEventListener("blur", blur);
       document.documentElement.removeEventListener("pointerleave", pointerGone);
     };
-  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold]);
+  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold]);
 
   // ---- Frame loop: dwell, time per topic, attract loop, reset, explode easing ----
   useEffect(() => {
@@ -1003,7 +1031,7 @@ export default function Kiosk() {
           showZoom(scene.kind === "part" ? (scene.part ?? null) : null);
         }
       }
-      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
+      if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen !== "hub" ? RESET_STAFF_MS : RESET_MS)) {
         s.lastCycle = now;
         resetVisitor();
       }
@@ -1034,25 +1062,25 @@ export default function Kiosk() {
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "TOUCH A BUTTON", sub: "Or swipe left to explore" }
+      ? { title: "TOUCH A BUTTON", sub: "The buttons below open the other pages" }
       : swipeMode
         ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
-        : { title: "HOLD A HAND OVER A BUTTON", sub: "It opens after a second" };
+        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The buttons below open the other pages" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "TOUCH OR HOVER OVER A PART", sub: "On the model or in the list: the other lights up too" }
+      ? { title: "SPREAD TWO FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together, or scroll down, to zoom back out" }
       : swipeMode
         ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
-        : { title: "POINT AT A PART OR A ROW", sub: "The matching part and details light up" };
+        : { title: "SPREAD YOUR FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together to zoom back out · point at a piece to light it up" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "PINCH IN TO ZOOM BACK OUT", sub: camOk ? "Bring your thumb and finger together, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH YOUR FINGERS TOGETHER TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
         ? { title: "SPREAD YOUR FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;

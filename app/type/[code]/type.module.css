@@ -1,5 +1,9 @@
+/* The page scrolls on its own (the site locks html / body for the kiosk), so the Send button can always be reached. */
 .page {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 28px 20px 40px;
   box-sizing: border-box;
