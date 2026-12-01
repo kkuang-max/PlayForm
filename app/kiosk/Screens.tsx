@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
 import type { AttractScene } from "@/lib/attract";
 import { demoSpec } from "@/lib/demoFill";
@@ -14,6 +14,8 @@ import { matchPart, type PublishedDemo } from "@/lib/published";
 import Model3D from "./Model3D";
 import LiveModel from "./LiveModel";
 import styles from "./kiosk.module.css";
+import { announce } from "../a11y/announce";
+import { focusIsLost, focusQuietly, useFocusWhenLost } from "../a11y/focus";
 
 // Hold a hand over anything marked data-dwell for that many ms and it activates (Kiosk.tsx runs it).
 // Topics also open when the mouse rests on them (data-dwell-mouse), as in the design.
@@ -62,6 +64,10 @@ const BadgeIcon = ({ size = 44 }: { size?: number }) => (
 // ---- What the business portal published ------------------------------------------
 /** The demo published from /business, or null to show the built-in Orbit Earbuds content. */
 export const DemoContext = createContext<PublishedDemo | null>(null);
+/** Screen readers and keyboards (the visitor kiosk only; the portal's preview keeps the defaults, so nothing changes
+ *  there). manageFocus: move focus to the new screen's heading when a screen change drops it. assistive: someone is
+ *  using a keyboard or a screen reader on this visit (Kiosk.tsx decides), so give them time and keep focus with them. */
+export const KioskA11yContext = createContext({ manageFocus: false, assistive: false });
 /** The published model file, once loaded, for the live 3D view. */
 export const ModelFileContext = createContext<{ name: string; data: ArrayBuffer } | null>(null);
 /** The product's name: what the portal filled in (maybe nothing yet), or the built-in sample's when nothing was published. */
@@ -156,12 +162,18 @@ export type HubEdit = {
  *  over the dimmed, blurred preview, and the typing happens there. The business portal's preview turns it on. */
 export const BigEditContext = createContext(false);
 
-function EditText({ value, onChange, className, placeholder, label, onFocus, autoFocus, onMove, max, fits }: {
+// When the mouse (or a finger) last pressed anything: a box focused right after that was clicked, not tabbed to.
+let lastPointerAt = -1e9;
+if (typeof window !== "undefined") window.addEventListener("pointerdown", () => { lastPointerAt = performance.now(); }, true);
+
+function EditText({ value, onChange, className, placeholder, label, a11yLabel, onFocus, autoFocus, onMove, max, fits }: {
   value: string;
   onChange: (v: string) => void;
   className: string;
   placeholder: string;
   label: string;
+  /** What a screen reader calls the box, when the visible label repeats (e.g. "Selling point 2 of 3"). */
+  a11yLabel?: string;
   onFocus?: () => void;
   autoFocus?: boolean;
   onMove?: (by: -1 | 1) => void;
@@ -172,6 +184,15 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const big = useContext(BigEditContext);
+  const name = a11yLabel ?? label;
+  // Keyboard and screen reader use of the larger box: Tab reaches Done, and closing it puts focus back on the small box
+  // (only when the box was reached by keyboard, so a mouse user's page looks exactly as before).
+  const uid = useId();
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const bigRef = useRef<HTMLTextAreaElement>(null);
+  const byKeyboard = useRef(false); // the larger box was opened by tabbing to the small one (or VoiceOver moving there)
+  const noReopen = useRef(false); // focus coming back to the small box after closing: don't open the larger one again
+  const lastFull = useRef(0);
   const [full, setFull] = useState(false); // the last keystroke was refused: no room left
   // The larger box: where it opens (beside the small one, on screen), while it is open.
   const [at, setAt] = useState<{ left: number; top: number; width: number; above: boolean; dim: { left: number; top: number; width: number; height: number } } | null>(null);
@@ -190,20 +211,23 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     // Longer text that wouldn't fit is refused (React puts the box back as it was); shorter text always goes in.
     if (fits && ref.current && v.length > value.length && !fits(v, ref.current)) {
       setFull(true);
+      // Said on every refused key (at most every 1.5 s), not just the first: the tip on screen doesn't change.
+      if (Date.now() - lastFull.current > 1500) { lastFull.current = Date.now(); announce("Out of space", { force: true }); }
       return;
     }
     setFull(false);
     onChange(v);
   };
-  const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>, close?: () => void) => {
+  const keys = (e: ReactKeyboardEvent<HTMLTextAreaElement>, close?: (restore: boolean) => void) => {
     if (e.key === "Enter" || e.key === "Escape") {
       e.preventDefault();
-      close?.();
+      close?.(byKeyboard.current);
     }
-    // While the larger box is open, Tab doesn't move on to another box: Enter, Esc or Done finishes first.
+    // While the larger box is open, Tab doesn't move on to another box: Enter, Esc or Done finishes first. Tab goes to
+    // Done (so a keyboard or screen reader can reach it); Tab from Done comes back here and shakes the box.
     if (close && e.key === "Tab") {
       e.preventDefault();
-      nudge();
+      doneRef.current?.focus();
     }
     if (onMove && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
@@ -221,10 +245,15 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     const c = (el.closest("[data-stage]")?.parentElement ?? el).getBoundingClientRect();
     setAt({ left, top: above ? r.top - 10 : r.bottom + 10, width, above, dim: { left: c.left, top: c.top, width: c.width, height: c.height } });
   };
-  const closeBig = () => {
+  /** restore: closed from the keyboard, so focus goes back to the small box (without opening the larger one again). */
+  const closeBig = (restore = false) => {
     setAt(null);
     setFull(false);
     setNudged(false);
+    if (restore) {
+      noReopen.current = true;
+      requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
+    }
   };
   // Tab while the larger box is open doesn't move to another box: the box shakes and says how to finish.
   const [nudged, setNudged] = useState(false);
@@ -234,6 +263,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     requestAnimationFrame(() => setNudged(true));
     clearTimeout(nudgeTimer.current);
     nudgeTimer.current = setTimeout(() => setNudged(false), 1600);
+    announce("Finish this box first: Enter, Done or Escape");
   };
   const tip = "Out of space";
   return (
@@ -245,15 +275,21 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
       data-big-open={at ? "" : undefined}
       value={value}
       placeholder={placeholder}
-      aria-label={label}
+      aria-label={name}
+      aria-haspopup={big ? "dialog" : undefined}
       maxLength={max}
       spellCheck
-      onFocus={() => { onFocus?.(); openBig(); }}
+      onFocus={() => {
+        onFocus?.();
+        if (noReopen.current) { noReopen.current = false; return; }
+        byKeyboard.current = performance.now() - lastPointerAt > 800;
+        openBig();
+      }}
       onBlur={() => { if (!at) setFull(false); }}
       onChange={(e) => commit(e.target.value)}
       onKeyDown={(e) => keys(e)}
     />
-    {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
+    {full && !at && <span className={styles.fitTip} data-editor-only="">{tip}</span>}
     {at && createPortal(
       // Catches every click outside the box: it finishes the box, and goes no further, so that click doesn't also open
       // another box (pick the next one with a second click). Only the preview is dimmed.
@@ -265,33 +301,53 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     {at && createPortal(
       <div
         className={styles.bigEdit}
+        role="dialog"
+        aria-modal="true"
+        aria-label={name}
         data-nudged={nudged ? "" : undefined}
         style={{ left: at.left, top: at.top, width: at.width, transform: at.above ? "translateY(-100%)" : undefined }}
         data-editor-only=""
       >
         <div className={styles.bigEditHead}>
           <span>{label}</span>
-          {max ? <span className={styles.bigEditCount} data-near={value.length >= max - 5 ? "" : undefined}>{value.length} / {max}</span> : null}
+          {max ? <span id={`${uid}-count`} className={styles.bigEditCount} data-near={value.length >= max - 5 ? "" : undefined}>{value.length} / {max}<span className="sr-only"> characters used</span></span> : null}
         </div>
         <textarea
+          ref={bigRef}
           className={styles.bigEditText}
           autoFocus
           rows={3}
           value={value}
           placeholder={placeholder}
-          aria-label={`${label} (larger)`}
+          aria-label={name}
+          aria-describedby={[max ? `${uid}-count` : "", !full && !nudged ? `${uid}-hint` : ""].filter(Boolean).join(" ") || undefined}
           maxLength={max}
           spellCheck
           onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected && document.hasFocus()) el.focus(); }); }}
+          onBlur={(e) => {
+            const el = e.currentTarget;
+            // Focus moving to Done (Tab, or VoiceOver's cursor) stays there; anywhere else comes back to the box.
+            if (e.relatedTarget && el.parentElement?.contains(e.relatedTarget as Node)) return;
+            requestAnimationFrame(() => { if (el.isConnected && document.hasFocus()) el.focus(); });
+          }}
           onChange={(e) => commit(e.target.value)}
           onKeyDown={(e) => keys(e, closeBig)}
         />
         <div className={styles.bigEditFoot}>
-          {full ? <span className={styles.bigEditTip} role="status">{tip}</span>
-            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: Enter, Done or click outside</span>
-            : <span className={styles.bigEditHint}>Enter, Esc or click outside to finish · it shows on the kiosk as you type</span>}
-          <button type="button" className={styles.bigEditDone} onMouseDown={(e) => e.preventDefault()} onClick={closeBig}>Done</button>
+          {full ? <span className={styles.bigEditTip}>{tip}</span>
+            : nudged ? <span className={styles.bigEditNudge}>Finish this box first: Enter, Done or click outside</span>
+            : <span id={`${uid}-hint`} className={styles.bigEditHint}>Enter, Esc or click outside to finish · it shows on the kiosk as you type</span>}
+          <button
+            ref={doneRef}
+            type="button"
+            className={styles.bigEditDone}
+            onMouseDown={(e) => e.preventDefault()}
+            // A click (detail 1+) closes as before; a keyboard or VoiceOver press (detail 0) also puts focus back.
+            onClick={(e) => closeBig(e.detail === 0)}
+            onKeyDown={(e) => { if (e.key === "Tab") { e.preventDefault(); bigRef.current?.focus(); nudge(); } }}
+          >
+            Done
+          </button>
         </div>
       </div>,
       // In full screen only the full-screen preview shows, so the box goes in there.
@@ -323,7 +379,7 @@ const BLOCK_DETAIL: Record<BlockType, string> = {
 /** A block as visitors see it (empty blocks show nothing). */
 function ShowBlock({ b }: { b: Block }) {
   if (!b.text.trim() && !(b.detail ?? "").trim()) return null;
-  if (b.type === "headline") return <h1 className={styles.panelTitle}>{b.text}</h1>;
+  if (b.type === "headline") return <h2 className={styles.panelTitle}>{b.text}</h2>;
   if (b.type === "spec")
     return (
       <div className={styles.blockSpec} data-id={b.id}>
@@ -341,9 +397,11 @@ function ShowBlock({ b }: { b: Block }) {
 
 /** A block in the business portal's preview: its text typed in place, with small tools (move, detail, remove) that
  *  show on hover or focus. */
-function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: boolean; edit: NonNullable<HubEdit["blocks"]> }) {
+function EditBlock({ b, first, last, edit, n, total }: { b: Block; first: boolean; last: boolean; edit: NonNullable<HubEdit["blocks"]>; n: number; total: number }) {
   const kind = kindOf(b.type);
   const spec = b.type === "spec";
+  // Screen readers: number the boxes when a kind repeats ("Selling point 2 of 3"); what's on screen doesn't change.
+  const nth = total > 1 ? ` ${n}` : "";
   const move = (by: -1 | 1) => { if (!(by < 0 ? first : last)) edit.onMove(b.id, by); };
   return (
     <div className={`${spec ? styles.blockSpec : styles.block} ${styles.editBlock}`} data-type={b.type}>
@@ -352,6 +410,7 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
         value={b.text}
         placeholder={kind.placeholder}
         label={kind.label}
+        a11yLabel={total > 1 ? `${kind.label} ${n} of ${total}` : undefined}
         max={BLOCK_MAX[b.type][0]}
         fits={kind.detail ? (v, el) => overviewFits(el, b, "text", v) : undefined}
         autoFocus={edit.focusId === b.id}
@@ -364,6 +423,7 @@ function EditBlock({ b, first, last, edit }: { b: Block; first: boolean; last: b
           value={b.detail ?? ""}
           placeholder={spec ? "Value" : "Description"}
           label={`${kind.label} ${spec ? "value" : "detail"}`}
+          a11yLabel={`${kind.label}${nth} ${spec ? "value" : "detail"}`}
           max={BLOCK_MAX[b.type][1]}
           fits={(v, el) => overviewFits(el, b, "detail", v)}
           onChange={(v) => edit.onDetail(b.id, v)}
@@ -607,7 +667,7 @@ const PersonIcon = () => (
 /** The idle show's words on the right: they change scene by scene, each line easing in after the one before. */
 function AttractSide({ scene }: { scene: AttractScene }) {
   return (
-    <section key={scene.id} className={styles.attractSide} data-kind={scene.kind} aria-live="polite">
+    <section key={scene.id} className={styles.attractSide} data-kind={scene.kind}>
       {scene.kicker && <span className={styles.attractKicker}>{scene.kicker}</span>}
       <h2 className={styles.attractTitle}>{scene.title}</h2>
       {scene.sub && <p className={styles.attractSub}>{scene.sub}</p>}
@@ -660,12 +720,20 @@ export function Hub(props: {
   onContact: () => void;
   /** Business portal preview only: edit the topic's text in place. */
   edit?: HubEdit;
+  /** Visitor kiosk only: a keyboard or screen reader starts a visit from the idle show (VoiceOver has no hand to raise). */
+  onStart?: () => void;
+  /** Visitor kiosk only: zoom back out of a part without a pinch (keyboard and screen readers). */
+  onZoomOut?: () => void;
+  /** The name screen readers give the page tabs (the portal has its own "Pages" list). */
+  navLabel?: string;
   /** Business portal preview only: leave out what's only there to guide visitors: the instructions (hold a hand
    *  over…), the Explore the parts / Back to overview button, the Key specs / Parts toggle and the follow-up bar (the
    *  portal's sidebar switches between those). */
   editorPreview?: boolean;
 }) {
   const demo = useContext(DemoContext);
+  const { manageFocus, assistive } = useContext(KioskA11yContext);
+  const productName = useProductName();
   const base = TOPICS[props.topic];
   const view = viewOf(base.id); // Overview or Explore the parts
   const edit = props.edit;
@@ -725,20 +793,49 @@ export function Hub(props: {
   const showBlock = (b: Block) => {
     if (!be && !b.text.trim() && !b.detail?.trim()) return null; // nothing written: nothing shown
     const i = blocks.indexOf(b);
-    return be ? <EditBlock key={b.id} b={b} first={i === 0} last={i === blocks.length - 1} edit={be} /> : <ShowBlock key={b.id} b={b} />;
+    const same = blocks.filter((x) => x.type === b.type);
+    return be ? <EditBlock key={b.id} b={b} first={i === 0} last={i === blocks.length - 1} edit={be} n={same.indexOf(b) + 1} total={same.length} /> : <ShowBlock key={b.id} b={b} />;
   };
+  // Screen readers (visitor kiosk only): each page has one heading to land on. A page change that takes focus away
+  // (the button pressed is gone) moves it to the new page's heading, or to the part's name when zoomed in on a part.
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const partH = useRef<HTMLHeadingElement>(null);
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // Zooming back out: back to the row that was zoomed in on (before the page heading below gets a turn).
+  const wasZoomed = useRef(false);
+  useEffect(() => {
+    if (wasZoomed.current && !zoomPart && manageFocus && focusIsLost() && props.activeRow !== null) focusQuietly(rowRefs.current[props.activeRow]);
+    wasZoomed.current = !!zoomPart;
+  }, [zoomPart]); // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusWhenLost(zoomPart ? partH : h1, [view.id, t.id, !!zoomPart, !!props.attractScene], manageFocus);
+  const pageName = `${titleCase(productName)}: ${isOverview ? "Overview" : (PAGE_LABEL[t.id] ?? t.label)}`;
+  const partName = (p: string) => (demo ? p : (SAMPLE_PART_NAMES[p] ?? p));
   // The same two buttons, in the same place, on every page: back on the left, forward on the right.
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
     <div ref={hubRef} className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
       {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
-      {props.attractScene && <AttractBeckon raising={!!props.raising} raiseMs={props.raiseMs ?? 900} />}
+      {props.attractScene && (
+        <>
+          {/* Screen readers: the idle show's heading, and a way to start without raising a hand. Neither is drawn
+              (the button shows as a small pill only while it has keyboard focus). */}
+          {manageFocus && <h1 ref={h1} tabIndex={-1} className="sr-only">{titleCase(productName)}</h1>}
+          {props.onStart && (
+            <button type="button" className="sr-only-focusable" onClick={props.onStart}>
+              Start exploring {titleCase(productName)}
+            </button>
+          )}
+          <AttractBeckon raising={!!props.raising} raiseMs={props.raiseMs ?? 900} />
+        </>
+      )}
+      {/* Screen readers: the page's heading (not drawn: the headline on the page is its title). */}
+      {manageFocus && !props.attractScene && !edit && <h1 ref={h1} tabIndex={-1} className="sr-only">{pageName}</h1>}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
       {!zoomPart && !props.attractScene && (
-        <nav className={styles.hubTabs} aria-label="Pages">
+        <nav className={styles.hubTabs} aria-label={props.navLabel ?? "Pages"}>
           {[{ id: "what", label: "OVERVIEW" }, { id: "how", label: "PARTS" }, { id: "specs", label: "KEY SPECS" }].map((x) => {
             const on = isOverview ? x.id === "what" : t.id === x.id;
             return (
@@ -751,11 +848,12 @@ export function Hub(props: {
         </nav>
       )}
 
-      {/* How to use it: one quiet line under the tabs. */}
+      {/* How to use it: a pill just above the page tabs. */}
       {!props.editorPreview && (
-        <div className={styles.hubHint} role="status">
+        <div className={styles.hubHint}>
           <HandIcon />
           <span key={props.guide.title}><b>{props.guide.title.charAt(0) + props.guide.title.slice(1).toLowerCase()}</b> · <span style={props.guide.tip ? { color: props.accent } : undefined}>{props.guide.sub}</span></span>
+          <span className="sr-only">With a keyboard or screen reader: use the page tabs, choose a row to zoom in on its part, and Escape to zoom out.</span>
         </div>
       )}
 
@@ -772,9 +870,16 @@ export function Hub(props: {
         <ProductModel topicId={t.id} accent={props.accent} explode={props.explode} highlight={highlight} glow={glow} rowPart={litPart} zoomPart={zoomPart} interactive={interactive} paused={(interactive && props.hold.holding) || !!zoomPart} frozen={!!zoomPart} zoomScale={zoomPart ? props.hold.scale : 1} />
       </div>
       </div>
+      {/* Screen readers: what the model (a drawing they can't see) shows right now. Read when reached, not spoken. */}
+      {(!demo || demo.model) && (
+        <p className="sr-only">
+          {titleCase(productName)}, shown in 3D:{" "}
+          {zoomPart ? `zoomed in on ${partName(zoomPart)}.` : litPart ? `${partName(litPart)} is lit up.` : interactive ? "pulled apart into its parts." : "turning slowly."}
+        </p>
+      )}
 
       {!zoomPart && !props.editorPreview && back && (
-        <HandButton className={`${styles.navBtn} ${styles.navBack}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(back.to))}>
+        <HandButton className={`${styles.navBtn} ${styles.navBack}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(back.to))} label={`Back to ${back.label}`}>
           <span aria-hidden="true">←</span> {back.label}
         </HandButton>
       )}
@@ -784,7 +889,7 @@ export function Hub(props: {
         </div>
       )}
       {!zoomPart && !props.editorPreview && forward && (
-        <HandButton className={`${styles.navBtn} ${styles.navForward}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(forward.to))}>
+        <HandButton className={`${styles.navBtn} ${styles.navForward}`} ms={DWELL_TOPIC_MS} onClick={() => props.onPick(topicIndex(forward.to))} label={`Next: ${forward.label}`}>
           {forward.label} <span aria-hidden="true">→</span>
         </HandButton>
       )}
@@ -792,9 +897,14 @@ export function Hub(props: {
       {props.attractScene ? (
         <AttractSide scene={props.attractScene} />
       ) : focusPart && !isOverview && !edit ? (
-      <section key={`part-${focusPart}`} className={styles.panel} data-panel="" aria-live="polite">
+      <section key={`part-${focusPart}`} className={styles.panel} data-panel="">
         <span className={styles.panelKicker}>{zoomPart ? "ZOOMED IN" : "PARTS"}</span>
-        <h1 className={styles.panelTitle}>{focusName}</h1>
+        <h2 ref={partH} tabIndex={-1} className={styles.panelTitle}>{focusName}</h2>
+        {/* Keyboard and screen readers: the way out of a zoom without a pinch (Esc does the same). Not drawn unless it
+            has keyboard focus. */}
+        {zoomPart && props.onZoomOut && (
+          <button type="button" className="sr-only-focusable" onClick={props.onZoomOut}>Zoom out, back to all parts</button>
+        )}
         <div className={styles.partDetail}>
           {focusText?.hover && <span className={styles.partDetailLead}>{focusText.hover}</span>}
           {/* Parts: what the part does. Key specs: its numbers. */}
@@ -810,7 +920,7 @@ export function Hub(props: {
       </section>
       ) : view.id === "overview" ? (
       // The Overview: the headline above the product, selling points on its left, the rest on its right.
-      <section key="overview" className={styles.overview} data-panel="" aria-live="polite">
+      <section key="overview" className={styles.overview} data-panel="">
         <div className={styles.ovHead}>
           {/* The product name is in the top-left corner (typed there when editing). */}
           {headBlocks.map(showBlock)}
@@ -826,27 +936,35 @@ export function Hub(props: {
       </section>
       ) : (
       // Explore the parts: the parts list (pointing at or swiping to a row lights its part), or the key specs.
-      <section key={t.id} className={styles.panel} data-panel="" aria-live="polite">
+      <section key={t.id} className={styles.panel} data-panel="">
         <span className={styles.panelKicker}>EXPLORE THE PARTS · {(PAGE_LABEL[t.id] ?? t.label).toUpperCase()}</span>
         {edit ? (
           <EditText className={styles.panelTitle} value={t.title} placeholder="Write a headline" label="Headline" fits={(v, el) => panelFits(el, { title: v })} onChange={edit.onTitle} />
-        ) : t.title ? <h1 className={styles.panelTitle}>{t.title}</h1> : null}
+        ) : t.title ? <h2 className={styles.panelTitle}>{t.title}</h2> : null}
         <div className={styles.rows}>
           {t.rows.map((r, i) => edit ? (
             // Keyed by position, so a row keeps its text box (and the cursor) while it is typed in.
             <div key={i} className={`${styles.row} ${styles.editRow}`} data-active={rowLit(r, i) ? "" : undefined}>
-              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} fits={(v, el) => panelFits(el, { row: i, a: v })} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
-              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} fits={(v, el) => panelFits(el, { row: i, b: v })} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={32} className={styles.rowA} value={r.a} placeholder={t.id === "specs" ? "Spec" : "Part"} label={`Row ${i + 1}`} a11yLabel={`${PAGE_LABEL[t.id] ?? t.label} row ${i + 1}, ${t.id === "specs" ? "spec name" : "part name"}`} fits={(v, el) => panelFits(el, { row: i, a: v })} onChange={(v) => edit.onRow(i, { a: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
+              <EditText max={70} className={styles.rowB} value={r.b} placeholder="Detail (optional)" label={`Row ${i + 1} detail`} a11yLabel={`${PAGE_LABEL[t.id] ?? t.label} row ${i + 1}, detail`} fits={(v, el) => panelFits(el, { row: i, b: v })} onChange={(v) => edit.onRow(i, { b: v })} onFocus={interactive ? () => props.onRow(i) : undefined} />
               <button type="button" className={styles.editRemove} aria-label={`Remove row ${i + 1}`} title="Remove this row" onClick={() => edit.onRemoveRow(i)}>×</button>
             </div>
           ) : (
             <div
               key={`${i}-${r.a}`}
+              ref={(el) => { rowRefs.current[i] = el; }}
               className={styles.row}
               data-fit-item=""
               data-dwell={interactive ? DWELL_BUTTON_MS : undefined}
               data-row={interactive ? i : undefined}
               data-active={rowLit(r, i) ? "" : undefined}
+              // Keyboard and screen readers: a row is a button (Enter or Space zooms in on its part, as a tap does).
+              role={interactive ? "button" : undefined}
+              tabIndex={interactive ? 0 : undefined}
+              aria-current={interactive && rowLit(r, i) ? "true" : undefined}
+              onKeyDown={interactive ? (e) => {
+                if (e.key === "Enter" || (e.key === " " && assistive)) { e.preventDefault(); props.onRow(i); }
+              } : undefined}
               onClick={interactive ? () => props.onRow(i) : undefined}
             >
               <span className={styles.rowA}>{r.a}</span>
@@ -859,17 +977,17 @@ export function Hub(props: {
       </section>
       )}
 
-      {/* The ways to follow up, together in a bar at the top (the page tabs are along the bottom). The business
+      {/* The ways to follow up, two buttons in the top-right corner (the page tabs are along the bottom). The business
           portal's preview leaves the bar out: its sidebar opens those screens. */}
       {!props.editorPreview && (
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />
-          DIGITAL BROCHURE
+          Digital brochure
         </HandButton>
         <HandButton className={styles.pillBtn} onClick={props.onContact}>
           <TeamIcon />
-          CONTACT OUR TEAM
+          Contact our team
         </HandButton>
       </div>
       )}
@@ -879,22 +997,27 @@ export function Hub(props: {
 
 /** One way to reach the team, two choices: someone comes over now, or the team follows up later. */
 export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack: () => void }) {
+  const { manageFocus } = useContext(KioskA11yContext);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useFocusWhenLost(h1, [], manageFocus);
   return (
     <>
       <div className={styles.eyebrow}>CONTACT OUR TEAM</div>
       <BackLink onBack={props.onBack} />
-      <h1 className={styles.reachTitle}>HOW WOULD YOU LIKE TO REACH US?</h1>
+      {/* aria-label: in sentence case, so "US" isn't spelled out. */}
+      <h1 ref={h1} tabIndex={-1} className={styles.reachTitle} aria-label="How would you like to reach us?">HOW WOULD YOU LIKE TO REACH US?</h1>
       <div className={styles.reachChoices}>
-        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onNow}>
+        {/* Each card is named by its title; the line under it is its description. */}
+        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onNow} aria-labelledby="reach-now-t" aria-describedby="reach-now-b">
           <TeamIcon />
-          <span className={styles.leadCardTitle}>TALK TO SOMEONE NOW</span>
-          <span className={styles.leadCardBody}>A team member comes over to you at the booth.</span>
+          <span id="reach-now-t" className={styles.leadCardTitle}>TALK TO SOMEONE NOW</span>
+          <span id="reach-now-b" className={styles.leadCardBody}>A team member comes over to you at the booth.</span>
           <span className={styles.dwellBar} aria-hidden="true" />
         </button>
-        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onLater}>
+        <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onLater} aria-labelledby="reach-later-t" aria-describedby="reach-later-b">
           <ContactIcon />
-          <span className={styles.leadCardTitle}>CONTACT ME LATER</span>
-          <span className={styles.leadCardBody}>Leave your details and we’ll follow up after the event.</span>
+          <span id="reach-later-t" className={styles.leadCardTitle}>CONTACT ME LATER</span>
+          <span id="reach-later-b" className={styles.leadCardBody}>Leave your details and we’ll follow up after the event.</span>
           <span className={styles.dwellBar} aria-hidden="true" />
         </button>
       </div>
@@ -926,6 +1049,15 @@ function BackLink({ onBack }: { onBack: () => void }) {
   );
 }
 
+/** A follow-up screen's title, top left. It is the screen's heading for screen readers, which land on it when the
+ *  screen opens (unless the confirmation's title takes focus instead). */
+function ScreenTitle({ children, focus = true }: { children: ReactNode; focus?: boolean }) {
+  const { manageFocus } = useContext(KioskA11yContext);
+  const ref = useRef<HTMLHeadingElement>(null);
+  useFocusWhenLost(ref, [], manageFocus && focus);
+  return <h1 ref={ref} tabIndex={-1} className={styles.eyebrow}>{children}</h1>;
+}
+
 /** The exploded earbud on the left of the team / brochure screens. */
 function SideModel({ accent }: { accent: string }) {
   const demo = useContext(DemoContext);
@@ -946,23 +1078,25 @@ function SideModel({ accent }: { accent: string }) {
 /** "Scan your badge" card: the scan is simulated in this prototype. */
 function BadgeCard({ onScanned }: { onScanned: () => void }) {
   const [scanning, setScanning] = useState(false);
+  const id = useId();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const scan = () => {
     if (scanning) return;
     setScanning(true);
+    announce("Looking for your badge. Hold it still in front of the camera.");
     timer.current = setTimeout(() => {
       setScanning(false);
       onScanned();
     }, BADGE_SCAN_MS);
   };
   return (
-    <button type="button" className={styles.badgeCard} data-dwell={DWELL_BUTTON_MS} data-selected={scanning ? "" : undefined} onClick={scan}>
+    <button type="button" className={styles.badgeCard} data-dwell={DWELL_BUTTON_MS} data-selected={scanning ? "" : undefined} onClick={scan} aria-labelledby={`${id}-t`} aria-describedby={`${id}-b`}>
       <span className={styles.badgeHead}>
         <BadgeIcon />
-        <span className={styles.badgeTitle}>SCAN YOUR BADGE</span>
+        <span id={`${id}-t`} className={styles.badgeTitle}>SCAN YOUR BADGE</span>
       </span>
-      <span className={styles.leadCardBody}>
+      <span id={`${id}-b`} className={styles.leadCardBody}>
         {scanning
           ? "Looking for your badge… hold it still in front of the camera."
           : "Hold your conference badge up to the camera. We’ll send it to the email on your badge."}
@@ -987,7 +1121,13 @@ function DetailsForm(props: {
   kind: "team" | "brochure" | "contact";
 }) {
   const s = props.session;
+  const { assistive } = useContext(KioskA11yContext);
   const [emailError, setEmailError] = useState(false);
+  // Screen readers: the field's error, said when it happens and tied to the field (the button's text says it on screen).
+  const errorText = props.anyContact ? "Check the email or phone number, for example name@example.com or 555-123-4567." : "Check the email address, for example name@example.com.";
+  // Screen readers on a tablet: use the device's own keyboard (VoiceOver types with it) instead of the on-screen one.
+  const [deviceKeyboard, setDeviceKeyboard] = useState(false);
+  const phoneBtn = useRef<HTMLButtonElement>(null);
   // The field being typed into with the on-screen keyboard (null: keyboard closed).
   const [active, setActive] = useState<"name" | "email" | "company" | "questions" | null>(null);
   const order: ("name" | "email" | "company" | "questions")[] = ["name", "email", "company", ...(props.questions ? (["questions"] as const) : [])];
@@ -996,6 +1136,9 @@ function DetailsForm(props: {
     if (!(EMAIL_RE.test(v) || (props.anyContact && isPhone(v)))) {
       setEmailError(true);
       setActive("email");
+      announce(errorText);
+      // Keyboard / screen reader: take them to the field to fix it (a hand user's screen stays as it is).
+      if (assistive) requestAnimationFrame(() => focusQuietly(document.getElementById("lead-email")));
       return false;
     }
     setActive(null);
@@ -1050,8 +1193,11 @@ function DetailsForm(props: {
   };
   const next = () => {
     const i = active ? order.indexOf(active) : -1;
-    if (i >= 0 && i < order.length - 1) setActive(order[i + 1]);
-    else send();
+    if (i >= 0 && i < order.length - 1) {
+      setActive(order[i + 1]);
+      // Keyboard / screen reader: focus follows NEXT to the next field.
+      if (assistive) requestAnimationFrame(() => focusQuietly(document.getElementById(`lead-${order[i + 1]}`)));
+    } else send();
   };
   const labels = { name: "Your name", email: props.anyContact ? "Mode of contact" : "Your email", company: "Company", questions: "Your questions" };
   // Picking a field (holding a hand over it, a tap or a click) opens the keyboard for it. inputMode "none" keeps a
@@ -1059,14 +1205,15 @@ function DetailsForm(props: {
   const pick = (f: NonNullable<typeof active>) => ({
     "data-dwell": DWELL_BUTTON_MS,
     "data-active": active === f ? "" : undefined,
-    inputMode: "none" as const,
+    // (Not for a keyboard or screen reader user: VoiceOver on a tablet types with the device's own keyboard.)
+    inputMode: assistive || deviceKeyboard ? undefined : ("none" as const),
     onFocus: () => setActive(f),
     onClick: () => setActive(f),
   });
 
   return (
-    <form className={`${styles.formCard} ${props.className ?? ""}`} onSubmit={submit} noValidate>
-      {props.heading && <span className={styles.formHeading}>{props.heading}</span>}
+    <form className={`${styles.formCard} ${props.className ?? ""}`} onSubmit={submit} noValidate aria-label={props.heading ? titleCase(props.heading) : "Your details"}>
+      {props.heading && <h2 className={styles.formHeading}>{props.heading}</h2>}
       <label htmlFor="lead-name" className={styles.leadCardTitle}>TYPE YOUR NAME</label>
       <input id="lead-name" type="text" placeholder="first name, last name" autoComplete="off" className={styles.input} value={s.name} onChange={(e) => props.onChange({ name: e.target.value })} {...pick("name")} />
       <label htmlFor="lead-email" className={styles.leadCardTitle}>{props.anyContact ? "MODE OF CONTACT" : "TYPE YOUR EMAIL"}</label>
@@ -1076,11 +1223,14 @@ function DetailsForm(props: {
         placeholder={props.anyContact ? "name@example.com or (XXX-XXX-XXXX)" : "name@example.com"}
         autoComplete="off"
         className={styles.input}
+        aria-required="true"
         aria-invalid={emailError || undefined}
+        aria-describedby={emailError ? "lead-email-error" : undefined}
         value={s.email}
         onChange={(e) => setField("email", e.target.value)}
         {...pick("email")}
       />
+      {emailError && <span id="lead-email-error" className="sr-only">{errorText}</span>}
       <label htmlFor="lead-company" className={styles.inputLabel}>COMPANY (OPTIONAL)</label>
       <input id="lead-company" type="text" placeholder="company" autoComplete="off" className={`${styles.input} ${styles.inputSmall}`} value={s.company} onChange={(e) => props.onChange({ company: e.target.value })} {...pick("company")} />
       {props.questions && (
@@ -1089,16 +1239,8 @@ function DetailsForm(props: {
           <textarea id="lead-questions" placeholder="Type here" className={`${styles.input} ${styles.textarea}`} value={s.questions} onChange={(e) => props.onChange({ questions: e.target.value })} {...pick("questions")} />
         </>
       )}
-      {!active && (
-        <button type="button" className={styles.phoneLink} data-dwell={DWELL_BUTTON_MS} onClick={() => setActive("name")}>
-          <KeyboardIcon /> TYPE ON YOUR PHONE OR THE SCREEN
-          <span className={styles.dwellBar} aria-hidden="true" />
-        </button>
-      )}
-      <button type="submit" className={styles.submitBtn} data-dwell={DWELL_BUTTON_MS}>
-        {emailError ? (props.anyContact ? "CHECK THE EMAIL OR PHONE NUMBER" : "CHECK THE EMAIL ADDRESS") : <><SendIcon /> SUBMIT</>}
-        <span className={styles.dwellBar} aria-hidden="true" />
-      </button>
+      {/* The keyboard panel comes right after the fields it types into, so screen readers meet it in that order. It is
+          drawn in a fixed place on the left of the screen, so where it sits here doesn't move it. */}
       {active && (
         <TypingPanel
           key={active}
@@ -1107,11 +1249,29 @@ function DetailsForm(props: {
           value={fieldValue(active)}
           onChange={(v) => setField(active, v)}
           onNext={next}
-          onClose={() => setActive(null)}
+          onClose={() => {
+            setActive(null);
+            // Keyboard / screen reader: the button that opened it (the panel's own Close is gone).
+            if (assistive) requestAnimationFrame(() => focusQuietly(phoneBtn.current));
+          }}
+          onDeviceKeyboard={() => {
+            setDeviceKeyboard(true);
+            requestAnimationFrame(() => document.getElementById(`lead-${active}`)?.focus());
+          }}
           name={s.name}
           phoneUrl={phoneUrl}
         />
       )}
+      {!active && (
+        <button ref={phoneBtn} type="button" className={styles.phoneLink} data-dwell={DWELL_BUTTON_MS} onClick={() => setActive("name")}>
+          <KeyboardIcon /> TYPE ON YOUR PHONE OR THE SCREEN
+          <span className={styles.dwellBar} aria-hidden="true" />
+        </button>
+      )}
+      <button type="submit" className={styles.submitBtn} data-dwell={DWELL_BUTTON_MS}>
+        {emailError ? (props.anyContact ? "CHECK THE EMAIL OR PHONE NUMBER" : "CHECK THE EMAIL ADDRESS") : <><SendIcon /> SUBMIT</>}
+        <span className={styles.dwellBar} aria-hidden="true" />
+      </button>
     </form>
   );
 }
@@ -1126,12 +1286,18 @@ function KeyboardIcon() {
 
 /** Confirmation with a ring that counts down, then goes back to the topics. */
 function Confirmation(props: { title: string; body: string; onDone: () => void; accent: string; eyebrow: string; note?: string }) {
+  const { assistive, manageFocus } = useContext(KioskA11yContext);
+  // Screen readers land on the title, so they hear what happened; the body follows it.
+  const title = useRef<HTMLHeadingElement>(null);
+  useFocusWhenLost(title, [], manageFocus);
   const [left, setLeft] = useState(CONFIRM_S);
   const done = useRef(props.onDone);
   useEffect(() => {
     done.current = props.onDone;
   });
   useEffect(() => {
+    // Keyboard / screen reader: no 10 s limit (there may be a lot to read); the visit's own timers still apply.
+    if (assistive) return;
     const start = Date.now();
     const id = setInterval(() => {
       const l = Math.max(0, CONFIRM_S - Math.floor((Date.now() - start) / 1000));
@@ -1142,17 +1308,17 @@ function Confirmation(props: { title: string; body: string; onDone: () => void; 
       }
     }, 250);
     return () => clearInterval(id);
-  }, []);
+  }, [assistive]);
   const C = 2 * Math.PI * 52;
   return (
     <>
-      <div className={styles.eyebrow}>{props.eyebrow}</div>
+      <ScreenTitle focus={false}>{props.eyebrow}</ScreenTitle>
       <BackLink onBack={props.onDone} />
       <SideModel accent={props.accent} />
       <div className={styles.confirm}>
-        <span className={styles.confirmTitle}>{props.title}</span>
+        <h2 ref={title} tabIndex={-1} className={styles.confirmTitle}>{props.title}</h2>
         <span className={styles.confirmBody}>{props.body}</span>
-        <button type="button" className={styles.countdown} data-dwell={DWELL_BUTTON_MS} onClick={props.onDone} aria-label={`Back to home in ${left} seconds`}>
+        <button type="button" className={styles.countdown} data-dwell={DWELL_BUTTON_MS} onClick={props.onDone} aria-label={assistive ? "Back to home" : `Back to home in ${left} seconds`}>
           <svg width="124" height="124" viewBox="0 0 124 124" aria-hidden="true">
             <circle cx="62" cy="62" r="52" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />
             <circle cx="62" cy="62" r="52" fill="none" stroke="#C8D8FF" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - left / CONFIRM_S)} transform="rotate(-90 62 62)" style={{ transition: "stroke-dashoffset 250ms linear" }} />
@@ -1185,7 +1351,7 @@ export function Team(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>ASK OUR TEAM</div>
+      <ScreenTitle>ASK OUR TEAM</ScreenTitle>
       <BackLink onBack={props.onBack} />
       <SideModel accent={props.accent} />
       <div className={styles.sendColumn}>
@@ -1219,12 +1385,20 @@ export function Brochure(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <div className={styles.eyebrow}>DIGITAL BROCHURE</div>
+      <ScreenTitle>DIGITAL BROCHURE</ScreenTitle>
       <BackLink onBack={props.onBack} />
-      <button type="button" className={styles.qrCard} data-dwell={DWELL_BUTTON_MS} data-selected={phone ? "" : undefined} onClick={() => { setPhone(true); props.onSent("phone", "brochure"); }}>
-        <span className={styles.qr}>[QR]</span>
-        <span className={styles.leadCardTitle}>SCAN WITH YOUR PHONE</span>
-        <span className={styles.leadCardBody}>
+      <button
+        type="button"
+        className={styles.qrCard}
+        data-dwell={DWELL_BUTTON_MS}
+        data-selected={phone ? "" : undefined}
+        onClick={() => { setPhone(true); props.onSent("phone", "brochure"); announce("Point your phone’s camera at the code. It opens right away."); }}
+        aria-labelledby="qr-card-t"
+        aria-describedby="qr-card-b"
+      >
+        <span className={styles.qr} aria-hidden="true">[QR]</span>
+        <span id="qr-card-t" className={styles.leadCardTitle}>SCAN WITH YOUR PHONE</span>
+        <span id="qr-card-b" className={styles.leadCardBody}>
           {phone ? "Point your phone’s camera at the code. It opens right away." : "Opens the brochure on your phone. Nothing to type."}
         </span>
         <span className={styles.dwellBar} aria-hidden="true" />
@@ -1265,14 +1439,15 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   const scan = () => {
     if (scanning) return;
     setScanning(true);
+    announce("Looking for your badge. Hold it still in front of the camera.");
     timer.current = setTimeout(() => sent("badge"), BADGE_SCAN_MS);
   };
   return (
     <>
-      <div className={styles.eyebrow}>LEAVE CONTACT INFO</div>
+      <ScreenTitle>LEAVE CONTACT INFO</ScreenTitle>
       <BackLink onBack={props.onBack} />
       <div className={styles.contactIntro}>
-        <span className={styles.contactTitle}>CONNECT WITH OUR TEAM</span>
+        <h2 className={styles.contactTitle}>CONNECT WITH OUR TEAM</h2>
         <span className={styles.contactBody}>
           {scanning ? "Looking for your badge… hold it still in front of the camera." : "Share your contact information, and a team member will follow up with you. Simply scan your badge or enter your information."}
         </span>

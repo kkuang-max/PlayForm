@@ -160,6 +160,8 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       let shownRatio = 0;
       let swayClock = performance.now() / 1000;
       let last = performance.now();
+      // The OS's Reduce Motion setting: the model holds still (as when a hand holds it), checked every frame.
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       const tick = (now: number) => {
         raf = requestAnimationFrame(tick);
         const dt = Math.min((now - last) / 1000, 0.1);
@@ -201,11 +203,12 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
 
         // Turn: slow full turn, or a gentle sway like the sample earbud
         // Holding over the model stops it turning; it picks up again from where it stopped.
-        if (!hold) swayClock += dt;
+        const still = hold || reduceMotion.matches;
+        if (!still) swayClock += dt;
         // A slow turn carries on from wherever the model is facing, rather than snapping to its own count.
         if (how === "Slow turn" && shownHow !== "Slow turn") turn = pivot.rotation.y;
         shownHow = how;
-        if (how === "Slow turn" && !hold) turn += dt * ((Math.PI * 2) / 20);
+        if (how === "Slow turn" && !still) turn += dt * ((Math.PI * 2) / 20);
         // Parts and Key specs (Explode apart): the model holds still, facing the viewer, so each piece stays where it is.
         const sway = how === "Slow turn" ? turn : how === "Explode apart" ? 0 : Math.sin((swayClock / SWAY_S) * Math.PI * 2) * 0.55;
         // Leaving the slow turn (Overview → Parts), the model may have turned round many times: it eases back the

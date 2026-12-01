@@ -8,7 +8,7 @@
 // clicks so the business can look around, the same way a visitor's touch would. With `edit`, the text can be typed
 // into where it appears; `onOverflow` reports when it runs past the space the kiosk has for it.
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PAGE_LABEL, PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
@@ -16,6 +16,7 @@ import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, 
 import { newSession, type Session } from "@/lib/session";
 import { attractScenes } from "@/lib/attract";
 import styles from "./kiosk.module.css";
+import { focusQuietly } from "../a11y/focus";
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
@@ -79,12 +80,15 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
     demoNow.current = demo;
   });
   const [sceneAt, setSceneAt] = useState(0);
+  // Keyboard focus inside the preview (a keyboard or screen reader user reading it), or the OS's Reduce Motion
+  // setting: the idle show holds still on its scene.
+  const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (!attract) return;
+    if (!attract || held || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const scenes = attractScenes(demoNow.current);
     const t = setTimeout(() => setSceneAt((n) => n + 1), scenes[sceneAt % scenes.length].ms);
     return () => clearTimeout(t);
-  }, [attract, sceneAt]);
+  }, [attract, sceneAt, held]);
   const scene = attract ? (() => { const sc = attractScenes(demo); return sc[sceneAt % sc.length]; })() : null;
   const index = Math.max(0, TOPICS.findIndex((t) => t.id === (scene ? scene.topic : topicId)));
   const id = TOPICS[index].id;
@@ -163,7 +167,14 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   }, [over]);
 
   return (
-    <div ref={fsRef} className={fsWidth ? styles.canvasFull : undefined}>
+    <div
+      ref={fsRef}
+      className={fsWidth ? styles.canvasFull : undefined}
+      // Keyboard focus only: a button reached with Tab (a text box clicked into also shows as focus-visible, so those
+      // don't count, and nothing changes for the mouse).
+      onFocus={(e) => { if (attract) setHeld((e.target as Element).matches(":focus-visible:not(input, textarea, select)")); }}
+      onBlur={(e) => { if (!fsRef.current?.contains(e.relatedTarget as Node)) setHeld(false); }}
+    >
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width: shownWidth, height: STAGE_H * scale }}>
       <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
         <BigEditContext.Provider value={!!bigEdit}>
@@ -192,6 +203,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               onContact={() => onAction?.("contact")}
               edit={edit}
               editorPreview={!!edit}
+              navLabel="Kiosk preview pages"
             />}
             {onOverflow && over > 0 && !probe && !panelSection && (
               // Editor only: where the text has to end, so the business can see how much to cut.
@@ -209,7 +221,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </FoldingFooter>
       )}
       {bigEdit && (
-        <button type="button" className={styles.fullBtn} onClick={toggleFull} title={fsWidth ? "Leave full screen (Esc)" : "Show the preview full screen"}>
+        <button type="button" className={styles.fullBtn} onClick={toggleFull} title={fsWidth ? "Leave full screen (Esc)" : "Show the preview full screen"} aria-label={fsWidth ? "Exit full screen" : "Full screen"}>
           {fsWidth ? "Exit full screen" : "⛶ Full screen"}
         </button>
       )}
@@ -225,28 +237,41 @@ function FoldingFooter({ children, summary, scale, changeKey }: { children: Reac
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(changeKey); // the notes last shown open
   const changed = changeKey !== seen && !open;
+  // Keyboard and screen readers: Show and Hide each replace the button pressed, so focus goes on to the one that
+  // takes its place (only for a keyboard or VoiceOver press, detail 0: a click leaves focus as it was).
+  const panelId = useId();
+  const pill = useRef<HTMLButtonElement>(null);
+  const hide = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    focusQuietly(open ? hide.current : pill.current);
+  }, [open]);
   if (!open && summary) {
     return (
       <button
+        ref={pill}
         type="button"
         className={styles.canvasFooterPill}
         data-changed={changed ? "" : undefined}
         style={{ left: 40 * scale, bottom: 14 * scale }}
-        onClick={() => { setOpen(true); setSeen(changeKey); }}
+        onClick={(e) => { refocus.current = e.detail === 0; setOpen(true); setSeen(changeKey); }}
         aria-expanded="false"
+        aria-controls={panelId}
         title={changed ? "Something new needs a look: show the details" : "Show the details"}
       >
-        {changed && <span className={styles.footerNew} aria-label="Changed">NEW</span>}
+        {changed && <span className={styles.footerNew}>NEW</span>}
         {summary}
         <span className={styles.footerToggle} aria-hidden="true">Show ▴</span>
       </button>
     );
   }
   return (
-    <div className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+    <div id={panelId} className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
       {children}
       {summary && (
-        <button type="button" className={styles.footerHide} onClick={() => { setOpen(false); setSeen(changeKey); }} aria-expanded="true" title="Hide the details">Hide ▾</button>
+        <button ref={hide} type="button" className={styles.footerHide} onClick={(e) => { refocus.current = e.detail === 0; setOpen(false); setSeen(changeKey); }} aria-expanded="true" aria-controls={panelId} aria-label="Hide" title="Hide the details">Hide ▾</button>
       )}
     </div>
   );

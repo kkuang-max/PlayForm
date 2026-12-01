@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PAGE_LABEL, STORY, TOPICS } from "@/lib/product";
 import { buildModelParts, MODEL_ACCEPT, MODEL_EXT, STEP_EXT, type LoadedModel } from "@/lib/modelParts";
@@ -14,6 +14,7 @@ import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import GestureDemo, { type DemoGesture } from "./GestureDemo";
 import styles from "./business.module.css";
+import { announce } from "../a11y/announce";
 
 // Business portal: exhibitors set up their kiosk demo. Two ways in:
 //  - Auto (default): upload a product doc + 3D model; the AI drafts every section, then review and edit them one by one.
@@ -151,12 +152,15 @@ const ResetIcon = () => (
 const CRUMB: Record<string, string> = { "Upload files": "Upload", "Edit your demo": "Edit", "Gestures for parts & specs": "Gestures" };
 function Progress({ steps, current, onJump, reachable = steps.length - 1, lockedNote }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
   return (
+    <>
+    {/* Screen readers: the page's heading (the breadcrumb shows the step on screen). */}
+    <h1 className="sr-only">Set up your demo: {steps[current]}</h1>
     <nav className={styles.crumbs} aria-label="Setup steps">
       {steps.map((label, i) => (
         <Fragment key={label}>
           {i > 0 && <span className={styles.crumbSep} aria-hidden="true">/</span>}
           {i === current ? (
-            <h1 className={styles.crumbCurrent} aria-current="step">{label}</h1>
+            <span className={styles.crumbCurrent} aria-current="step">{label}<span className="sr-only">, step {i + 1} of {steps.length}</span></span>
           ) : (
             <button
               type="button"
@@ -167,19 +171,23 @@ function Progress({ steps, current, onJump, reachable = steps.length - 1, locked
               title={i > reachable && lockedNote ? lockedNote : `Step ${i + 1}: ${label}`}
             >
               {CRUMB[label] ?? label}
+              {/* Screen readers: the step's number, full name, and why it's locked (title isn't read reliably). */}
+              <span className="sr-only">, step {i + 1} of {steps.length}: {label}{i > reachable && lockedNote ? `. ${lockedNote}` : ""}</span>
             </button>
           )}
         </Fragment>
       ))}
     </nav>
+    </>
   );
 }
 
-function FileButton({ accept, onFile, children, className, disabled }: { accept: string; onFile: (files: FileList | null) => void; children: ReactNode; className: string; disabled?: boolean }) {
+function FileButton({ accept, onFile, children, className, disabled, name }: { accept: string; onFile: (files: FileList | null) => void; children: ReactNode; className: string; disabled?: boolean; name?: string }) {
   return (
     <label className={className} data-disabled={disabled ? "" : undefined}>
       {children}
-      <input type="file" accept={accept} disabled={disabled} className={styles.hiddenInput} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
+      {/* name: what screen readers call it when the visible words alone are ambiguous ("Replace" what?). */}
+      <input type="file" accept={accept} disabled={disabled} className={styles.hiddenInput} aria-label={name} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
     </label>
   );
 }
@@ -279,7 +287,7 @@ function Cell({ value, onChange, label, placeholder, widen, bold, span }: {
   return (
     <div ref={wrap} className={styles.cellWrap} data-span={span ? "" : undefined}>
       <div className={styles.cell} data-open={box ? "" : undefined}>
-        <button ref={text} type="button" data-cell="" className={styles.cellText} data-bold={bold ? "" : undefined} data-empty={value ? undefined : ""} aria-label={label} title={over ? value : undefined} onClick={open}>
+        <button ref={text} type="button" data-cell="" className={styles.cellText} data-bold={bold ? "" : undefined} data-empty={value ? undefined : ""} aria-label={`${value || placeholder || "Empty"}, ${label}`} title={over ? value : undefined} onClick={open}>
           {value || placeholder}
         </button>
         {over && <button type="button" className={styles.cellExpand} aria-label={`Show all of ${label}`} tabIndex={-1} onClick={open}><ExpandIcon /></button>}
@@ -356,11 +364,36 @@ function Modal({ title, children, onClose, actions }: { title: string; children:
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+  // Keyboard and screen readers: focus goes into the dialog (its title, which draws no ring), Tab stays inside it,
+  // and closing puts focus back where it was. Nothing is drawn differently.
+  const box = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const el = box.current;
+    const prev = document.activeElement as HTMLElement | null;
+    if (!el?.contains(prev)) el?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    return () => {
+      // Only if focus is still in the dialog (or was dropped with it), and was somewhere before it opened.
+      const now = document.activeElement;
+      const inside = !now || now === document.body || !now.isConnected || el?.contains(now);
+      if (inside && prev && prev !== document.body && prev.isConnected) prev.focus({ preventScroll: true });
+    };
+  }, []);
+  const trap = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab" || !box.current) return;
+    const f = Array.from(box.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])'));
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    const at = document.activeElement;
+    if (e.shiftKey && (at === first || at === box.current.querySelector("h2"))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  };
   return (
     <div className={styles.modalBackdrop} onClick={onClose}>
-      <div className={styles.modal} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={trap} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHead}>
-          <h2>{title}</h2>
+          <h2 id={titleId} tabIndex={-1}>{title}</h2>
           <button type="button" className={styles.modalClose} onClick={onClose} aria-label="Close">×</button>
         </div>
         <div className={styles.modalBody}>{children}</div>
@@ -596,9 +629,17 @@ export default function BusinessPage() {
 
   useEffect(() => {
     if (!notice) return;
+    announce(notice); // screen readers: through the page's one live region (the toast goes after 3.5 s)
     const id = setTimeout(() => setNotice(""), 3500);
     return () => clearTimeout(id);
   }, [notice]);
+  // Screen readers: say when the model and the AI start (and the model finishes) working; the spinners are silent.
+  useEffect(() => {
+    if (modelBusy) announce("Finding the parts…");
+  }, [modelBusy]);
+  useEffect(() => {
+    if (aiBusy) announce(`Reading ${docFile?.name ?? "your document"}. This can take a minute.`);
+  }, [aiBusy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (next: BusinessConfig) => {
     setConfig(next);
@@ -1005,7 +1046,7 @@ export default function BusinessPage() {
                 <span className={styles.bigCheck}><Check size={26} /></span>
                 <span className={styles.fileName}>{config.documentName}</span>
                 {!docFile && <span className={styles.mutedSmall}>Upload it again to use it with the AI</span>}
-                <FileButton accept={DOC_ACCEPT} className={styles.replace} onFile={onDocFile}>Replace</FileButton>
+                <FileButton accept={DOC_ACCEPT} className={styles.replace} onFile={onDocFile} name="Replace product doc">Replace</FileButton>
               </div>
             ) : (
               <FileButton accept={DOC_ACCEPT} className={styles.drop} onFile={onDocFile}>
@@ -1015,7 +1056,7 @@ export default function BusinessPage() {
             <p className={styles.cardFoot}>PRD, one-pager or spec sheet · pdf (up to 4 MB), txt, md</p>
           </div>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>2 · 3D MODEL <span className={styles.required} title="Required">*</span></h2>
+            <h2 className={styles.cardTitle}>2 · 3D MODEL <span className={styles.required} title="Required" aria-hidden="true">*</span><span className="sr-only"> (required)</span></h2>
             {modelBusy ? (
               <div className={styles.dropDone}><span className={styles.spinner} /><span className={styles.mutedSmall}>Finding the parts…</span></div>
             ) : model ? (
@@ -1025,8 +1066,8 @@ export default function BusinessPage() {
                 <span className={styles.fileName}>{model.fileName}</span>
                 <span className={styles.mutedSmall}>{model.parts.length} part{model.parts.length === 1 ? "" : "s"} found</span>
                 <span className={styles.replaceRow}>
-                  <FileButton accept={MODEL_ACCEPT} className={styles.replace} onFile={onModelFile}>Replace</FileButton>
-                  <button type="button" className={styles.textLink} onClick={removeModel}>Remove</button>
+                  <FileButton accept={MODEL_ACCEPT} className={styles.replace} onFile={onModelFile} name="Replace 3D model">Replace</FileButton>
+                  <button type="button" className={styles.textLink} onClick={removeModel} aria-label="Remove 3D model">Remove</button>
                 </span>
               </div>
             ) : (
@@ -1058,7 +1099,7 @@ export default function BusinessPage() {
           <button type="button" className={styles.primaryBtn} onClick={() => go({ name: "a-edit", id: config.sections[0].id })} disabled={modelBusy}>CONTINUE WITHOUT A DOC <Arrow /></button>
         )}
         {aiBusy && (
-          <div className={styles.busy} role="status">
+          <div className={styles.busy}>
             <span className={styles.spinner} />
             <b>Reading {docFile?.name}…</b>
             <span>The AI is writing your sections and matching gestures to {model ? `your ${model.parts.length} parts` : "the parts"}. This can take a minute.</span>
@@ -1117,12 +1158,13 @@ export default function BusinessPage() {
         key={`${n.id}-${i}`}
         type="button"
         className={n.sub ? styles.railSub : styles.railItem}
-        aria-current={navOn(n) ? "page" : undefined}
+        // The page itself is "page"; "Explore the parts" around its two pages is only part of where you are.
+        aria-current={!navOn(n) ? undefined : !n.sub && n.id === "how" ? "true" : "page"}
         title={n.status ? `${n.label}: ${STATUS_TEXT[n.status]}` : undefined}
         onClick={() => go(n.id === "gestures" ? { name: "i-list" } : { name: "a-edit", id: n.id })}
       >
         {n.label}
-        {n.status && <StatusIcon status={n.status} label={`${n.label}: ${STATUS_TEXT[n.status]}`} />}
+        {n.status && <StatusIcon status={n.status} label={STATUS_TEXT[n.status]} />}
       </button>
     );
     const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
@@ -1134,10 +1176,10 @@ export default function BusinessPage() {
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ top: reviewTop(reviewW), width: reviewLeft(stageW, reviewW) - PAGE_X - 18, height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Pages">
-            <span className={styles.railLabel}>EXPERIENCE</span>
+            <h2 className={styles.railLabel}>EXPERIENCE</h2>
             {EXPERIENCE.map(navButton)}
             <span className={styles.railDivider} />
-            <span className={styles.railLabel}>VISITOR FOLLOW-UP</span>
+            <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
             {FOLLOW_NAV.map(navButton)}
           </nav>
 
@@ -1161,7 +1203,7 @@ export default function BusinessPage() {
           <div className={styles.railFoot}>
             <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
             <div className={styles.railFootButtons}>
-              <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded.">PREVIEW ↗</button>
+              <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded." aria-label="Preview">PREVIEW ↗</button>
               <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
             </div>
           </div>
@@ -1180,7 +1222,7 @@ export default function BusinessPage() {
             footerSummary: view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
               <span className={styles.footerStatus}>
                 <StatusLabel status={status} />
-                {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
+                {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
               </span>
             ),
             // What the notes say: when it changes, the folded pill flags it (NEW) until it's opened.
@@ -1194,7 +1236,7 @@ export default function BusinessPage() {
                 <>
                   <span className={styles.footerStatus}>
                     <StatusLabel status={status} />
-                    {toCheck > 1 && <span className={styles.checksCount}>{toCheck}</span>}
+                    {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
                   </span>
                   <div className={styles.footerNotes}>
                     {(() => {
@@ -1227,7 +1269,7 @@ export default function BusinessPage() {
               ),
           })}
           {busy && (
-            <div className={styles.previewBusy} role="status">
+            <div className={styles.previewBusy}>
               <span className={styles.spinner} />
               <b>Reading {docFile?.name}…</b>
               <span>The AI is writing {view === "overview" ? "the Overview" : PAGE_LABEL[s.id]}.</span>
@@ -1245,8 +1287,8 @@ export default function BusinessPage() {
   if (screen.name === "i-list") {
     const slides: Slide[] = model
       ? [
-          { label: "Whole product", part: <ModelImage src={model.whole} />, context: <ModelImage src={model.whole} /> },
-          ...model.parts.map((p) => ({ label: p.name, part: <ModelImage src={p.image} />, context: <ModelImage src={p.context} /> })),
+          { label: "Whole product", part: <ModelImage src={model.whole} alt="Whole product" />, context: <ModelImage src={model.whole} alt="Whole product" /> },
+          ...model.parts.map((p) => ({ label: p.name, part: <ModelImage src={p.image} alt={p.name} />, context: <ModelImage src={p.context} alt={`${p.name}, in the whole product`} /> })),
         ]
       : [];
     const idx = Math.max(0, Math.min(partIndex, slides.length - 1));
@@ -1315,7 +1357,8 @@ export default function BusinessPage() {
             <span className={styles.gestureForKicker}>GESTURES FOR</span>
             <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
           </div>
-          <div className={styles.gestureHead}><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
+          {/* Screen readers get each column's name in its cells instead (below), so the header row is hidden from them. */}
+          <div className={styles.gestureHead} aria-hidden="true"><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
             {slide && rows.map((r, i) => (
@@ -1328,10 +1371,25 @@ export default function BusinessPage() {
                 title={r.demo && !isOff(r) ? `Show ${r.gesture.toLowerCase()} on the whole product` : undefined}
                 onClick={() => play(i)}
               >
-                <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
+                {r.demo && !isOff(r) ? (
+                  // Keyboard and screen readers: the icon is the row's play button (a click anywhere on the row plays
+                  // it, as before: this passes its press on to the row).
+                  <span
+                    className={styles.gestureIcon}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Play ${r.gesture.toLowerCase()} on the whole product`}
+                    aria-current={playing?.row === i ? "true" : undefined}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                  >
+                    {r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}
+                  </span>
+                ) : (
+                  <span className={styles.gestureIcon} aria-hidden="true">{r.icon === "reset" ? <ResetIcon /> : <Arrow size={14} />}</span>
+                )}
                 <span className={styles.gestureCell}>{r.gesture}</span>
-                <span className={`${styles.gestureCell} ${styles.gestureDoes}`}>{r.does}</span>
-                <span className={styles.gesturePages}>{r.pages.length ? r.pages.map((pg) => <span key={pg} className={styles.pageTag}>{pg}</span>) : <span className={styles.pageNone}>—</span>}</span>
+                <span className={`${styles.gestureCell} ${styles.gestureDoes}`}><span className="sr-only">Does: </span>{r.does}</span>
+                <span className={styles.gesturePages}><span className="sr-only">Pages: </span>{r.pages.length ? r.pages.map((pg) => <span key={pg} className={styles.pageTag}>{pg}</span>) : <span className={styles.pageNone}>—</span>}</span>
                 {isOff(r) ? (
                   r.key === "specs" && off.has("pinch") && !off.has("specs") ? (
                     <span className={`${styles.gestureCell} ${styles.gestureFixed}`}>Off with pinch</span>
@@ -1362,7 +1420,7 @@ export default function BusinessPage() {
           </p>
         </div>
         <Foot back={{ label: "BACK", onClick: backFromGestures }} next={<>
-          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the full kiosk on this draft in a new tab (not published)">PREVIEW ↗</button>
+          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the full kiosk on this draft in a new tab (not published)" aria-label="Preview">PREVIEW ↗</button>
           <button type="button" className={styles.outlineBtn} onClick={finish} disabled={publishing}>{publishing ? "PUBLISHING…" : "PUBLISH TO KIOSK"} <Arrow /></button>
         </>} />
       </>
@@ -1406,7 +1464,7 @@ export default function BusinessPage() {
         {!gate && screen.name !== "account" && <div className={styles.progressAt}>{stepper}</div>}
         {body}
         <div ref={setCellLayer} className={styles.cellLayer} />
-        {notice && <div role="status" className={styles.toast}>{notice}</div>}
+        {notice && <div className={styles.toast}>{notice}</div>}
         {more && <Modal title={more.title} onClose={() => setMore(null)}>{more.content}</Modal>}
         {published && (
           <Modal
@@ -1470,7 +1528,7 @@ const TOUCH_STEP = 30; // finger travel (px) for one part
 type Slide = { label: string; part: ReactNode; context: ReactNode };
 
 // eslint-disable-next-line @next/next/no-img-element
-const ModelImage = ({ src }: { src: string }) => <img className={styles.slideImg} src={src} alt="" draggable={false} />;
+const ModelImage = ({ src, alt = "" }: { src: string; alt?: string }) => <img className={styles.slideImg} src={src} alt={alt} draggable={false} />;
 
 function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overlay }: {
   slides: Slide[];
@@ -1572,7 +1630,16 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
   const slide = slides[index];
 
   return (
-    <div ref={card} className={`${styles.card} ${styles.viewer}`} onMouseEnter={() => scroller.current?.focus({ preventScroll: true })}>
+    <div
+      ref={card}
+      className={`${styles.card} ${styles.viewer}`}
+      onMouseEnter={() => {
+        // A keyboard or screen reader user working elsewhere (focus shown on a button or cell) keeps their place.
+        const a = document.activeElement;
+        if (a && a !== document.body && a.matches(":focus-visible:not(input, textarea, select)")) return;
+        scroller.current?.focus({ preventScroll: true });
+      }}
+    >
       <div
         ref={scroller}
         className={styles.viewerScroll}
@@ -1580,19 +1647,21 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
-        aria-label={`Parts. ${slide.label}, ${index + 1} of ${slides.length}. Scroll or use the arrow keys for the next part.`}
+        aria-label="Parts"
+        aria-describedby="viewer-help"
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); go(index + 1); }
           if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(index - 1); }
         }}
       >
         {slides.map((p, i) => (
-          <div key={p.label} className={styles.slide} aria-hidden={i !== index}>
+          <div key={p.label} className={styles.slide} aria-hidden={i !== index} role="group" aria-roledescription="slide" aria-label={`${p.label}, ${i + 1} of ${slides.length}`}>
             {inContext ? p.context : p.part}
           </div>
         ))}
       </div>
 
+      <span id="viewer-help" className="sr-only">Up and down arrows move between parts.</span>
       <div className={styles.viewerTop}>
         <span className={styles.stepCount}>{index + 1} / {slides.length}</span>
         <button type="button" className={styles.smallPill} aria-pressed={inContext} onClick={onToggleContext}>
@@ -1607,7 +1676,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       </div>
       <div className={styles.stepRail}>
         {slides.map((p, i) => (
-          <button key={p.label} type="button" aria-label={`Show ${p.label}`} data-on={i === index ? "" : undefined} onClick={() => go(i)} />
+          <button key={p.label} type="button" aria-label={`Show ${p.label}`} aria-current={i === index ? "true" : undefined} data-on={i === index ? "" : undefined} onClick={() => go(i)} />
         ))}
       </div>
       {index < slides.length - 1 && <span className={styles.scrollCue} aria-hidden="true"><Arrow dir="down" size={14} /></span>}

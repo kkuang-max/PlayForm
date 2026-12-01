@@ -4,7 +4,7 @@
 // phone; Send hands it to the kiosk (/api/handoff/<code>), which sends it on and shows the confirmation.
 
 import { useParams, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./type.module.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,6 +27,11 @@ export default function TypeOnPhone() {
   const [questions, setQuestions] = useState("");
   const [state, setState] = useState<"form" | "sending" | "sent">("form");
   const [error, setError] = useState("");
+  // Screen readers: once sent, the form is gone; focus goes to the "Sent to the kiosk" heading so they hear it.
+  const sentH = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (state === "sent") sentH.current?.focus({ preventScroll: true });
+  }, [state]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -56,7 +61,7 @@ export default function TypeOnPhone() {
       <main className={styles.page}>
         <div className={styles.done}>
           <span className={styles.check} aria-hidden="true">✓</span>
-          <h1>Sent to the kiosk</h1>
+          <h1 ref={sentH} tabIndex={-1}>Sent to the kiosk</h1>
           <p>Look up at the screen: it shows your confirmation. You can close this page.</p>
         </div>
       </main>
@@ -71,7 +76,7 @@ export default function TypeOnPhone() {
         <label htmlFor="p-name">Your name</label>
         <input id="p-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="First name, last name" />
         <label htmlFor="p-email">{anyContact ? "Email or phone number" : "Email"}</label>
-        <input id="p-email" value={email} onChange={(e) => setEmail(e.target.value)} type={anyContact ? "text" : "email"} inputMode={anyContact ? "email" : "email"} autoComplete="email" placeholder={anyContact ? "Email or phone" : "name@example.com"} />
+        <input id="p-email" aria-required="true" aria-invalid={error.startsWith("Check") || undefined} aria-describedby={error ? "p-error" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} type={anyContact ? "text" : "email"} inputMode={anyContact ? "email" : "email"} autoComplete="email" placeholder={anyContact ? "Email or phone" : "name@example.com"} />
         <label htmlFor="p-company">Company (optional)</label>
         <input id="p-company" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" />
         {anyContact && (
@@ -80,7 +85,9 @@ export default function TypeOnPhone() {
             <textarea id="p-q" value={questions} onChange={(e) => setQuestions(e.target.value)} rows={4} />
           </>
         )}
-        {error && <p className={styles.error} role="alert">{error}</p>}
+        {error && <p id="p-error" className={styles.error} role="alert">{error}</p>}
+        {/* Screen readers: say that it's sending (always on the page, so it is heard when it changes). */}
+        <p className="sr-only" role="status">{state === "sending" ? "Sending to the kiosk…" : ""}</p>
         <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send to the kiosk"}</button>
         <p className={styles.fine}>Your details go to the exhibitor&apos;s team for this request only. Nothing is kept on this phone.</p>
       </form>

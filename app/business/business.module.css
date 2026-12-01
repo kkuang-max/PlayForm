@@ -2391,7 +2391,8 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
-.railItem[aria-current="page"] {
+/* "page" for the page itself, "true" for Explore the parts around its two pages: both lit, as before. */
+.railItem[aria-current] {
   background: rgba(200, 216, 255, 0.14);
   font-weight: 600;
   color: #ffffff !important;

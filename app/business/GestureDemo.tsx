@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import LiveModel, { liveBox } from "../kiosk/LiveModel";
 import styles from "./business.module.css";
+import { announce } from "../a11y/announce";
 
 export type DemoGesture = "hover" | "pinch" | "specs" | "palm";
 type Phase = "idle" | "lit" | "zoom" | "reset";
@@ -88,8 +89,14 @@ export default function GestureDemo(props: {
     : whole ? "On the Overview the product just turns slowly."
     : "Explore the parts: the product turns slowly, its parts apart.";
 
+  // Screen readers: the caption changes as the demo plays; say it (it isn't a live region, and focus stays put).
+  const spoken = `${whole ? "Whole product" : part}: ${lit && !props.says && gesture !== "palm" ? "nothing written yet" : caption}`;
+  useEffect(() => {
+    if (phase !== "idle") announce(spoken);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className={styles.gdemo} aria-label={`${GESTURE_NAME[gesture]} on ${part}, as visitors see it`}>
+    <div className={styles.gdemo} role="group" aria-label={`${GESTURE_NAME[gesture]} on ${part}, as visitors see it`}>
       <div ref={box} className={styles.gdemoStage}>
         <div
           className={styles.gdemoZoom}
