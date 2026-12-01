@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PART_TOPICS, PRODUCT, STORY, TOPICS, topicIndex } from "@/lib/product";
+import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { attractScenes, type AttractScene } from "@/lib/attract";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
@@ -10,7 +10,7 @@ import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
 import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
-import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
+import { kioskBooth, loadBuiltinDemo, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
@@ -256,11 +256,15 @@ export default function Kiosk() {
   useEffect(() => {
     let cancelled = false;
     const isPreview = new URLSearchParams(window.location.search).has("preview");
-    const load = () => (isPreview ? loadPreviewDemo() : loadPublishedDemo()).catch(() => null).then((d) => {
-      if (cancelled) return;
-      setDemoLoaded(true);
-      setDemo((prev) => (d && prev?.publishedAt === d.publishedAt ? prev : d));
-    });
+    // Nothing came back (offline, a failed refresh): the built-in engine sample, and never back to nothing, so the
+    // kiosk (and its idle show) always describe a real demo and its model.
+    const load = () => (isPreview ? loadPreviewDemo() : loadPublishedDemo()).catch(() => null)
+      .then((d) => d ?? (isPreview ? null : loadBuiltinDemo()))
+      .then((d) => {
+        if (cancelled) return;
+        setDemoLoaded(true);
+        setDemo((prev) => (!d ? prev : prev?.publishedAt === d.publishedAt && prev.productName === d.productName ? prev : d));
+      });
     load();
     if (isPreview) {
       const stop = watchPreview(load);
@@ -983,9 +987,10 @@ export default function Kiosk() {
       } else if (s.screen === "hub") {
         // Nobody here (no hand, touch or mouse for PRESENT_MS): play the idle show, built from the demo's own content.
         // A visit left unfinished is still cleared after RESET_MS, below; the show just doesn't wait for it.
-        // The built-in sample also shows its company name.
-        const scenes = attractScenes(demoRef.current ?? { productName: PRODUCT.name, brand: PRODUCT.brand, sections: TOPICS.map((x) => ({ id: x.id, title: x.title, rows: x.rows })) });
-        if (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms) {
+        // Only ever about the demo that's loaded (its own words and its model's parts); with none loaded yet, it waits.
+        const shown = demoRef.current;
+        const scenes = shown ? attractScenes(shown) : [];
+        if (scenes.length && (s.scene < 0 || s.scene >= scenes.length || now - s.lastCycle > scenes[s.scene].ms)) {
           s.scene = s.scene < 0 ? 0 : (s.scene + 1) % scenes.length;
           s.lastCycle = now;
           const scene = scenes[s.scene];
