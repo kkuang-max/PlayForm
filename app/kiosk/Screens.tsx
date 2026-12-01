@@ -19,8 +19,8 @@ import { focusIsLost, focusQuietly, useFocusWhenLost } from "../a11y/focus";
 
 // Hold a hand over anything marked data-dwell for that many ms and it activates (Kiosk.tsx runs it).
 // Topics also open when the mouse rests on them (data-dwell-mouse), as in the design.
-export const DWELL_TOPIC_MS = 900;
-export const DWELL_BUTTON_MS = 1200;
+export const DWELL_TOPIC_MS = 600; // page tabs, Back / Next
+export const DWELL_BUTTON_MS = 800; // every other button (the on-screen keyboard keeps its own KEY_MS)
 
 // Button icons, one per job.
 const ICON = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "#BFD8FF", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
