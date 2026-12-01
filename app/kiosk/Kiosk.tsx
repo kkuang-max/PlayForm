@@ -10,7 +10,7 @@ import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
 import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
-import { kioskBooth, loadBuiltinDemo, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
+import { kioskBooth, loadBuiltinDemo, matchPart, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
@@ -523,23 +523,29 @@ export default function Kiosk() {
     pushHold();
   }, [pushHold]);
   /** Zoom in on the part nearest (x, y). Only on the topics whose parts come apart (How it works, Specs). */
+  /** Zoom in on a named part (a pinch near it, or picking its row on the side). */
+  const zoomOnPart = useCallback((part: string) => {
+    const s = ix.current;
+    if (s.zoomed || s.screen !== "hub" || !PART_TOPICS.has(TOPICS[s.topic].id)) return false;
+    if (demoRef.current?.gestureText?.parts[part]?.off?.includes("pinch")) return false; // pinch removed for this part
+    s.zoomed = true;
+    s.zoomPart = part;
+    s.zoomShift = [0, 0];
+    s.zoomScale = 1;
+    pushHold();
+    // The model turns to an angle where the part is easy to see; once it has settled, the part moves to the centre of
+    // the model area in one smooth step. Nothing moves after that until the visitor zooms out.
+    window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === part) aimZoom(); }, ZOOM_TURN_MS);
+    if (!session.current.zoomed.includes(part)) session.current.zoomed.push(part);
+    return true;
+  }, [aimZoom, pushHold]);
   const zoomIn = useCallback((x: number, y: number) => {
     const s = ix.current;
     if (s.zoomed || s.screen !== "hub" || !PART_TOPICS.has(TOPICS[s.topic].id) || !overModel(x, y, ZOOM_MARGIN)) return false;
     const near = nearestPart(x, y);
     if (!near) return false;
-    if (demoRef.current?.gestureText?.parts[near.part]?.off?.includes("pinch")) return false; // pinch removed for this part
-    s.zoomed = true;
-    s.zoomPart = near.part;
-    s.zoomShift = [0, 0];
-    s.zoomScale = 1;
-    pushHold();
-    // The model stops swaying and turns to an angle where the part is easy to see; once it has settled, the part moves
-    // to the centre of the model area in one smooth step. Nothing moves after that until the visitor zooms out.
-    window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === near.part) aimZoom(); }, ZOOM_TURN_MS);
-    if (!session.current.zoomed.includes(near.part)) session.current.zoomed.push(near.part);
-    return true;
-  }, [aimZoom, pushHold]);
+    return zoomOnPart(near.part);
+  }, [zoomOnPart]);
   /** The idle show: zoom in on a part (the rest fades back), or back out to the whole product (part null). Moving
    *  from one part to the next pulls back out first, then goes in again. */
   const showZoom = useCallback((part: string | null) => {
@@ -1072,10 +1078,10 @@ export default function Kiosk() {
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "SPREAD TWO FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together, or scroll down, to zoom back out" }
+      ? { title: "SPREAD TWO FINGERS OVER A PIECE TO ZOOM IN", sub: TOPICS[topic].id === "how" ? "Pinch them together, or scroll down, to zoom back out · or tap a row to see its piece" : "Pinch them together, or scroll down, to zoom back out" }
       : swipeMode
         ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
-        : { title: "SPREAD YOUR FINGERS OVER A PIECE TO ZOOM IN", sub: "Pinch them together to zoom back out · point at a piece to light it up" };
+        : { title: "SPREAD YOUR FINGERS OVER A PIECE TO ZOOM IN", sub: TOPICS[topic].id === "how" ? "Pinch them together to zoom back out · or hold a hand over a row to see its piece" : "Pinch them together to zoom back out" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
@@ -1119,7 +1125,18 @@ export default function Kiosk() {
             activeRow={activeRow}
             modelPart={modelPart}
             hold={hold}
-            onRow={(i) => { ix.current.activeRow = i; ix.current.rowFromHover = false; setActiveRow(i); }}
+            onRow={(i) => {
+              ix.current.activeRow = i;
+              ix.current.rowFromHover = false;
+              setActiveRow(i);
+              // Picking a row on the side (a tap, a click, or holding a hand over it) zooms in on the part it's about.
+              const d = demoRef.current;
+              const row = d?.sections.find((x) => x.id === TOPICS[ix.current.topic].id)?.rows[i];
+              // In natural order, so a row about copies ("Pistons") goes to the first one (Piston 1).
+              const names = (d?.model ? (d.model.partNames ?? Object.keys(d.model.parts)) : []).slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+              const part = row ? matchPart(row.a, names) : null;
+              if (part) zoomOnPart(part);
+            }}
             explode={explode}
             accent={ACCENT}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
