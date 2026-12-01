@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { attractScenes, type AttractScene } from "@/lib/attract";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
@@ -8,7 +8,9 @@ import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
 import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
-import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
+import { Brochure, Contact, DemoContext, Hub, KioskA11yContext, ModelFileContext, ReachOut, Team } from "./Screens";
+import { announce } from "../a11y/announce";
+import { isQuietFocus } from "../a11y/focus";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
 import { kioskBooth, loadBuiltinDemo, matchPart, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
@@ -25,6 +27,11 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
+// A keyboard or screen reader in use ("assistive mode", for this visit only): there is no hand, mouse or touch to keep
+// the visit going, and VoiceOver reading makes no events at all, so wait much longer, and say so (spoken only) before
+// letting go. Hand, touch and mouse visits never switch it on.
+const AT_PRESENT_MS = 180000;
+const AT_WARN_MS = 30000; // the spoken warning comes this long before the visit ends
 // Nobody here: the idle tour plays (lib/attract.ts): the kiosk walks through its own pages, scene by scene.
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
@@ -309,6 +316,11 @@ export default function Kiosk() {
 
   // Mutable per-frame state that shouldn't re-render.
   const ix = useRef({
+    assistive: false, // a keyboard or screen reader is in use on this visit
+    warned: false, // assistive mode: the visit is about to end, and they've been told
+    lastPointer: -1e9, // when a mouse, finger or pen last pressed (focus right after that isn't a keyboard's)
+    dwellClick: false, // a hand's dwell is pressing something right now (not a keyboard or screen reader)
+    windowAway: false, // the window lost focus: the focus that comes back with it isn't a keyboard's
     screen: "hub" as Screen,
     topic: DEFAULT_TOPIC,
     present: false,
@@ -382,6 +394,23 @@ export default function Kiosk() {
     }
   }, []);
 
+  // ---- Keyboard and screen readers (assistive mode) --------------------------------------------------------------
+  const [assistive, setAssistive] = useState(false);
+  const [warn, setWarn] = useState(false); // assistive mode: "Keep my visit" is offered (screen readers only)
+  /** A keyboard or screen reader did something: assistive mode for the rest of this visit, and the visitor is still
+   *  here. While the idle show plays, only `wake` (Start exploring) starts a visit: tabbing to that button doesn't. */
+  const atSignal = useCallback((wake = false) => {
+    const s = ix.current;
+    s.warned = false;
+    setWarn(false);
+    if (!s.assistive) {
+      s.assistive = true;
+      setAssistive(true);
+    }
+    if (s.present || wake) markPresent(performance.now());
+  }, [markPresent]);
+  const a11y = useMemo(() => ({ manageFocus: true, assistive }), [assistive]);
+
   const pickTopic = useCallback(
     (i: number, byVisitor = true) => {
       const n = TOPICS.length;
@@ -419,6 +448,10 @@ export default function Kiosk() {
     // The visitor is done: a booth's kiosk records what they did (not in a Try it preview).
     if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth());
     session.current = newSession();
+    // The next visitor starts without assistive mode (their own keyboard or screen reader turns it on again).
+    Object.assign(ix.current, { assistive: false, warned: false });
+    setAssistive(false);
+    setWarn(false);
     clearTimeout(ix.current.showTimer);
     Object.assign(ix.current, { zoomed: false, zoomPart: null, holding: false, zoneSince: 0, scene: -1, showZoom: false });
     setHold(NO_HOLD);
@@ -865,10 +898,28 @@ export default function Kiosk() {
     const up = (e: KeyboardEvent) => held.delete(e.code);
     const blur = () => held.clear();
     const key = (e: KeyboardEvent) => {
-      if ((e.target as Element).closest("input, textarea")) return; // typing an email
+      const target = e.target as Element;
+      if (target.closest("input, textarea")) {
+        // Typing in a field (a name, an email): someone is here. Only Tab out of it counts as keyboard navigation
+        // (assistive mode): someone who clicked the field and types keeps the kiosk exactly as before.
+        if (e.key === "Tab") atSignal();
+        else if (ix.current.present) markPresent(performance.now());
+        return;
+      }
       // Staff shortcuts (full screen, camera…) don't count as a visitor, so they don't stop the idle show. The arrow
       // keys act as swipes, which do.
       held.add(e.code);
+      // Keyboard and screen readers: Tab, Enter on a button, or Escape from something focused is a visitor using a
+      // keyboard (assistive mode). Staff keys (C chords, Space twice on the page, d, f, r, t) never count.
+      const control = !!target.closest('button, a[href], [role="button"], summary, select');
+      const onPage = target === document.body || target === document.documentElement;
+      if (e.key === "Tab" || (e.key === "Enter" && control) || (e.key === "Escape" && !onPage)) atSignal();
+      // Space on a button reached by keyboard or screen reader presses it, as in any page (it doesn't count toward
+      // the staff's Space twice). Anywhere else (the page itself, as staff use it), Space works as before.
+      if (e.code === "Space" && control && ix.current.assistive && !held.has("KeyC")) {
+        ix.current.lastSpace = 0;
+        return;
+      }
       // Space twice quickly (without C): start over, back to the idle show.
       if (e.code === "Space" && !held.has("KeyC") && !e.repeat) {
         e.preventDefault();
@@ -891,19 +942,26 @@ export default function Kiosk() {
         return;
       }
       if (KEY_DIRS[e.key] && !teachSink.current) onSwipe(KEY_DIRS[e.key]); // arrow keys act like swipes
-      if (e.key === "t" && swipeModeRef.current) {
+      // Single-letter staff keys are off while a keyboard or screen reader visitor is here (they'd press them by
+      // accident while typing or reading); the C chords and Space twice still work.
+      const letters = !ix.current.assistive;
+      if (letters && e.key === "t" && swipeModeRef.current) {
         setHasSaved(hasSavedSwipeOptions());
         setTeaching((v) => !v);
       }
-      if (e.key === "Escape") setTeaching(false);
-      if (e.key === "d") {
+      if (e.key === "Escape") {
+        setTeaching(false);
+        // Zoomed in on a part: Escape zooms back out (the keyboard's pinch).
+        if (ix.current.zoomed && !ix.current.showZoom) zoomOut();
+      }
+      if (letters && e.key === "d") {
         const dbg = debugRef.current;
         dbg.on = !dbg.on;
         dbg.text = "";
         setDebug(dbg.on ? `LAST: ${dbg.last}` : null);
       }
-      if (e.key === "r") resetVisitor(); // staff: start fresh for the next visitor
-      if (e.key === "f") {
+      if (letters && e.key === "r") resetVisitor(); // staff: start fresh for the next visitor
+      if (letters && e.key === "f") {
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen().catch(() => {});
       }
@@ -955,11 +1013,35 @@ export default function Kiosk() {
     window.addEventListener("touchend", touchEnd);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerdown", down);
+    // Keyboard and screen readers: focus that moves without a press of the mouse, a finger or a pen (Tab, VoiceOver's
+    // cursor), and a button pressed without one (Enter, Space, VoiceOver's VO+Space: a click with detail 0) turn on
+    // assistive mode. Our own focus moves (to a new screen's heading) and a hand's dwell don't.
+    const pressed = () => { ix.current.lastPointer = performance.now(); };
+    const away = (e: FocusEvent) => { if (e.target === window) ix.current.windowAway = true; };
+    const back = () => { setTimeout(() => { ix.current.windowAway = false; }, 100); };
+    const focusIn = (e: FocusEvent) => {
+      const s = ix.current;
+      if (isQuietFocus() || s.windowAway || performance.now() - s.lastPointer < 600) return;
+      // A text field taking focus isn't enough on its own (Tab into it already counts, above).
+      if ((e.target as Element).closest?.("input, textarea, select")) return;
+      atSignal();
+    };
+    const click = (e: MouseEvent) => { if (e.detail === 0 && !ix.current.dwellClick) atSignal(); };
+    window.addEventListener("pointerdown", pressed, true);
+    window.addEventListener("blur", away);
+    window.addEventListener("focus", back);
+    document.addEventListener("focusin", focusIn);
+    document.addEventListener("click", click, true);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     document.documentElement.addEventListener("pointerleave", pointerGone);
     return () => {
+      window.removeEventListener("pointerdown", pressed, true);
+      window.removeEventListener("blur", away);
+      window.removeEventListener("focus", back);
+      document.removeEventListener("focusin", focusIn);
+      document.removeEventListener("click", click, true);
       clearTimeout(touchTimer);
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchstart", touchStart);
@@ -972,7 +1054,7 @@ export default function Kiosk() {
       window.removeEventListener("blur", blur);
       document.documentElement.removeEventListener("pointerleave", pointerGone);
     };
-  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold]);
+  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold, atSignal]);
 
   // ---- Frame loop: dwell, time per topic, attract loop, reset, explode easing ----
   useEffect(() => {
@@ -999,7 +1081,9 @@ export default function Kiosk() {
           el.removeAttribute("data-dwelling");
           cursorRef.current?.removeAttribute("data-dwelling");
         }
+        s.dwellClick = true; // a hand's press, not a keyboard's or a screen reader's
         el.click();
+        s.dwellClick = false;
       }
 
       const idle = now - s.lastActive;
@@ -1013,10 +1097,18 @@ export default function Kiosk() {
           const id = TOPICS[s.topic].id;
           session.current.time[id] = (session.current.time[id] ?? 0) + dt;
         }
-        if (idle > PRESENT_MS) {
+        const limit = s.assistive ? AT_PRESENT_MS : PRESENT_MS;
+        if (s.assistive && !s.warned && idle > limit - AT_WARN_MS) {
+          // Keyboard / screen reader: a spoken warning, with time to answer (any key or button keeps the visit).
+          s.warned = true;
+          announce("Are you still there? Press any button in the next 30 seconds to keep your visit.");
+          setWarn(true);
+        }
+        if (idle > limit) {
           s.present = false;
           s.lastCycle = now;
           setPresent(false);
+          setWarn(false);
         }
       } else if (s.screen === "hub") {
         // Nobody here (no hand, touch or mouse for PRESENT_MS): play the idle show, built from the demo's own content.
@@ -1034,7 +1126,8 @@ export default function Kiosk() {
           setActiveRow(scene.row ?? null);
           setAttractScene(scene);
           // Parts: zoom in on that part; every other scene shows the whole product.
-          showZoom(scene.kind === "part" ? (scene.part ?? null) : null);
+          // (With Reduce Motion on, the show stays on the whole product.)
+          showZoom(scene.kind === "part" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? (scene.part ?? null) : null);
         }
       }
       if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen !== "hub" ? RESET_STAFF_MS : RESET_MS)) {
@@ -1096,7 +1189,8 @@ export default function Kiosk() {
   return (
     <DemoContext.Provider value={demo ?? (preview ? EMPTY_PREVIEW : null)}>
     <ModelFileContext.Provider value={liveFile}>
-    <div className={styles.viewport}>
+    <KioskA11yContext.Provider value={a11y}>
+    <main className={styles.viewport}>
       <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
         <div aria-hidden="true" className={styles.frame} />
         {preview && (
@@ -1145,6 +1239,8 @@ export default function Kiosk() {
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
             onContact={() => go("reach")}
+            onStart={() => atSignal(true)}
+            onZoomOut={() => zoomOut()}
           />
         )}
 
@@ -1161,11 +1257,16 @@ export default function Kiosk() {
           <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={ACCENT} />
         )}
 
+        {/* Screen readers only, near the end of a keyboard / screen reader visit (not drawn). */}
+        {warn && <button type="button" className="sr-only" onClick={() => atSignal()}>Keep my visit</button>}
+
         {/* Staff shortcuts (C + key chords) still work; no on-screen icon, so visitors aren't distracted by it. */}
         {debug && <div className={styles.debugLine}>{debug}</div>}
 
         <div
           className={teaching && camOk ? `${styles.cam} ${styles.camTeach}` : styles.cam}
+          // Only for hand tracking (no controls): hidden from screen readers.
+          aria-hidden="true"
           // The idle show has no camera view at all (the invitation pill reacts to a raised hand instead); once someone
           // is using the kiosk it sits in the top-left corner. The video keeps running either way, for hand tracking.
           data-on={camOk && ((present && showSelf) || teaching) ? "" : undefined}
@@ -1213,7 +1314,8 @@ export default function Kiosk() {
           </div>
         </>
       )}
-    </div>
+    </main>
+    </KioskA11yContext.Provider>
     </ModelFileContext.Provider>
     </DemoContext.Provider>
   );

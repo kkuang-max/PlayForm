@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import styles from "./kiosk.module.css";
+import { announce } from "../a11y/announce";
 
 export type FieldKind = "name" | "email" | "contact" | "company" | "questions";
 
@@ -88,8 +89,16 @@ export function TypingPanel(props: {
   onClose: () => void;
   name: string; // what they typed as their name (for email suggestions)
   phoneUrl: string | null; // null: typing on a phone isn't available here (the row says so)
+  /** Screen readers: type with the device's own keyboard instead (a hidden button; see Screens.tsx). */
+  onDeviceKeyboard?: () => void;
 }) {
-  const { kind, value, onChange } = props;
+  const { kind, value } = props;
+  // Screen readers hear each key press (the field itself doesn't have focus, so nothing else would say it).
+  const onChange = (v: string) => {
+    props.onChange(v);
+    if (v.length === value.length + 1 && v.startsWith(value)) announce(v.slice(-1) === " " ? "space" : v.slice(-1), { force: true });
+    else announce(v || "empty", { force: true });
+  };
   const [pad, setPad] = useState<"auto" | "on" | "off">("auto"); // number pad: auto = on for a phone number
   const [qr, setQr] = useState("");
   const numeric = pad === "on" || (pad === "auto" && kind === "contact" && /^[+\d(]/.test(value));
@@ -103,13 +112,18 @@ export function TypingPanel(props: {
   }, [props.phoneUrl]);
 
   const add = (ch: string) => onChange(typeChar(kind, value, ch));
-  const back = () => onChange(value.slice(0, -1));
+  const back = () => {
+    props.onChange(value.slice(0, -1));
+    announce(value ? `deleted ${value.slice(-1)}` : "empty", { force: true });
+  };
 
   return (
-    <div className={styles.typingPanel} role="dialog" aria-label={`Type ${props.label}`}>
+    // Not a dialog: focus stays in the field, and the panel is a set of keys for it.
+    <div className={styles.typingPanel} role="group" aria-label={`On-screen keyboard for ${props.label}`}>
       <div className={styles.phoneRow} data-off={props.phoneUrl ? undefined : ""}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <span className={styles.phoneQr} aria-hidden="true">{props.phoneUrl && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="" />}</span>
+        <span className={styles.phoneQr}>{props.phoneUrl && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="QR code that opens this form on your phone" />}</span>
+        {props.phoneUrl && <span className="sr-only">Address: {props.phoneUrl}</span>}
         <span className={styles.phoneText}>
           <b>TYPE ON YOUR PHONE</b>
           {props.phoneUrl ? (
@@ -121,6 +135,7 @@ export function TypingPanel(props: {
         </span>
       </div>
       <div className={styles.typingHead}>
+        {props.onDeviceKeyboard && <button type="button" className="sr-only" onClick={props.onDeviceKeyboard}>Use this device’s keyboard instead</button>}
         <span>{props.label.toUpperCase()}</span>
         <button type="button" className={styles.typingClose} data-dwell={KEY_MS} onClick={props.onClose} aria-label="Close the keyboard">×<span className={styles.keyFill} aria-hidden="true" /></button>
       </div>
@@ -154,14 +169,14 @@ export function TypingPanel(props: {
             {kind === "questions" && <Key label="," onPress={() => add(",")} />}
             <Key label="space" onPress={() => add(" ")} wide={4} />
             {kind === "questions" && <Key label="?" onPress={() => add("?")} />}
-            <Key label="NEXT →" onPress={props.onNext} wide={2} accent />
+            <Key label="NEXT →" onPress={props.onNext} wide={2} accent aria="Next" />
           </div>
         </div>
       )}
       {numeric && (
         <div className={styles.keyRow}>
           <Key label="ABC" onPress={() => setPad("off")} wide={1.3} aria="Letters" />
-          <Key label="NEXT →" onPress={props.onNext} wide={2} accent />
+          <Key label="NEXT →" onPress={props.onNext} wide={2} accent aria="Next" />
         </div>
       )}
     </div>

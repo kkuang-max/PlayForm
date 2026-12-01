@@ -3247,6 +3247,11 @@ video.camVideo {
     animation: none;
   }
 
+  /* The sample model's slow sway stops too. */
+  .model {
+    animation: none;
+  }
+
   /* Still shows the hold filling, but in one step rather than a sweep. */
   .attractBeckon[data-raising] .beckonFill {
     animation: none;
