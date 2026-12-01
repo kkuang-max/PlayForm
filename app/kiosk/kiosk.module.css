@@ -2985,241 +2985,28 @@ video.camVideo {
   80% { translate: 2px 0; }
 }
 
-/* ---- The idle show (nobody at the kiosk): a product demo that invites people over ------------------------------
-   Hero and Specs: the model large on the left, text on the right. Inside and Parts: the model moves to the centre,
-   grows and comes apart, a caption under it. A wipe sweeps across between those. The page's own tabs, hints,
-   buttons and text fade out underneath; any hand, touch or mouse brings them back. */
-.hub > .hubTabs,
+/* ---- The idle tour (nobody at the kiosk) -------------------------------------------------------------------------
+   The kiosk walks through its own pages; only what's there for a visitor to press (the hint, back / forward and the
+   bottom buttons) makes way for an invitation to step up and raise a hand. */
 .hub > .hubHint,
 .hub > .navBtn,
-.hub > .panel,
-.hub > .overview,
 .hub > .hubActions {
   transition: opacity 500ms ease;
 }
 
-.hub[data-attract] > .hubTabs,
 .hub[data-attract] > .hubHint,
 .hub[data-attract] > .navBtn,
-.hub[data-attract] > .panel,
-.hub[data-attract] > .overview,
 .hub[data-attract] > .hubActions {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* The model glides between its places (left for the hero and specs, centre and larger for the parts). */
-.hub[data-attract] .modelZoomClip .modelPicture,
-.hub[data-attract] .modelZoomClip .modelWrap,
-.hub[data-attract] .modelZoomClip .modelShadow {
-  transition: left 1.1s cubic-bezier(0.3, 0.7, 0.2, 1), top 1.1s cubic-bezier(0.3, 0.7, 0.2, 1),
-    width 1.1s cubic-bezier(0.3, 0.7, 0.2, 1), height 1.1s cubic-bezier(0.3, 0.7, 0.2, 1),
-    transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-
-.hub[data-attract="hero"] .modelZoomClip .modelPicture,
-.hub[data-attract="specs"] .modelZoomClip .modelPicture {
-  left: 50px;
-  top: 60px;
-  width: 640px;
-  height: 540px;
-}
-
-.hub[data-attract="hero"] .modelZoomClip .modelWrap,
-.hub[data-attract="specs"] .modelZoomClip .modelWrap {
-  left: 140px;
-  top: 80px;
-  transform: scale(1);
-}
-
-.hub[data-attract="hero"] .modelZoomClip .modelShadow,
-.hub[data-attract="specs"] .modelZoomClip .modelShadow {
-  left: 220px;
-  top: 560px;
-  width: 300px;
-}
-
-.hub[data-attract="inside"] .modelZoomClip .modelPicture,
-.hub[data-attract="part"] .modelZoomClip .modelPicture {
-  left: 230px;
-  top: 30px;
-  width: 820px;
-  height: 540px;
-}
-
-.hub[data-attract="inside"] .modelZoomClip .modelWrap,
-.hub[data-attract="part"] .modelZoomClip .modelWrap {
-  left: 410px;
-  top: 40px;
-  transform: scale(1.05);
-}
-
-.hub[data-attract="inside"] .modelZoomClip .modelShadow,
-.hub[data-attract="part"] .modelZoomClip .modelShadow {
-  left: 490px;
-  top: 540px;
-  width: 300px;
-}
-
-/* Hero and Specs: the words beside the model. */
-.attractSide {
-  position: absolute;
-  left: 720px;
-  top: 0;
-  bottom: 120px;
-  z-index: 6;
-  width: 500px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  pointer-events: none;
-}
-
-.attractKicker {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  color: #bfd8ff;
-  animation: attract-fade 600ms ease-out both;
-}
-
-.attractTitle {
-  margin: 0;
-  font-size: 46px;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-  color: #ffffff;
-  text-wrap: balance;
-}
-
-/* The headline arrives word by word, each one flashing bright as it lands. */
-.attractWord {
-  display: inline-block;
-  white-space: pre;
-  animation: attract-word 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.attractSub {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.4;
-  color: #c9cfdd;
-  animation: attract-fade 700ms ease-out both;
-}
-
-/* The selling points, one after another. */
-.attractFlashRow {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 10px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(191, 216, 255, 0.25);
-}
-
-.attractFlash {
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #ffffff;
-  animation: attract-flash 900ms ease-out both;
-}
-
-.attractDots {
-  display: flex;
-  gap: 6px;
-}
-
-.attractDots span {
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
-  transition: background 300ms ease;
-}
-
-.attractDots span[data-on] {
-  background: #bfd8ff;
-}
-
-/* Specs: name and value, one line at a time. */
-.attractSpecs {
-  margin: 8px 0 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.attractSpec {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  animation: attract-line 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.attractSpec dt {
-  font-size: 18px;
-  color: #c9cfdd;
-}
-
-.attractSpec dd {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  text-align: right;
-  color: #ffffff;
-}
-
-/* Inside and Parts: a caption under the model. */
-.attractCaption {
-  position: absolute;
-  left: 50%;
-  bottom: 116px;
-  z-index: 6;
-  width: 900px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  pointer-events: none;
-  animation: attract-rise 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.attractCaption .attractTitle {
-  font-size: 40px;
-}
-
-.attractCaption .attractSub {
-  max-width: 760px;
   animation: none;
-}
-
-.attractCaption .attractDots {
-  margin-top: 6px;
-}
-
-/* A bright band sweeping across between the hero, the specs and the inside. */
-.attractWipe {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  background: linear-gradient(100deg, rgba(191, 216, 255, 0) 0%, rgba(191, 216, 255, 0.22) 42%, rgba(255, 255, 255, 0.55) 50%, rgba(191, 216, 255, 0.22) 58%, rgba(191, 216, 255, 0) 100%);
-  background-size: 50% 100%;
-  background-repeat: no-repeat;
-  animation: attract-wipe 900ms cubic-bezier(0.5, 0, 0.3, 1) both;
 }
 
-/* The invitation, along the bottom the whole time: a person raising a hand. */
 .attractBeckon {
   position: absolute;
   left: 50%;
-  bottom: 30px;
+  bottom: 26px;
   z-index: 6;
   transform: translateX(-50%);
   display: flex;
@@ -3228,7 +3015,7 @@ video.camVideo {
   padding: 10px 28px 10px 18px;
   border-radius: 999px;
   border: 1px solid rgba(191, 216, 255, 0.5);
-  background: rgba(19, 24, 38, 0.75);
+  background: rgba(19, 24, 38, 0.8);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -3237,12 +3024,6 @@ video.camVideo {
   color: #ffffff;
   pointer-events: none;
   animation: attract-beckon 2.4s ease-in-out infinite;
-}
-
-/* Someone's walking by: the invitation greets them. */
-.attractBeckon[data-motion] {
-  border-color: #bfd8ff;
-  background: rgba(191, 216, 255, 0.16);
 }
 
 .personIcon {
@@ -3255,57 +3036,6 @@ video.camVideo {
   animation: attract-wave 1.8s ease-in-out infinite;
 }
 
-/* Whatever moves in front of the kiosk, as a soft glowing outline (MotionGhost). */
-.motionGhost {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  filter: blur(10px);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  transition: opacity 600ms ease;
-}
-
-.motionGhost[data-on] {
-  opacity: 0.55;
-}
-
-@keyframes attract-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes attract-word {
-  0% { opacity: 0; transform: translateY(18px); filter: blur(8px); color: #bfd8ff; }
-  60% { opacity: 1; transform: translateY(0); filter: blur(0); color: #ffffff; text-shadow: 0 0 22px rgba(191, 216, 255, 0.9); }
-  100% { opacity: 1; transform: translateY(0); filter: blur(0); text-shadow: 0 0 0 rgba(191, 216, 255, 0); }
-}
-
-@keyframes attract-flash {
-  0% { opacity: 0; transform: translateX(-14px); text-shadow: 0 0 0 rgba(191, 216, 255, 0); }
-  40% { opacity: 1; transform: translateX(0); text-shadow: 0 0 24px rgba(191, 216, 255, 0.9); }
-  100% { opacity: 1; text-shadow: 0 0 0 rgba(191, 216, 255, 0); }
-}
-
-@keyframes attract-line {
-  from { opacity: 0; transform: translateX(22px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes attract-rise {
-  from { opacity: 0; transform: translate(-50%, 20px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-@keyframes attract-wipe {
-  from { background-position: -60% 0; opacity: 1; }
-  80% { opacity: 1; }
-  to { background-position: 160% 0; opacity: 0; }
-}
-
 @keyframes attract-wave {
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-22deg); }
@@ -3315,15 +3045,10 @@ video.camVideo {
 
 @keyframes attract-beckon {
   0%, 100% { box-shadow: 0 0 0 rgba(191, 216, 255, 0); }
-  50% { box-shadow: 0 0 26px rgba(191, 216, 255, 0.45); }
+  50% { box-shadow: 0 0 22px rgba(191, 216, 255, 0.4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .attractWord,
-  .attractFlash,
-  .attractSpec,
-  .attractCaption,
-  .attractWipe,
   .attractBeckon,
   .personArm {
     animation: none;

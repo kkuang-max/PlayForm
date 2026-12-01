@@ -15,7 +15,6 @@ import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile,
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
 import TeachSwipes, { type TeachResult, type TeachSink } from "./TeachSwipes";
-import MotionGhost from "./MotionGhost";
 
 const ACCENT = "#BFD8FF";
 const STAGE_W = 1280;
@@ -26,7 +25,7 @@ const DEFAULT_TOPIC = 0; // "What it is": every visitor starts here (and the kio
 
 // Timing.
 const PRESENT_MS = 8000; // no hand and no touch/mouse for this long → nobody is at the kiosk
-// Nobody here: the idle show plays (lib/attract.ts), scene by scene, each for its own time.
+// Nobody here: the idle tour plays (lib/attract.ts): the kiosk walks through its own pages, scene by scene.
 const RESET_MS = 45000; // nobody here this long → clear the visitor's session, back to the start
 const RESET_STAFF_MS = 180000; // they were told to look around while staff come over, so wait longer
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
@@ -197,7 +196,6 @@ export default function Kiosk() {
   const [topic, setTopic] = useState(DEFAULT_TOPIC);
   const [present, setPresent] = useState(false); // someone is using the kiosk (else attract loop)
   const [attractScene, setAttractScene] = useState<AttractScene | null>(null); // the idle show's current scene
-  const [passerBy, setPasserBy] = useState(false); // during the idle show: someone moving in front of the kiosk
   // On Explore the parts (Parts and Specs): the row a visitor is pointing at or swiped to (its part lights up).
   const [activeRow, setActiveRow] = useState<number | null>(null);
   const [modelPart, setModelPart] = useState<string | null>(null); // the part of the model under the pointer
@@ -1037,14 +1035,12 @@ export default function Kiosk() {
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             attract={!present}
             attractScene={present ? null : attractScene}
-            attractMotion={passerBy}
             onTeam={() => go("staff")}
             onBrochure={() => go("brochure")}
             onContact={() => go("reach")}
           />
         )}
-        {/* The idle show: a glowing outline of anyone moving in front of the kiosk, to catch their eye. */}
-        {!loading && screen === "hub" && cameraOn && <MotionGhost videoRef={videoRef} active={!present && !!attractScene} onMotion={setPasserBy} />}
+
         {screen === "reach" && (
           <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}

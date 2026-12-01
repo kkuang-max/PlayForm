@@ -2,7 +2,7 @@
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
-import { FLASH_MS, type AttractScene } from "@/lib/attract";
+import type { AttractScene } from "@/lib/attract";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
@@ -608,77 +608,13 @@ const PersonIcon = () => (
   </svg>
 );
 
-/** The selling points, flashing in one after another under the headline (after `delay` ms). */
-function AttractFlash({ items, delay }: { items: string[]; delay: number }) {
-  const [at, setAt] = useState(-1);
-  useEffect(() => {
-    let tick: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      setAt(0);
-      tick = setInterval(() => setAt((i) => i + 1), FLASH_MS);
-    }, delay);
-    return () => { clearTimeout(start); if (tick) clearInterval(tick); };
-  }, [delay]);
-  if (at < 0) return null;
-  const i = Math.min(at, items.length - 1);
+/** The idle tour's invitation, along the bottom in place of the visitor buttons. */
+function AttractBeckon() {
   return (
-    <div className={styles.attractFlashRow}>
-      <span key={i} className={styles.attractFlash}>{items[i]}</span>
-      <span className={styles.attractDots} aria-hidden="true">
-        {items.map((_, j) => <span key={j} data-on={j === i ? "" : undefined} />)}
-      </span>
+    <div className={styles.attractBeckon} aria-hidden="true">
+      <PersonIcon />
+      <span>Step up and raise a hand to explore</span>
     </div>
-  );
-}
-
-/** One scene of the idle show, a wipe when the show moves on to the next part of it, and the invitation. */
-function AttractShow({ scene, motion }: { scene: AttractScene; motion: boolean }) {
-  // Parts flow on from Inside without a wipe; the hero, the specs and the inside each wipe in.
-  const group = scene.kind === "part" ? "inside" : scene.kind;
-  const titleWords = scene.title.split(/\s+/).filter(Boolean);
-  const wordsDone = 250 + 110 * titleWords.length;
-  return (
-    <>
-      <div key={`wipe-${group}`} className={styles.attractWipe} aria-hidden="true" />
-      {(scene.kind === "hero" || scene.kind === "specs") && (
-        <div key={scene.id} className={styles.attractSide} data-kind={scene.kind} aria-live="polite">
-          {scene.kicker && <span className={styles.attractKicker}>{scene.kicker}</span>}
-          <h2 className={styles.attractTitle}>
-            {titleWords.map((w, i) => (
-              <span key={i} className={styles.attractWord} style={{ animationDelay: `${250 + i * 110}ms` }}>{w} </span>
-            ))}
-          </h2>
-          {scene.kind === "hero" && scene.sub && <p className={styles.attractSub} style={{ animationDelay: `${wordsDone + 150}ms` }}>{scene.sub}</p>}
-          {scene.kind === "hero" && !!scene.flash?.length && <AttractFlash items={scene.flash} delay={wordsDone + 900} />}
-          {scene.kind === "specs" && (
-            <dl className={styles.attractSpecs}>
-              {(scene.items ?? []).map((it, i) => (
-                <div key={i} className={styles.attractSpec} style={{ animationDelay: `${wordsDone + 200 + i * 900}ms` }}>
-                  <dt>{it.a}</dt>
-                  {it.b && <dd>{it.b}</dd>}
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      )}
-      {(scene.kind === "inside" || scene.kind === "part") && (
-        <div key={scene.id} className={styles.attractCaption} data-kind={scene.kind} aria-live="polite">
-          {scene.kicker && <span className={styles.attractKicker}>{scene.kicker}</span>}
-          <h2 className={styles.attractTitle}>{scene.title}</h2>
-          {scene.sub && <p className={styles.attractSub}>{scene.sub}</p>}
-          {scene.step && (
-            <span className={styles.attractDots} aria-hidden="true">
-              {Array.from({ length: scene.step.of }, (_, j) => <span key={j} data-on={j + 1 === scene.step?.n ? "" : undefined} />)}
-            </span>
-          )}
-        </div>
-      )}
-      <div className={styles.attractBeckon} data-motion={motion ? "" : undefined} aria-hidden="true">
-        <PersonIcon />
-        <span>{motion ? "Hi there! Raise a hand to explore" : "Step up and raise a hand to explore"}</span>
-      </div>
-    </>
   );
 }
 
@@ -694,10 +630,9 @@ export function Hub(props: {
   accent: string;
   guide: { title: string; sub: string; tip: boolean };
   attract: boolean;
-  /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts), shown like a product video over the model. */
+  /** Nobody at the kiosk: the idle tour's current scene (lib/attract.ts). The page shows as usual; the buttons and
+   *  hints for visitors make way for an invitation to step up. */
   attractScene?: AttractScene | null;
-  /** During the idle show: someone is moving in front of the kiosk (the invitation greets them). */
-  attractMotion?: boolean;
   onTeam: () => void;
   onBrochure: () => void;
   onContact: () => void;
@@ -761,9 +696,9 @@ export function Hub(props: {
   const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
   const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
   return (
-    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
-      {/* The idle show (nobody at the kiosk): plays like a product demo over the model, and invites people over. */}
-      {props.attractScene && <AttractShow scene={props.attractScene} motion={!!props.attractMotion} />}
+    <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? "" : undefined}>
+      {/* The idle tour (nobody at the kiosk): the kiosk walks through its own pages; it invites people over. */}
+      {props.attractScene && <AttractBeckon />}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
