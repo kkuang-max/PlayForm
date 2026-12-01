@@ -78,9 +78,9 @@ const TOUCH_OUT = 0.8;
 // The camera loses a hand near the edge of its view. Held there this long → ask the visitor to move it.
 const EDGE_WARN_MS = 700;
 const EDGE_TIPS = {
-  low: "Raise your hand a little: the camera loses it near the bottom.",
-  high: "Lower your hand a little: the camera loses it near the top.",
-  side: "Move your hand toward the middle: the camera loses it near the sides.",
+  low: "Raise your hand a little",
+  high: "Lower your hand a little",
+  side: "Move your hand to the middle",
 } as const;
 type Edge = keyof typeof EDGE_TIPS;
 const edgeOf = (x: number, y: number): Edge | null =>
@@ -1164,24 +1164,24 @@ export default function Kiosk() {
       ? { title: "TOUCH A BUTTON", sub: "The tabs below open the other pages" }
       : swipeMode
         ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
-        : { title: "HOVER OVER A BUTTON TO CLICK IT", sub: "The tabs below open the other pages" };
+        : { title: "HOVER ON A BUTTON TO PRESS IT", sub: "The tabs below open the other pages" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "SPREAD TWO FINGERS OVER A PIECE TO ZOOM IN", sub: TOPICS[topic].id === "how" ? "Pinch them together, or scroll down, to zoom back out · or tap a row to see its piece" : "Pinch them together, or scroll down, to zoom back out" }
+      ? { title: "SPREAD TWO FINGERS ON A PIECE TO ZOOM", sub: TOPICS[topic].id === "how" ? "Pinch them together, or scroll down, to zoom back out · or tap a row to see its piece" : "Pinch them together, or scroll down, to zoom back out" }
       : swipeMode
-        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH THE PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
-        : { title: "SPREAD YOUR FINGERS OVER A PIECE TO ZOOM IN", sub: TOPICS[topic].id === "how" ? "Pinch them together to zoom back out · or hold a hand over a row to see its piece" : "Pinch them together to zoom back out" };
+        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
+        : { title: "SPREAD FINGERS ON A PIECE TO ZOOM", sub: TOPICS[topic].id === "how" ? "Pinch them together to zoom back out · or hold a hand over a row to see its piece" : "Pinch them together to zoom back out" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "PINCH YOUR FINGERS TOGETHER TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH FINGERS TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
-        ? { title: "SPREAD YOUR FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
+        ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
   const hubGuide = pinchGuide ?? rowGuide;
 
