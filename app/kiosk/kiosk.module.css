@@ -68,13 +68,14 @@
   pointer-events: none;
 }
 
+/* The camera view, bottom left: what the kiosk sees, and the fingertip it follows. */
 .cam {
   position: absolute;
-  z-index: 5;
-  right: 72px;
-  top: 112px;
-  width: 176px;
-  height: 99px;
+  z-index: 7;
+  left: 32px;
+  bottom: 16px;
+  width: 208px;
+  height: 117px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -92,14 +93,40 @@
   transform: scaleX(-1);
 }
 
+/* Dim and soft, so the hand's outline stands out more than faces. */
 video.camVideo {
-  opacity: 0.55;
-  filter: grayscale(1);
+  opacity: 0.5;
+  filter: grayscale(1) blur(1.5px) brightness(0.85);
+}
+
+.camLabel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 6px 5px;
+  background: linear-gradient(to top, rgba(13, 17, 28, 0.9), transparent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #dce6ff;
+}
+
+.camDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
 }
 
 /* Teach mode: a large live view beside the prompts (hidden on the review screen). */
 .camTeach {
   z-index: 11;
+  left: auto;
   right: 56px;
   top: 50%;
   bottom: auto;

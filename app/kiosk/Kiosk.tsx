@@ -10,7 +10,7 @@ import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
 import { Brochure, Contact, DemoContext, Hub, ModelFileContext, ReachOut, Team } from "./Screens";
 import { liveBox, liveNearest, livePickers } from "./LiveModel";
-import { kioskBooth, matchPart, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
+import { kioskBooth, loadPreviewDemo, loadPublishedDemo, loadPublishedModelFile, watchPreview, type PublishedDemo } from "@/lib/published";
 
 /** A preview whose draft hasn't loaded yet: shows nothing rather than the built-in sample. */
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
@@ -209,7 +209,8 @@ export default function Kiosk() {
   const [teaching, setTeaching] = useState(false); // 't' (swipe mode): record how someone swipes and tune to it
   const [hasSaved, setHasSaved] = useState(false);
   const [cameraOn, setCameraOn] = useState(true);
-  const [showSelf, setShowSelf] = useState(false); // hidden self-view; tracking still runs
+  // The camera view in the corner: shows people what it sees and which point moves the pointer (staff can hide it).
+  const [showSelf, setShowSelf] = useState(true);
   const [scale, setScale] = useState(1);
   const [debug, setDebug] = useState<string | null>(null); // 'd': tracking rate and last swipe
   const [edge, setEdge] = useState<Edge | null>(null);
@@ -524,17 +525,6 @@ export default function Kiosk() {
       if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 1000);
     } else if (part) s.showTimer = setTimeout(() => { if (!s.present) zoomTo(part); }, 300);
   }, [aimZoom, pushHold]);
-  /** A Parts row's part on the model: the uploaded model's part whose name matches, or the sample earbud's. */
-  const partOfRow = useCallback((row: number): string | null => {
-    const demo = demoRef.current;
-    if (demo?.model) {
-      const r = demo.sections.find((x) => x.id === "how")?.rows[row];
-      return r ? matchPart(r.a, demo.model.partNames ?? Object.keys(demo.model.parts)) : null;
-    }
-    if (demo) return null;
-    return TOPICS[topicIndex("how")].rows[row]?.part ?? null;
-  }, []);
-
   const zoomOut = useCallback(() => {
     const s = ix.current;
     if (!s.zoomed) return false;
@@ -980,7 +970,7 @@ export default function Kiosk() {
           setActiveRow(scene.row ?? null);
           setAttractScene(scene);
           // Parts: zoom in on that part; every other scene shows the whole product.
-          showZoom(scene.kind === "part" && scene.row !== undefined ? partOfRow(scene.row) : null);
+          showZoom(scene.kind === "part" ? (scene.part ?? null) : null);
         }
       }
       if (session.current.start && !s.present && !(s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) && idle > (s.screen === "staff" ? RESET_STAFF_MS : RESET_MS)) {
@@ -997,7 +987,7 @@ export default function Kiosk() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [pickTopic, resetVisitor, showZoom, partOfRow]);
+  }, [pickTopic, resetVisitor, showZoom]);
 
   // ---- Fit the 1280×720 artboard to any screen -----------------------------
   useEffect(() => {
@@ -1109,6 +1099,11 @@ export default function Kiosk() {
             onLoadedMetadata={(e) => setCamAspect(e.currentTarget.videoWidth / Math.max(e.currentTarget.videoHeight, 1))}
           />
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
+          {!teaching && (
+            <div className={styles.camLabel}>
+              {present ? <><span className={styles.camDot} style={{ background: ACCENT }} /> Your fingertip moves the pointer</> : "Raise a hand to start"}
+            </div>
+          )}
           {teaching && (
             <>
               <div className={styles.camGuide} />

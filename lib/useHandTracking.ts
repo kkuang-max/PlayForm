@@ -203,20 +203,32 @@ export function useHandTracking(
         ctx.stroke();
       }
       if (!lm) return;
+      // The hand, quietly; the index fingertip (what moves the pointer) ringed in the pointer's own colour.
       ctx.lineWidth = 2;
-      ctx.strokeStyle = accentRef.current;
+      ctx.strokeStyle = "rgba(255,255,255,0.7)";
       ctx.beginPath();
       for (const { start, end } of connections) {
         ctx.moveTo(lm[start].x * w, lm[start].y * h);
         ctx.lineTo(lm[end].x * w, lm[end].y * h);
       }
       ctx.stroke();
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
       for (const [i, p] of lm.entries()) {
+        if (i === 8) continue;
         ctx.beginPath();
-        ctx.arc(p.x * w, p.y * h, i === 8 ? 4 : 2, 0, Math.PI * 2);
+        ctx.arc(p.x * w, p.y * h, 2, 0, Math.PI * 2);
         ctx.fill();
       }
+      const tip = lm[8];
+      ctx.fillStyle = accentRef.current;
+      ctx.beginPath();
+      ctx.arc(tip.x * w, tip.y * h, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = accentRef.current;
+      ctx.beginPath();
+      ctx.arc(tip.x * w, tip.y * h, 12, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     start();
