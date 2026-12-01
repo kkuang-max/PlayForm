@@ -231,8 +231,7 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     setFull(false);
     setNudged(false);
   };
-  // A click anywhere else while the larger box is open does nothing (no other box can be picked until this one is
-  // finished); the box shakes and says how to finish.
+  // Tab while the larger box is open doesn't move to another box: the box shakes and says how to finish.
   const [nudged, setNudged] = useState(false);
   const nudgeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nudge = () => {
@@ -261,8 +260,9 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
     />
     {full && !at && <span className={styles.fitTip} role="status" data-editor-only="">{tip}</span>}
     {at && createPortal(
-      // Catches every click outside the box (keeping the cursor in it); only the preview is dimmed.
-      <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); nudge(); }} aria-hidden="true">
+      // Catches every click outside the box: it finishes the box, and goes no further, so that click doesn't also open
+      // another box (pick the next one with a second click). Only the preview is dimmed.
+      <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); closeBig(); }} aria-hidden="true">
         <div className={styles.bigEditBackdrop} style={at.dim} />
       </div>,
       document.fullscreenElement ?? document.body,
@@ -288,14 +288,14 @@ function EditText({ value, onChange, className, placeholder, label, onFocus, aut
           maxLength={max}
           spellCheck
           onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected) el.focus(); }); }}
+          onBlur={(e) => { const el = e.currentTarget; requestAnimationFrame(() => { if (el.isConnected && document.hasFocus()) el.focus(); }); }}
           onChange={(e) => commit(e.target.value)}
           onKeyDown={(e) => keys(e, closeBig)}
         />
         <div className={styles.bigEditFoot}>
           {full ? <span className={styles.bigEditTip} role="status">{tip}</span>
-            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: press Enter or Done</span>
-            : <span className={styles.bigEditHint}>Enter or Esc to finish · it shows on the kiosk as you type</span>}
+            : nudged ? <span className={styles.bigEditNudge} role="status">Finish this box first: Enter, Done or click outside</span>
+            : <span className={styles.bigEditHint}>Enter, Esc or click outside to finish · it shows on the kiosk as you type</span>}
           <button type="button" className={styles.bigEditDone} onMouseDown={(e) => e.preventDefault()} onClick={closeBig}>Done</button>
         </div>
       </div>,
@@ -630,12 +630,14 @@ function AttractSide({ scene }: { scene: AttractScene }) {
   );
 }
 
-/** The idle show's invitation, along the bottom in place of the visitor buttons. */
-function AttractBeckon() {
+/** The idle show's invitation, along the bottom in place of the visitor buttons. While a raised hand is being held up,
+ *  the pill fills from left to right over the time it takes to start (raiseMs), so the visitor can see it working. */
+function AttractBeckon({ raising, raiseMs }: { raising: boolean; raiseMs: number }) {
   return (
-    <div className={styles.attractBeckon} aria-hidden="true">
+    <div className={styles.attractBeckon} data-raising={raising ? "" : undefined} style={{ ["--raise" as string]: `${raiseMs}ms` }} aria-hidden="true">
+      <span className={styles.beckonFill} />
       <PersonIcon />
-      <span>Step up and raise a hand to explore</span>
+      <span className={styles.beckonText}>{raising ? "Keep your hand up…" : "Step up and raise a hand to explore"}</span>
     </div>
   );
 }
@@ -655,6 +657,9 @@ export function Hub(props: {
   /** Nobody at the kiosk: the idle show's current scene (lib/attract.ts). The page's own text, tabs and buttons make
    *  way for the show's words on the right and an invitation to step up. */
   attractScene?: AttractScene | null;
+  /** The idle show: a raised hand is being held up to start (the invitation fills up), and how long that takes. */
+  raising?: boolean;
+  raiseMs?: number;
   onTeam: () => void;
   onBrochure: () => void;
   onContact: () => void;
@@ -720,7 +725,7 @@ export function Hub(props: {
   return (
     <div className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
       {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
-      {props.attractScene && <AttractBeckon />}
+      {props.attractScene && <AttractBeckon raising={!!props.raising} raiseMs={props.raiseMs ?? 900} />}
       {/* No product name in the top-left corner: the headline says what it is. */}
 
       {/* The pages, as tabs along the top. */}
