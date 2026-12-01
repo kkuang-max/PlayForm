@@ -2746,6 +2746,12 @@ video.camVideo {
 
 /* Editing: where the kiosk's Next button sits (the editor leaves the real one out), so it's clear where the text has
    to stop. */
+/* The editor draws the page's text larger than the kiosk does, so its Key specs / Explore the parts button sits
+   lower, clear of the rows (the editor has no follow-up bar along the bottom). */
+.hub[data-editing] .navGhost {
+  top: 630px;
+}
+
 .navGhost {
   border-style: dashed;
   border-color: rgba(191, 216, 255, 0.35);

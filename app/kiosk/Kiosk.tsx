@@ -952,7 +952,8 @@ export default function Kiosk() {
       const idle = now - s.lastActive;
       // Zoomed in on a part: it stays until the visitor pinches in, even with no hand or finger in view, so they still
       // count as here (no attract loop, no reset) unless nobody has been seen for a long while.
-      if (s.zoomed && idle < ZOOM_ABANDON_MS) {
+      // (The idle show's own zoom doesn't count: the show carries on to the next part.)
+      if (s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) {
         s.lastCycle = now;
       } else if (s.present) {
         if (s.screen === "hub") {
