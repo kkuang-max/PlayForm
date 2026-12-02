@@ -45,25 +45,7 @@ const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
 const HAND_GRACE_MS = 250; // keep a dwell going through brief tracking misses
 const HAND_MARGIN = 0.12; // ignore the outer edge of the camera frame
-// The pointer's reach follows how far away the visitor stands, judged by their hand's size in the camera: the same
-// arm movement crosses the screen whether they're at a laptop or a few metres back from a TV with its own camera.
-// The screen maps to a box REACH_HANDS hand sizes tall (and the camera's shape wide), centred in the camera's view.
-// Up close that box is bigger than the view, so it's the whole view minus HAND_MARGIN, exactly as before.
-const REACH_HANDS = 3.8; // a hand about 0.2 of the view's height (at a laptop) gets the whole view, as before
-// At most this much more pointer movement than at a laptop. Further back the camera's small tracking errors are
-// boosted by the same amount, so more than this turns the pointer shaky.
-const REACH_MAX_BOOST = 1.7;
-// The hand's size is measured for this long after it comes into view, then held until it leaves: re-measuring all
-// the time resized the box as the hand turned, and the pointer drifted with the hand held still.
-const REACH_LEARN_MS = 700;
-const PALM_TO_LENGTH = 1.25; // palm width (index to little-finger knuckle) × this ≈ wrist to middle knuckle
-// Pointer smoothing: each frame the pointer moves this share of the way to where the hand points. When it's only a
-// little way off (the camera's jitter with the hand held still) it gets the slow share, a steady pointer to aim and
-// hold with; when it's far off (the hand has really moved) the fast share, so it keeps up. In between it blends by
-// that gap. (Going by the gap rather than the hand's speed means it reacts on the first frame of a move.)
-const POINTER_SLOW = 0.3;
-const POINTER_FAST = 0.7;
-const POINTER_GAP_FAST = 0.04; // a gap this big (share of the screen's width) gets the fast share
+const SMOOTHING = 0.45;
 const TRAIL_LEN = 10;
 const TAU_EXPLODE = 0.35; // easing time constant (s) for the earbud coming apart
 
@@ -366,10 +348,6 @@ export default function Kiosk() {
     hasPos: false,
     x: 0,
     y: 0,
-    handSize: 0, // the pointing hand's size (share of the camera's height), averaged while it's measured, then held
-    handSizeN: 0, // how many frames went into that average
-    handSeenAt: 0, // when the hand came into view (its size is measured for REACH_LEARN_MS after this)
-    reach: 1, // the share of the old whole-view movement needed now (1 = as at a laptop; 0.5 = half the arm movement)
     trail: [] as [number, number][],
     dwellEl: null as HTMLElement | null,
     dwellSince: 0,
@@ -781,9 +759,7 @@ export default function Kiosk() {
         dbg.frames++;
         if (hand) dbg.handFrames++;
         if (now - dbg.since >= 1000) {
-          // SIZE and REACH: the hand's size in the camera and the arm movement needed (100% = as at a laptop), for
-          // tuning REACH_HANDS at a new setup.
-          dbg.stats = `${Math.round((dbg.frames * 1000) / (now - dbg.since))} FPS · HAND ${Math.round((100 * dbg.handFrames) / Math.max(dbg.frames, 1))}% · SIZE ${s.handSize.toFixed(2)} · REACH ${Math.round(s.reach * 100)}%`;
+          dbg.stats = `${Math.round((dbg.frames * 1000) / (now - dbg.since))} FPS · HAND ${Math.round((100 * dbg.handFrames) / Math.max(dbg.frames, 1))}%`;
           dbg.since = now;
           dbg.frames = dbg.handFrames = 0;
         }
@@ -852,32 +828,10 @@ export default function Kiosk() {
       }
       if (now - s.edgeSince >= EDGE_WARN_MS) setEdge(s.edge);
 
-      // How far away the visitor is: the hand's size in the camera. Wrist to middle knuckle shrinks when the hand tips
-      // toward the camera (as it does when pointing), so the palm's width stands in if it says the hand is bigger.
-      // Averaged over the first REACH_LEARN_MS the hand is in view, then held until it leaves (a hand that comes back
-      // is measured fresh), so the reach doesn't change while someone is aiming.
-      const lm = hand.landmarks;
-      const length = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
-      const width = Math.hypot((lm[17].x - lm[5].x) * hand.aspect, lm[17].y - lm[5].y) * PALM_TO_LENGTH;
-      const size = Math.max(length, width);
-      if (!s.hasPos) {
-        s.handSeenAt = now;
-        s.handSize = 0;
-        s.handSizeN = 0;
-      }
-      if (now - s.handSeenAt < REACH_LEARN_MS || !s.handSizeN) {
-        s.handSizeN++;
-        s.handSize += (size - s.handSize) / s.handSizeN; // running average
-      }
-
-      // The on-screen pointer follows the index fingertip, within a box sized to the visitor's distance (REACH_HANDS),
-      // centred in the camera's view. Far away (a small hand), the box is smaller, so a shorter movement crosses the
-      // screen, but never more than REACH_MAX_BOOST times shorter than at a laptop.
-      const full = 1 - HAND_MARGIN * 2;
-      const span = Math.min(Math.max(s.handSize * REACH_HANDS, full / REACH_MAX_BOOST), full);
-      s.reach = span / full;
-      const tx = Math.min(Math.max((hand.x - 0.5) / span + 0.5, 0), 1) * window.innerWidth;
-      const ty = Math.min(Math.max((hand.y - 0.5) / span + 0.5, 0), 1) * window.innerHeight;
+      // The on-screen pointer follows the index fingertip.
+      const span = 1 - HAND_MARGIN * 2;
+      const tx = Math.min(Math.max((hand.x - HAND_MARGIN) / span, 0), 1) * window.innerWidth;
+      const ty = Math.min(Math.max((hand.y - HAND_MARGIN) / span, 0), 1) * window.innerHeight;
       if (!s.hasPos) {
         s.x = tx;
         s.y = ty;
@@ -885,12 +839,8 @@ export default function Kiosk() {
         pointerGone(); // a hand takes over from the mouse
         setHandVisible(true);
       }
-      // Steady when aiming, quick when moving: the smoothing depends on how far the pointer is from where the hand
-      // points (see POINTER_GAP_FAST).
-      const gap = Math.hypot(tx - s.x, ty - s.y) / Math.max(window.innerWidth, 1);
-      const follow = POINTER_SLOW + (POINTER_FAST - POINTER_SLOW) * Math.min(gap / POINTER_GAP_FAST, 1);
-      s.x += (tx - s.x) * follow;
-      s.y += (ty - s.y) * follow;
+      s.x += (tx - s.x) * (1 - SMOOTHING);
+      s.y += (ty - s.y) * (1 - SMOOTHING);
       markPresent(now);
 
       if (teach) return;
