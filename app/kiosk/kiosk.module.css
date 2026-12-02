@@ -663,31 +663,6 @@ video.camVideo {
   color: #c9cedd;
 }
 
-.scanBar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: #bfd8ff;
-  box-shadow: 0 0 16px #bfd8ff;
-  animation: scan 1.2s ease-in-out infinite alternate;
-}
-
-.qr {
-  width: 84px;
-  height: 84px;
-  border-radius: 12px;
-  background: #f8f3f1;
-  color: #131826;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-
 .input {
   min-height: 56px;
   padding: 0 18px;
@@ -830,9 +805,6 @@ video.camVideo {
   flex-direction: column;
   gap: 12px;
 }
-
-.badgeCard,
-.qrCard,
 .formCard {
   position: relative;
   box-sizing: border-box;
@@ -845,41 +817,6 @@ video.camVideo {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.badgeCard,
-.qrCard {
-  padding: 22px 28px;
-  gap: 10px;
-  cursor: pointer;
-  transition: background 200ms ease, border-color 200ms ease;
-}
-
-.badgeCard[data-selected],
-.badgeCard[data-dwelling],
-.qrCard[data-selected],
-.qrCard[data-dwelling] {
-  border-color: rgba(191, 216, 255, 0.6);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.badgeCard .dwellBar,
-.qrCard .dwellBar {
-  left: 28px;
-  right: 28px;
-  bottom: 10px;
-}
-
-.badgeHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.badgeTitle {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
 }
 
 .orText {
@@ -928,16 +865,6 @@ video.camVideo {
 
 .submitBtn:hover {
   background: rgba(191, 216, 255, 0.12);
-}
-
-.qrCard {
-  position: absolute;
-  left: 266px;
-  top: 77px;
-  width: 349px;
-  min-height: 270px;
-  padding: 28px;
-  gap: 14px;
 }
 
 .contactIntro {
@@ -3653,4 +3580,40 @@ video.camVideo {
   place-items: center;
   padding: 0;
   line-height: 0;
+}
+
+/* Digital brochure: two QR codes side by side, where Leave contact info has its one. */
+.qrPair {
+  display: flex;
+  gap: 32px;
+  margin-top: 19px;
+}
+
+.qrTile {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 190px;
+}
+
+.qrTile .contactQr {
+  margin-top: 0;
+  width: 190px;
+  height: 190px;
+}
+
+.qrTile figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #c9cfdd;
+}
+
+.qrTile figcaption b {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
 }

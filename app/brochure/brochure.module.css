@@ -1,0 +1,114 @@
+/* The digital brochure on a phone: the kiosk's colours, sized for reading. The page scrolls on its own (the site locks
+   html / body for the kiosk). */
+.page {
+  height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 28px 20px 48px;
+  box-sizing: border-box;
+  background: #131826;
+  color: #eef1f8;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+}
+
+.doc {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #c8d8ff;
+}
+
+.doc h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.hero {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.headline {
+  margin: 4px 0 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #c9cfdd;
+}
+
+.doc section {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #aeb4c6;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rows li:last-child {
+  border-bottom: none;
+}
+
+.rows b {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rows span {
+  font-size: 15px;
+  line-height: 1.45;
+  color: #c9cfdd;
+}
+
+.note {
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: #8e94a8;
+}

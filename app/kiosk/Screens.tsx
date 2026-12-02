@@ -10,7 +10,7 @@ import type { HoldState } from "./Kiosk";
 import { createPortal } from "react-dom";
 import { PhoneQr, TypingPanel } from "./Keyboard";
 import { type LeadKind, type LeadMethod, type Session } from "@/lib/session";
-import { matchPart, type PublishedDemo } from "@/lib/published";
+import { kioskBooth, matchPart, type PublishedDemo } from "@/lib/published";
 import Model3D from "./Model3D";
 import LiveModel from "./LiveModel";
 import styles from "./kiosk.module.css";
@@ -55,10 +55,6 @@ const SendIcon = () => (
   <svg {...ICON} stroke="currentColor">
     <path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" />
   </svg>
-);
-const BadgeIcon = ({ size = 44 }: { size?: number }) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src="/icons/badge.svg" width={size} height={size} alt="" aria-hidden="true" />
 );
 
 // ---- What the business portal published ------------------------------------------
@@ -1035,7 +1031,6 @@ export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack
 }
 
 // ---- Shared pieces for the "leave your details" screens --------------------------------
-const BADGE_SCAN_MS = 2500; // prototype: the badge "scan" is simulated
 const CONFIRM_S = 10; // confirmation screens go back to the topics after this long
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A phone number: at least 7 digits, with the usual spaces, dashes, dots, brackets or a leading +. */
@@ -1081,38 +1076,6 @@ function SideModel({ accent }: { accent: string }) {
         <Model3D geo={MODEL} accent={accent} explode={1} highlight={[]} />
       )}
     </div>
-  );
-}
-
-/** "Scan your badge" card: the scan is simulated in this prototype. */
-function BadgeCard({ onScanned }: { onScanned: () => void }) {
-  const [scanning, setScanning] = useState(false);
-  const id = useId();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const scan = () => {
-    if (scanning) return;
-    setScanning(true);
-    announce("Looking for your badge. Hold it still in front of the camera.");
-    timer.current = setTimeout(() => {
-      setScanning(false);
-      onScanned();
-    }, BADGE_SCAN_MS);
-  };
-  return (
-    <button type="button" className={styles.badgeCard} data-dwell={DWELL_BUTTON_MS} data-selected={scanning ? "" : undefined} onClick={scan} aria-labelledby={`${id}-t`} aria-describedby={`${id}-b`}>
-      <span className={styles.badgeHead}>
-        <BadgeIcon />
-        <span id={`${id}-t`} className={styles.badgeTitle}>SCAN YOUR BADGE</span>
-      </span>
-      <span id={`${id}-b`} className={styles.leadCardBody}>
-        {scanning
-          ? "Looking for your badge… hold it still in front of the camera."
-          : "Hold your conference badge up to the camera. We’ll send it to the email on your badge."}
-      </span>
-      {scanning && <span className={styles.scanBar} aria-hidden="true" />}
-      <span className={styles.dwellBar} aria-hidden="true" />
-    </button>
   );
 }
 
@@ -1343,6 +1306,7 @@ function Confirmation(props: { title: string; body: string; onDone: () => void; 
 // ---- Talk to our team now ------------------------------------------------------------
 export function Team(props: SendProps & { accent: string }) {
   const [done, setDone] = useState(false);
+  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
   if (done) {
     return (
       <Confirmation
@@ -1362,27 +1326,38 @@ export function Team(props: SendProps & { accent: string }) {
     <>
       <ScreenTitle>ASK OUR TEAM</ScreenTitle>
       <BackLink onBack={props.onBack} />
-      <SideModel accent={props.accent} />
-      <div className={styles.sendColumn}>
-        <BadgeCard onScanned={() => sent("badge")} />
-        <span className={styles.orText}>OR</span>
-        <DetailsForm kind="team" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} />
+      {/* Same place as Leave contact info: the intro and the phone QR code on the left, the form on the right. */}
+      <div className={styles.contactIntro}>
+        <h2 className={styles.contactTitle}>TALK TO SOMEONE NOW</h2>
+        <span className={styles.contactBody}>
+          Leave your name and email, and a team member will come over to you at the booth.{" "}
+          {phoneUrl && <b>Scan QR code to type on your phone.</b>}
+        </span>
+        <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
+      <DetailsForm kind="team" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE IT HERE" className={styles.contactForm} onPhoneUrl={setPhoneUrl} />
     </>
   );
 }
 
 // ---- Get the digital brochure -------------------------------------------------------
+/** Where the brochure opens on a visitor's phone: the published demo as a page to read (app/brochure). */
+const brochureUrl = () => {
+  if (typeof window === "undefined") return null;
+  const booth = kioskBooth();
+  return `${window.location.origin}/brochure${booth ? `?booth=${encodeURIComponent(booth)}` : ""}`;
+};
+
 export function Brochure(props: SendProps & { accent: string }) {
-  const [done, setDone] = useState<LeadMethod | null>(null);
-  const [phone, setPhone] = useState(false);
+  const [done, setDone] = useState(false);
+  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
+  const [openUrl] = useState(brochureUrl);
   if (done) {
-    const to = done === "email" ? props.session.email : "the email on your badge";
     return (
       <Confirmation
         eyebrow="DIGITAL BROCHURE"
         title="THE BROCHURE IS ON ITS WAY"
-        body={`We’ll send it to ${to}, with the topics you explored.`}
+        body={`We’ll send it to ${props.session.email}, with the topics you explored.`}
         onDone={props.onBack}
         accent={props.accent}
       />
@@ -1390,33 +1365,31 @@ export function Brochure(props: SendProps & { accent: string }) {
   }
   const sent = (method: LeadMethod) => {
     props.onSent(method, "brochure");
-    setDone(method);
+    setDone(true);
   };
   return (
     <>
       <ScreenTitle>DIGITAL BROCHURE</ScreenTitle>
       <BackLink onBack={props.onBack} />
-      <button
-        type="button"
-        className={styles.qrCard}
-        data-dwell={DWELL_BUTTON_MS}
-        data-selected={phone ? "" : undefined}
-        onClick={() => { setPhone(true); props.onSent("phone", "brochure"); announce("Point your phone’s camera at the code. It opens right away."); }}
-        aria-labelledby="qr-card-t"
-        aria-describedby="qr-card-b"
-      >
-        <span className={styles.qr} aria-hidden="true">[QR]</span>
-        <span id="qr-card-t" className={styles.leadCardTitle}>SCAN WITH YOUR PHONE</span>
-        <span id="qr-card-b" className={styles.leadCardBody}>
-          {phone ? "Point your phone’s camera at the code. It opens right away." : "Opens the brochure on your phone. Nothing to type."}
-        </span>
-        <span className={styles.dwellBar} aria-hidden="true" />
-      </button>
-      <div className={styles.sendColumn}>
-        <BadgeCard onScanned={() => sent("badge")} />
-        <span className={styles.orText}>OR</span>
-        <DetailsForm kind="brochure" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} />
+      {/* Two QR codes in the same place as Leave contact info: one opens the brochure on the visitor's phone right
+          away (nothing to type); the other opens this form on their phone, to have it emailed. */}
+      <div className={styles.contactIntro}>
+        <h2 className={styles.contactTitle}>GET THE DIGITAL BROCHURE</h2>
+        <span className={styles.contactBody}>Read it on your phone now, or have it emailed to you.</span>
+        <div className={styles.qrPair}>
+          <figure className={styles.qrTile}>
+            <PhoneQr url={openUrl} className={styles.contactQr} alt="QR code that opens the brochure on your phone" />
+            <figcaption><b>Open it on your phone</b>Nothing to type</figcaption>
+          </figure>
+          {phoneUrl && (
+            <figure className={styles.qrTile}>
+              <PhoneQr url={phoneUrl} className={styles.contactQr} />
+              <figcaption><b>Email it to me</b>Type your email on your phone</figcaption>
+            </figure>
+          )}
+        </div>
       </div>
+      <DetailsForm kind="brochure" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE YOUR EMAIL HERE" className={styles.contactForm} onPhoneUrl={setPhoneUrl} />
     </>
   );
 }
@@ -1462,7 +1435,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
         session={props.session}
         onChange={props.onChange}
         onSubmit={() => sent("email")}
-        heading="NO BADGE? TYPE IT IN"
+        heading="OR TYPE IT HERE"
         anyContact
         questions
         className={styles.contactForm}

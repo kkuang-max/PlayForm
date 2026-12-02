@@ -166,7 +166,7 @@ export function TypingPanel(props: {
 }
 
 /** The QR code that opens this form on the visitor's phone, shown on the screen (not hidden in the keyboard). */
-export function PhoneQr(props: { url: string | null; className?: string }) {
+export function PhoneQr(props: { url: string | null; className?: string; alt?: string }) {
   const [qr, setQr] = useState("");
   useEffect(() => {
     let live = true;
@@ -176,7 +176,7 @@ export function PhoneQr(props: { url: string | null; className?: string }) {
   return (
     <span className={props.className} data-off={props.url ? undefined : ""}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {props.url && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="QR code that opens this form on your phone" />}
+      {props.url && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt={props.alt ?? "QR code that opens this form on your phone"} />}
       {props.url && <span className="sr-only">Address: {props.url}</span>}
     </span>
   );
