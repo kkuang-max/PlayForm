@@ -3617,3 +3617,12 @@ video.camVideo {
   font-weight: 700;
   color: #ffffff;
 }
+
+/* Leave contact info, Talk to our team, brochure: the form card is centred top to bottom on the screen. (No transform:
+   the keyboard panel inside it is position: fixed to the stage, and a transform would pin it to the card instead.) */
+.stage .contactForm {
+  top: 0;
+  bottom: 0;
+  height: fit-content;
+  margin: auto 0;
+}
