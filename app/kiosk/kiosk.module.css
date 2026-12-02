@@ -3843,11 +3843,18 @@ video.camVideo {
   height: 100%;
 }
 
-/* The editor's preview: Full screen in the bottom-right corner (the kiosk's follow-up buttons take the top right). */
-.canvas > .fullBtn,
-.canvasFull .fullBtn {
-  top: auto;
-  bottom: 10px;
+/* The editor's preview: Full screen in the top-right corner, a small icon tucked into the corner so it stays clear of
+   the kiosk's Contact our team button. In full screen it reads "Exit full screen". */
+.canvas > .fullBtn {
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 /* Editing the Overview takes exactly the room the kiosk's text takes: each box's padding and border sit in a negative

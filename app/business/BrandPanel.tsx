@@ -68,6 +68,12 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
   return (
     <aside className={styles.brandPanel} aria-label="Design system">
       <div className={styles.brandScroll}>
+      <div className={styles.reviewTools}>
+        <button type="button" className={styles.outlineSmall} disabled={!props.theme} title="Back to Playform’s own colours, font and corners" onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
+          RESET TO DEFAULT
+        </button>
+      </div>
+
       <h2 className={styles.railLabel}>DESIGN SYSTEM</h2>
       <label className={styles.brandUpload} data-busy={reading ? "" : undefined}>
         {reading && <span className={styles.brandSpinner} aria-hidden="true" />}
@@ -128,11 +134,6 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
 
       {fixes.length > 0 && <p className={styles.brandRead}>So everything stays readable: {fixes.join(" ")}</p>}
 
-      <div className={styles.reviewTools}>
-        <button type="button" className={styles.outlineSmall} disabled={!props.theme} title="Back to Playform’s own colours, font and corners" onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
-          RESET TO DEFAULT
-        </button>
-      </div>
       </div>
       {/* Preview and Publish stay in view: only the settings above them scroll. */}
       {props.footer}
