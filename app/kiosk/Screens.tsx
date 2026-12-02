@@ -1038,7 +1038,6 @@ export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack
   useFocusWhenLost(h1, [], manageFocus);
   return (
     <>
-      <div className={styles.eyebrow}>CONTACT OUR TEAM</div>
       <BackLink onBack={props.onBack} />
       {/* aria-label: in sentence case, so "US" isn't spelled out. */}
       <h1 ref={h1} tabIndex={-1} className={styles.reachTitle} aria-label="How would you like to reach us?">HOW WOULD YOU LIKE TO REACH US?</h1>
@@ -1315,7 +1314,7 @@ function Confirmation(props: { title: string; body: string; onDone: () => void; 
   const C = 2 * Math.PI * 52;
   return (
     <>
-      <ScreenTitle focus={false}>{props.eyebrow}</ScreenTitle>
+      <ScreenTitle focus={false} className="sr-only">{props.eyebrow}</ScreenTitle>
       <BackLink onBack={props.onDone} />
       <SideModel accent={props.accent} />
       <div className={styles.confirm}>
