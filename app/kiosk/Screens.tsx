@@ -1055,11 +1055,11 @@ function BackLink({ onBack }: { onBack: () => void }) {
 
 /** A follow-up screen's title, top left. It is the screen's heading for screen readers, which land on it when the
  *  screen opens (unless the confirmation's title takes focus instead). */
-function ScreenTitle({ children, focus = true }: { children: ReactNode; focus?: boolean }) {
+function ScreenTitle({ children, focus = true, className }: { children: ReactNode; focus?: boolean; className?: string }) {
   const { manageFocus } = useContext(KioskA11yContext);
   const ref = useRef<HTMLHeadingElement>(null);
   useFocusWhenLost(ref, [], manageFocus && focus);
-  return <h1 ref={ref} tabIndex={-1} className={styles.eyebrow}>{children}</h1>;
+  return <h1 ref={ref} tabIndex={-1} className={className ?? styles.eyebrow}>{children}</h1>;
 }
 
 /** The exploded earbud on the left of the team / brochure screens. */
@@ -1324,7 +1324,6 @@ export function Team(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <ScreenTitle>ASK OUR TEAM</ScreenTitle>
       <BackLink onBack={props.onBack} />
       {/* Same place as Leave contact info: the intro and the phone QR code on the left, the form on the right. */}
       <div className={styles.contactIntro}>
@@ -1335,7 +1334,11 @@ export function Team(props: SendProps & { accent: string }) {
         </span>
         <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
-      <DetailsForm kind="team" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE IT HERE" className={styles.contactForm} onPhoneUrl={setPhoneUrl} />
+      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      <div className={styles.formColumn}>
+        <ScreenTitle className={styles.formKicker}>ASK OUR TEAM</ScreenTitle>
+        <DetailsForm kind="team" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE IT HERE" onPhoneUrl={setPhoneUrl} />
+      </div>
     </>
   );
 }
@@ -1369,7 +1372,6 @@ export function Brochure(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <ScreenTitle>DIGITAL BROCHURE</ScreenTitle>
       <BackLink onBack={props.onBack} />
       {/* Two QR codes in the same place as Leave contact info: one opens the brochure on the visitor's phone right
           away (nothing to type); the other opens this form on their phone, to have it emailed. */}
@@ -1389,7 +1391,11 @@ export function Brochure(props: SendProps & { accent: string }) {
           )}
         </div>
       </div>
-      <DetailsForm kind="brochure" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE YOUR EMAIL HERE" className={styles.contactForm} onPhoneUrl={setPhoneUrl} />
+      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      <div className={styles.formColumn}>
+        <ScreenTitle className={styles.formKicker}>DIGITAL BROCHURE</ScreenTitle>
+        <DetailsForm kind="brochure" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE YOUR EMAIL HERE" onPhoneUrl={setPhoneUrl} />
+      </div>
     </>
   );
 }
@@ -1418,7 +1424,6 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   };
   return (
     <>
-      <ScreenTitle>LEAVE CONTACT INFO</ScreenTitle>
       <BackLink onBack={props.onBack} />
       {/* The phone QR code is right there on the screen (not hidden in the keyboard); the keyboard covers this side
           while it's open. */}
@@ -1430,17 +1435,20 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
         </span>
         <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
-      <DetailsForm
-        kind="contact"
-        session={props.session}
-        onChange={props.onChange}
-        onSubmit={() => sent("email")}
-        heading="OR TYPE IT HERE"
-        anyContact
-        questions
-        className={styles.contactForm}
-        onPhoneUrl={setPhoneUrl}
-      />
+      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      <div className={styles.formColumn}>
+        <ScreenTitle className={styles.formKicker}>LEAVE CONTACT INFO</ScreenTitle>
+        <DetailsForm
+          kind="contact"
+          session={props.session}
+          onChange={props.onChange}
+          onSubmit={() => sent("email")}
+          heading="OR TYPE IT HERE"
+          anyContact
+          questions
+          onPhoneUrl={setPhoneUrl}
+        />
+      </div>
     </>
   );
 }

@@ -3636,3 +3636,27 @@ video.camVideo {
   height: fit-content;
   margin: auto 0;
 }
+
+/* Leave contact info, Talk to our team, brochure: the page's name just above the form card, both centred top to
+   bottom on the right. (No transform: the keyboard panel in the form is position: fixed to the stage.) */
+.formColumn {
+  position: absolute;
+  left: 641px;
+  top: 0;
+  bottom: 0;
+  width: 528px;
+  height: fit-content;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formKicker {
+  margin: 0;
+  padding-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: var(--k-text);
+}
