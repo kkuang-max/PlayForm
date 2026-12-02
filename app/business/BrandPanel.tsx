@@ -19,7 +19,7 @@ const CORNERS: { id: Corners; label: string }[] = [
   { id: "square", label: "Square" },
 ];
 
-export default function BrandPanel(props: { theme: KioskTheme | undefined; onChange: (theme: KioskTheme | undefined) => void; onBack: () => void; footer?: React.ReactNode }) {
+export default function BrandPanel(props: { theme: KioskTheme | undefined; onChange: (theme: KioskTheme | undefined) => void; onBack: () => void; footer?: React.ReactNode; onReading?: (file: string) => void }) {
   const theme = { ...DEFAULT_THEME, ...props.theme };
   const [read, setRead] = useState<{ file: string; text: string; detail: string } | null>(null);
   const [error, setError] = useState("");
@@ -45,6 +45,7 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
     }
     // Anything else: the AI reads it.
     setReading(f.name);
+    props.onReading?.(f.name);
     try {
       const form = new FormData();
       form.append("file", f);
@@ -60,6 +61,7 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       setError("Couldn't reach the AI. Check the connection and try again, or pick the colours below.");
     } finally {
       setReading("");
+      props.onReading?.("");
     }
   };
 
@@ -70,8 +72,10 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       <h2 className={styles.brandTitle}>Design system</h2>
 
       <label className={styles.brandUpload} data-busy={reading ? "" : undefined}>
+        {reading && <span className={styles.brandSpinner} aria-hidden="true" />}
         <span>{reading ? `Reading ${reading}…` : props.theme?.source ? `Replace ${props.theme.source}` : "Upload design system"}</span>
-        <small>{reading ? "The AI is picking out your colours, font and corners" : "Tokens, CSS, a PDF brand guide or a screenshot"}</small>
+        <small>{reading ? "The AI is picking out your colours, font and corners. This takes a few seconds." : "Tokens, CSS, a PDF brand guide or a screenshot"}</small>
+        {reading && <span className={styles.brandProgress} aria-hidden="true" />}
         <input type="file" accept={ACCEPT} disabled={!!reading} className={styles.hiddenInput} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
       </label>
       {error && <p className={styles.brandError} role="alert">{error}</p>}
@@ -81,7 +85,7 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
         </p>
       )}
 
-      <div className={styles.brandRows}>
+      <div className={styles.brandRows} data-busy={reading ? "" : undefined}>
         {THEME_FIELDS.map((f) => (
           <label key={f.key} className={styles.brandRow} title={f.hint}>
             <input type="color" value={theme[f.key]} onChange={(e) => set({ [f.key]: e.target.value })} aria-label={`${f.label} colour`} />

@@ -3628,3 +3628,46 @@
   border-style: solid;
   background: rgba(200, 216, 255, 0.06);
 }
+
+/* Design system: reading a file with the AI — a spinner and a moving bar in the upload box, the settings dimmed. */
+.brandUpload[data-busy] {
+  gap: 6px;
+  padding: 16px 12px 18px;
+  overflow: hidden;
+  border-color: #c8d8ff;
+}
+
+.brandSpinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(200, 216, 255, 0.2);
+  border-top-color: #c8d8ff;
+  animation: spin 0.9s linear infinite;
+}
+
+.brandProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #c8d8ff, transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: brand-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes brand-progress {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+.brandRows[data-busy] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.brandScroll > * {
+  flex: none;
+}

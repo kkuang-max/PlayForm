@@ -848,6 +848,7 @@ export default function BusinessPage() {
     }
   };
 
+  const [brandReading, setBrandReading] = useState(""); // Design system: the file the AI is reading
   const go = (s: Screen) => { setEditingPreview(false); setScreen(s); };
 
   // ---- Live kiosk preview: the visitor kiosk's own topic screen, drawn from this draft as it is edited ----
@@ -1184,6 +1185,7 @@ export default function BusinessPage() {
               theme={config.theme}
               onChange={(theme) => save({ ...config, theme })}
               onBack={() => go({ name: "a-edit", id: "overview" })}
+              onReading={setBrandReading}
               footer={<>
                 <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab" aria-label="Preview">PREVIEW ↗</button>
                 <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
@@ -1194,6 +1196,13 @@ export default function BusinessPage() {
             {livePreview("what", brandW, () => go({ name: "a-edit", id: "overview" }), undefined, {
               measure: false,
             })}
+            {brandReading && (
+              <div className={styles.previewBusy} role="status">
+                <span className={styles.spinner} />
+                <b>Reading {brandReading}…</b>
+                <span>The AI is picking out your colours, font and corners. The kiosk changes to your look as soon as it’s done.</span>
+              </div>
+            )}
           </div>
           <Foot
             back={{ label: "BACK", onClick: () => go({ name: "a-edit", id: "overview" }) }}
