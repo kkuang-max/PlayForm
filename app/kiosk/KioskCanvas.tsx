@@ -12,7 +12,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { PAGE_LABEL, PART_TOPICS, TOPICS, viewOf } from "@/lib/product";
 import type { PublishedDemo } from "@/lib/published";
 import type { HoldState } from "./Kiosk";
-import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, PanelProbe, OVERVIEW_LIMIT, Team, type HubEdit } from "./Screens";
+import { BigEditContext, BrochureEditContext, type BrochureEdit, Brochure, Contact, DemoContext, Hub, ModelFileContext, OverviewProbe, overviewOverflow, PanelProbe, OVERVIEW_LIMIT, Team, type HubEdit } from "./Screens";
 import { newSession, type Session } from "@/lib/session";
 import { attractScenes } from "@/lib/attract";
 import styles from "./kiosk.module.css";
@@ -38,8 +38,10 @@ export type KioskAction = "team" | "brochure" | "contact";
 /** Which kiosk screen to show: the topic screen, or one of the follow-up screens. */
 export type CanvasScreen = "hub" | KioskAction;
 
-export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, bigEdit, className }: {
+export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", onPickTopic, onAction, onBack, edit, attract, onOverflow, footer, footerSummary, footerKey, width, bigEdit, className, brochureEdit }: {
   demo: PublishedDemo;
+  /** Portal only: link the business's own brochure to the brochure screen's QR code. */
+  brochureEdit?: BrochureEdit;
   /** The model file for the live 3D view (pictures show without it). */
   modelFile: { name: string; data: ArrayBuffer } | null;
   /** The topic shown (what: the Overview; how: Parts; specs: Key specs). */
@@ -183,6 +185,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width: shownWidth, height: STAGE_H * scale }}>
       <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0", ...themeVars(theme) }}>
         <BigEditContext.Provider value={!!bigEdit}>
+        <BrochureEditContext.Provider value={brochureEdit ?? null}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
                 {probe && <OverviewProbe demo={demo} />}
@@ -217,6 +220,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
             )}
           </ModelFileContext.Provider>
         </DemoContext.Provider>
+        </BrochureEditContext.Provider>
         </BigEditContext.Provider>
       </div>
       {footer && (

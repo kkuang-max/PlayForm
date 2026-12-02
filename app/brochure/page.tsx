@@ -2,7 +2,8 @@
 
 // The digital brochure on a visitor's phone: the kiosk's "Open it on your phone" QR code lands here. It shows what the
 // kiosk shows, as a page to read and keep: the product, its Overview points, its parts and its key specs. A booth's
-// kiosk adds ?booth=… so the phone shows that business's published demo, like the kiosk.
+// kiosk adds ?booth=… so the phone shows that business's published demo, like the kiosk. When the business connected
+// its own brochure (portal: Digital brochure), the phone goes straight there instead.
 
 import { useEffect, useState } from "react";
 import { loadPublishedDemo, type PublishedDemo } from "@/lib/published";
@@ -14,7 +15,12 @@ export default function BrochurePage() {
   const [demo, setDemo] = useState<PublishedDemo | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    loadPublishedDemo().catch(() => null).then((d) => { if (live) setDemo(d); });
+    loadPublishedDemo().catch(() => null).then((d) => {
+      if (!live) return;
+      // The business connected its own brochure: open that instead.
+      if (d?.brochure?.url && /^https?:\/\//i.test(d.brochure.url)) { window.location.replace(d.brochure.url); return; }
+      setDemo(d);
+    });
     return () => { live = false; };
   }, []);
 

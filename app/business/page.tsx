@@ -6,7 +6,7 @@ import { PAGE_LABEL, STORY, TOPICS } from "@/lib/product";
 import { buildModelParts, MODEL_ACCEPT, MODEL_EXT, STEP_EXT, type LoadedModel } from "@/lib/modelParts";
 import { deleteFile, loadFile, saveFile } from "@/lib/fileStore";
 import { EMPTY_PART_TEXT, type PartText } from "@/lib/gestureText";
-import { MAX_ROWS, publishDemo, publishModelFile, savePreviewDemo, shrinkImage, type PublishedDemo } from "@/lib/published";
+import { MAX_ROWS, uploadBrochurePdf, publishDemo, publishModelFile, savePreviewDemo, shrinkImage, type PublishedDemo } from "@/lib/published";
 import { authHeader, supabase, supabaseEnabled, UPLOADS } from "@/lib/supabase";
 import { AccountMenu, BoothsAndLeads, KioskIcon, SignIn, useAccount } from "./Account";
 import KioskCanvas, { type CanvasScreen, type KioskAction } from "../kiosk/KioskCanvas";
@@ -53,6 +53,8 @@ type BusinessConfig = {
   overview?: { blocks: Block[] };
   /** The business's own look, from the design system it uploaded (Design system): colours, font, corners. */
   theme?: KioskTheme;
+  /** Its own brochure (a link, or a PDF uploaded here): what the kiosk's brochure QR code opens on visitors' phones. */
+  brochure?: { url: string; name?: string };
 };
 type Screen =
   | { name: "a-upload" }
@@ -132,6 +134,7 @@ const draftContent = (config: BusinessConfig) => ({
     parts: Object.fromEntries(Object.entries(config.partText ?? {}).filter(([k]) => k !== "Whole product")),
   },
   theme: config.theme,
+  brochure: config.brochure,
 });
 
 /** Publishing from a Vercel preview link would change the live kiosk (they share storage), so it is turned off there. */
@@ -852,6 +855,22 @@ export default function BusinessPage() {
   };
 
   const [brandReading, setBrandReading] = useState(""); // Design system: the file the AI is reading
+  // Digital brochure: the business's own brochure for the kiosk's QR code (a link, or a PDF uploaded here).
+  const [brochureBusy, setBrochureBusy] = useState(false);
+  const connectBrochureLink = (url: string) => {
+    save({ ...config, brochure: { url } });
+    setNotice("Brochure linked. The QR code opens it once you publish.");
+  };
+  const uploadBrochure = async (f: File) => {
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { setNotice("Upload your brochure as a PDF, or paste a link to it."); return; }
+    if (f.size > 30 * 1024 * 1024) { setNotice("That PDF is over 30 MB. Compress it, or paste a link to it instead."); return; }
+    setBrochureBusy(true);
+    const url = await uploadBrochurePdf(f);
+    setBrochureBusy(false);
+    if (!url) { setNotice("Couldn't upload the PDF here. Paste a link to your brochure instead."); return; }
+    save({ ...config, brochure: { url, name: f.name } });
+    setNotice(`${f.name} connected. The QR code opens it once you publish.`);
+  };
   const go = (s: Screen) => { setEditingPreview(false); setScreen(s); };
 
   // ---- Live kiosk preview: the visitor kiosk's own topic screen, drawn from this draft as it is edited ----
@@ -881,6 +900,7 @@ export default function BusinessPage() {
     screen.name === "a-edit" ? go({ name: "a-edit", id: a }) : setNotice(`On the kiosk this opens ${ACTION_SCREENS[a]}. Press Try it to go through it.`);
   const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string; bigEdit?: boolean } = {}) => (
     <KioskCanvas
+      brochureEdit={{ url: config.brochure?.url, name: config.brochure?.name, busy: brochureBusy, onConnect: connectBrochureLink, onUpload: uploadBrochure }}
       bigEdit={opts.bigEdit}
       demo={liveDemo}
       modelFile={liveFile}
@@ -1153,7 +1173,7 @@ export default function BusinessPage() {
     ];
     const FOLLOW_NAV: NavItem[] = [
       { id: "team", label: "Talk to our team" },
-      { id: "brochure", label: "Digital brochure" },
+      { id: "brochure", label: "Digital brochure", status: config.brochure ? undefined : "attention" },
       { id: "contact", label: "Contact form" },
     ];
     const reviewW = reviewWidth(stageW);
@@ -1224,40 +1244,65 @@ export default function BusinessPage() {
             bigEdit: true,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
-          })}
-          {/* What this page still needs: just under the preview, not over it. */}
-          {(view === "overview" || view === "how" || view === "specs") && status !== "good" && (
-            <div className={styles.previewNotes} role="status">
+            // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
+            footerSummary: followUp === "brochure" && !config.brochure ? <span className={styles.footerStatus}><StatusLabel status="attention" /></span> : view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
               <span className={styles.footerStatus}>
                 <StatusLabel status={status} />
                 {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
               </span>
-            {(() => {
-              // Every note, then one at a time: Next shows the next one without checking this one off.
-              const items: ReactNode[] = [
-                ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
-                ...aiNotes.map((x) => (
-                  <p key={x.id} className={styles.footerNote}>
-                    <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
-                    <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+            ),
+            // What the notes say: when it changes, the folded pill flags it (NEW) until it's opened.
+            footerKey: followUp ? `${followUp}|${config.brochure ? "linked" : "unlinked"}` : status === "good" ? "good" : [status, ...notes, ...aiNotes.map((x) => x.id)].join("|"),
+            footer:
+              view === "idle" ? (
+                <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
+              ) : followUp === "brochure" ? (
+                config.brochure ? (
+                  <p className={styles.footerNote}>
+                    The QR code opens <a className={styles.textLink} href={config.brochure.url} target="_blank" rel="noopener noreferrer">{config.brochure.name ?? config.brochure.url.replace(/^https?:\/\//, "")}</a>. Click it to change the link.{" "}
+                    <button type="button" className={styles.textLink} onClick={() => save({ ...config, brochure: undefined })}>Remove</button>
                   </p>
-                )),
-              ];
-              if (items.length <= 1) return items;
-              const at = ((noteAt % items.length) + items.length) % items.length;
-              return (
+                ) : (
+                  <p className={styles.footerNote}>Click the QR code to link your own brochure: visitors’ phones open it when they scan the code.</p>
+                )
+              ) : followUp ? (
+                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
+              ) : (
                 <>
-                  {items[at]}
-                  <div className={styles.notePager}>
-                    <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
-                    <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
-                    <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
+                  <span className={styles.footerStatus}>
+                    <StatusLabel status={status} />
+                    {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
+                  </span>
+                  <div className={styles.footerNotes}>
+                    {(() => {
+                      // Every note, then one at a time: Next shows the next one without checking this one off.
+                      const items: ReactNode[] = [
+                        ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
+                        ...aiNotes.map((x) => (
+                          <p key={x.id} className={styles.footerNote}>
+                            <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
+                            <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                          </p>
+                        )),
+                      ];
+                      if (items.length <= 1) return items;
+                      const at = ((noteAt % items.length) + items.length) % items.length;
+                      return (
+                        <>
+                          {items[at]}
+                          <div className={styles.notePager}>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
+                            <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
+                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
+                          </div>
+                        </>
+                      );
+                    })()}
+                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a point for its tools; + Add a point adds another." : "Ready. Click any text to change it."}</p>}
                   </div>
                 </>
-              );
-            })()}
-            </div>
-          )}
+              ),
+          })}
           {busy && (
             <div className={styles.previewBusy}>
               <span className={styles.spinner} />
@@ -1383,7 +1428,7 @@ export default function BusinessPage() {
           {/* Whose gestures these are: the piece shown on the left. */}
           <div className={styles.gestureFor}>
             <Arrow dir="left" size={13} />
-            <span className={styles.gestureForKicker}>GESTURES FOR</span>
+            <span className="sr-only">Gestures for </span>
             <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
           </div>
           {/* Screen readers get each column's name in its cells instead (below), so the header row is hidden from them. */}
@@ -1700,9 +1745,6 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       </div>
       <div className={styles.viewerBottom}>
         <span className={styles.viewerName}>{slide.label}</span>
-        <span className={styles.viewerUsed}>
-          <span className={styles.mutedSmall}>{index === 0 ? "Turns on the Overview" : "Lights up on hover · zooms in on pinch"}</span>
-        </span>
       </div>
       <div className={styles.stepRail}>
         {slides.map((p, i) => (

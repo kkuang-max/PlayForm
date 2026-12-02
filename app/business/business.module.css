@@ -3768,3 +3768,60 @@
 @keyframes saved-fade {
   to { opacity: 0; }
 }
+
+/* Digital brochure: connect the business's own brochure to the QR code (the row under the preview). */
+.previewNotes[data-brochure] {
+  gap: 10px;
+}
+
+.brochurePrompt {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: #eef1f8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brochureInput {
+  box-sizing: border-box;
+  width: 230px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #eef1f8;
+  font: inherit;
+  font-size: 13px !important;
+}
+
+.previewNotes[data-brochure] .outlineSmall {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11px !important;
+}
+
+.previewNotes[data-brochure] .footerNote a {
+  font-size: inherit !important;
+}
+
+.previewNotes[data-brochure] label.outlineSmall {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.previewNotes[data-brochure] > .textLink {
+  font-size: 13px !important;
+}
+
+/* Design system sidebar: more room between Font, Corners and Background grid. */
+.reviewRail .brandField + .brandField {
+  margin-top: 10px;
+}
+
+.reviewRail .brandField {
+  gap: 8px;
+}

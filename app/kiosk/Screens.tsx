@@ -157,6 +157,9 @@ export type HubEdit = {
 /** Editor only: when a box is clicked, a larger copy of it opens beside it (readable size, with its character count),
  *  over the dimmed, blurred preview, and the typing happens there. The business portal's preview turns it on. */
 export const BigEditContext = createContext(false);
+/** The portal's preview only: the business links its own brochure to the brochure screen's QR code (click the code). */
+export type BrochureEdit = { url?: string; name?: string; busy?: boolean; onConnect: (url: string) => void; onUpload?: (file: File) => void };
+export const BrochureEditContext = createContext<BrochureEdit | null>(null);
 
 // When the mouse (or a finger) last pressed anything: a box focused right after that was clicked, not tabbed to.
 let lastPointerAt = -1e9;
@@ -1361,6 +1364,7 @@ export function Brochure(props: SendProps & { accent: string }) {
   const [done, setDone] = useState(false);
   const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
   const [openUrl] = useState(brochureUrl);
+  const brochureEdit = useContext(BrochureEditContext);
   if (done) {
     return (
       <Confirmation
@@ -1385,10 +1389,14 @@ export function Brochure(props: SendProps & { accent: string }) {
         <h2 className={styles.contactTitle}>GET THE DIGITAL BROCHURE</h2>
         <span className={styles.contactBody}>Read it on your phone now, or have it emailed to you.</span>
         <div className={styles.qrPair}>
-          <figure className={styles.qrTile}>
-            <PhoneQr url={openUrl} className={styles.contactQr} alt="QR code that opens the brochure on your phone" />
-            <figcaption><b>Open it on your phone</b>Nothing to type</figcaption>
-          </figure>
+          {brochureEdit ? (
+            <BrochureQrEdit edit={brochureEdit} qr={<PhoneQr url={openUrl} className={styles.contactQr} alt="QR code that opens the brochure on your phone" />} />
+          ) : (
+            <figure className={styles.qrTile}>
+              <PhoneQr url={openUrl} className={styles.contactQr} alt="QR code that opens the brochure on your phone" />
+              <figcaption><b>Open it on your phone</b>Nothing to type</figcaption>
+            </figure>
+          )}
           {phoneUrl && (
             <figure className={styles.qrTile}>
               <PhoneQr url={phoneUrl} className={styles.contactQr} />
@@ -1455,6 +1463,94 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
           onPhoneUrl={setPhoneUrl}
         />
       </div>
+    </>
+  );
+}
+
+/** The portal's preview: the brochure QR code as a button. Until a brochure is linked it pulses, with a "Click to link
+ *  your brochure" badge; a click opens a box over it (like the large typing box) to paste the link, or upload a PDF. */
+function BrochureQrEdit({ edit, qr }: { edit: BrochureEdit; qr: ReactNode }) {
+  const [at, setAt] = useState<{ left: number; top: number; width: number; dim: React.CSSProperties } | null>(null);
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const btn = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const linked = !!edit.url;
+  const open = () => {
+    const b = btn.current?.getBoundingClientRect();
+    const stage = btn.current?.closest("[data-stage]")?.getBoundingClientRect();
+    if (!b) return;
+    const width = 420;
+    const left = Math.max(12, Math.min(b.left, window.innerWidth - width - 12));
+    setLink(edit.url ?? "");
+    setError("");
+    setAt({ left, top: b.top, width, dim: stage ? { left: stage.left, top: stage.top, width: stage.width, height: stage.height } : { inset: 0 } });
+  };
+  const close = () => { setAt(null); requestAnimationFrame(() => btn.current?.focus({ preventScroll: true })); };
+  const connect = () => {
+    let url = link.trim();
+    if (!url) { setError("Paste the link to your brochure."); input.current?.focus(); return; }
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    try { new URL(url); } catch { setError("That doesn't look like a link. Paste the full address."); input.current?.focus(); return; }
+    edit.onConnect(url);
+    close();
+  };
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        className={styles.qrTileEdit}
+        data-unlinked={linked ? undefined : ""}
+        data-editor-only=""
+        onClick={open}
+        aria-haspopup="dialog"
+        aria-label={linked ? `Brochure QR code: opens ${edit.name ?? edit.url}. Change the link` : "Link your brochure to this QR code"}
+      >
+        <span className={styles.qrTileEditCode}>
+          {qr}
+          <span className={styles.qrTileBadge}>{linked ? "✓ Linked · change" : "Click to link your brochure"}</span>
+        </span>
+        <span className={styles.qrTileCaption}><b>Open it on your phone</b>{linked ? (edit.name ?? edit.url!.replace(/^https?:\/\//, "")) : "Nothing to type"}</span>
+      </button>
+      {at && createPortal(
+        <div className={styles.bigEditCatch} onMouseDown={(e) => { e.preventDefault(); close(); }} aria-hidden="true">
+          <div className={styles.bigEditBackdrop} style={at.dim} />
+        </div>,
+        document.fullscreenElement ?? document.body,
+      )}
+      {at && createPortal(
+        <div className={`${styles.bigEdit} ${styles.linkEdit}`} role="dialog" aria-modal="true" aria-label="Link your brochure" style={{ left: at.left, top: at.top, width: at.width }} data-editor-only="">
+          <div className={styles.bigEditHead}><span>Link your brochure</span></div>
+          <input
+            ref={input}
+            className={styles.linkEditInput}
+            autoFocus
+            type="url"
+            inputMode="url"
+            value={link}
+            placeholder="Paste the link to your brochure (https://…)"
+            aria-label="Link to your brochure"
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => { setLink(e.target.value); setError(""); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); connect(); } if (e.key === "Escape") { e.preventDefault(); close(); } }}
+          />
+          {error ? <span className={styles.bigEditNudge} role="alert">{error}</span> : <span className={styles.bigEditHint}>Visitors’ phones open this when they scan the code, once you publish.</span>}
+          <div className={styles.bigEditFoot}>
+            {edit.onUpload ? (
+              <label className={styles.linkEditUpload} data-busy={edit.busy ? "" : undefined}>
+                {edit.busy ? "Uploading…" : "or upload a PDF"}
+                <input type="file" accept=".pdf,application/pdf" disabled={edit.busy} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { edit.onUpload!(f); close(); } }} />
+              </label>
+            ) : <span />}
+            <span style={{ display: "flex", gap: 8 }}>
+              <button type="button" className={styles.linkEditCancel} onClick={close}>Cancel</button>
+              <button type="button" className={styles.bigEditDone} onClick={connect}>Link</button>
+            </span>
+          </div>
+        </div>,
+        document.fullscreenElement ?? document.body,
+      )}
     </>
   );
 }
