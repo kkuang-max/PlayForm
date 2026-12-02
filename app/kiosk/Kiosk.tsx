@@ -50,9 +50,19 @@ const HAND_MARGIN = 0.12; // ignore the outer edge of the camera frame
 // The screen maps to a box REACH_HANDS hand sizes tall (and the camera's shape wide), centred in the camera's view.
 // Up close that box is bigger than the view, so it's the whole view minus HAND_MARGIN, exactly as before.
 const REACH_HANDS = 3.8; // a hand about 0.2 of the view's height (at a laptop) gets the whole view, as before
-const REACH_SIZE_MS = 800; // hand size is smoothed over about this long, so the reach doesn't wobble as the hand turns
+// At most this much more pointer movement than at a laptop. Further back the camera's small tracking errors are
+// boosted by the same amount, so more than this turns the pointer shaky.
+const REACH_MAX_BOOST = 1.7;
+// The hand's size is measured for this long after it comes into view, then held until it leaves: re-measuring all
+// the time resized the box as the hand turned, and the pointer drifted with the hand held still.
+const REACH_LEARN_MS = 700;
 const PALM_TO_LENGTH = 1.25; // palm width (index to little-finger knuckle) × this ≈ wrist to middle knuckle
-const SMOOTHING = 0.45;
+// Pointer smoothing: each frame the pointer moves this share of the way to the hand. A hand held nearly still gets
+// the slow share (a steady pointer to aim and hold with); a hand moving fast gets the fast share (no lag). In between
+// it blends by speed.
+const POINTER_SLOW = 0.2;
+const POINTER_FAST = 0.6;
+const POINTER_FAST_PX_S = 1200; // pointer speed (screen px per second) that counts as fast
 const TRAIL_LEN = 10;
 const TAU_EXPLODE = 0.35; // easing time constant (s) for the earbud coming apart
 
@@ -355,9 +365,12 @@ export default function Kiosk() {
     hasPos: false,
     x: 0,
     y: 0,
-    handSize: 0, // the pointing hand's size, smoothed (share of the camera's height; 0 = not measured yet)
-    handSizeAt: 0, // when it was last measured
+    handSize: 0, // the pointing hand's size (share of the camera's height), averaged while it's measured, then held
+    handSizeN: 0, // how many frames went into that average
+    handSeenAt: 0, // when the hand came into view (its size is measured for REACH_LEARN_MS after this)
     reach: 1, // the share of the old whole-view movement needed now (1 = as at a laptop; 0.5 = half the arm movement)
+    lastTarget: [0, 0, 0] as [number, number, number], // where the hand pointed last frame, and when (for its speed)
+    pointerSpeed: 0, // how fast the hand is moving the pointer, smoothed (screen px per second)
     trail: [] as [number, number][],
     dwellEl: null as HTMLElement | null,
     dwellSince: 0,
@@ -842,32 +855,48 @@ export default function Kiosk() {
 
       // How far away the visitor is: the hand's size in the camera. Wrist to middle knuckle shrinks when the hand tips
       // toward the camera (as it does when pointing), so the palm's width stands in if it says the hand is bigger.
-      // Smoothed, so the reach doesn't wobble; a hand that has just come into view is measured fresh.
+      // Averaged over the first REACH_LEARN_MS the hand is in view, then held until it leaves (a hand that comes back
+      // is measured fresh), so the reach doesn't change while someone is aiming.
       const lm = hand.landmarks;
       const length = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
       const width = Math.hypot((lm[17].x - lm[5].x) * hand.aspect, lm[17].y - lm[5].y) * PALM_TO_LENGTH;
       const size = Math.max(length, width);
-      if (!s.hasPos || !s.handSize) s.handSize = size;
-      else s.handSize += (size - s.handSize) * (1 - Math.exp(-(now - s.handSizeAt) / REACH_SIZE_MS));
-      s.handSizeAt = now;
+      if (!s.hasPos) {
+        s.handSeenAt = now;
+        s.handSize = 0;
+        s.handSizeN = 0;
+      }
+      if (now - s.handSeenAt < REACH_LEARN_MS || !s.handSizeN) {
+        s.handSizeN++;
+        s.handSize += (size - s.handSize) / s.handSizeN; // running average
+      }
 
       // The on-screen pointer follows the index fingertip, within a box sized to the visitor's distance (REACH_HANDS),
-      // centred in the camera's view. Far away (a small hand), the box is small, so a short movement crosses the screen.
-      // Never smaller than a hand that's only just big enough to be raised (RAISE_MIN_SIZE), so it doesn't turn twitchy.
+      // centred in the camera's view. Far away (a small hand), the box is smaller, so a shorter movement crosses the
+      // screen, but never more than REACH_MAX_BOOST times shorter than at a laptop.
       const full = 1 - HAND_MARGIN * 2;
-      const span = Math.min(Math.max(s.handSize, RAISE_MIN_SIZE) * REACH_HANDS, full);
+      const span = Math.min(Math.max(s.handSize * REACH_HANDS, full / REACH_MAX_BOOST), full);
       s.reach = span / full;
       const tx = Math.min(Math.max((hand.x - 0.5) / span + 0.5, 0), 1) * window.innerWidth;
       const ty = Math.min(Math.max((hand.y - 0.5) / span + 0.5, 0), 1) * window.innerHeight;
       if (!s.hasPos) {
         s.x = tx;
         s.y = ty;
+        s.lastTarget = [tx, ty, now];
+        s.pointerSpeed = 0;
         s.hasPos = true;
         pointerGone(); // a hand takes over from the mouse
         setHandVisible(true);
       }
-      s.x += (tx - s.x) * (1 - SMOOTHING);
-      s.y += (ty - s.y) * (1 - SMOOTHING);
+      // Steady when aiming, quick when moving: the smoothing depends on how fast the hand is moving the pointer
+      // (itself smoothed, so one shaky frame doesn't count as moving).
+      const [lx, ly, lt] = s.lastTarget;
+      const speed = Math.hypot(tx - lx, ty - ly) / Math.max((now - lt) / 1000, 1e-3);
+      s.lastTarget = [tx, ty, now];
+      s.pointerSpeed += (speed - s.pointerSpeed) * 0.3;
+      const follow = POINTER_SLOW + (POINTER_FAST - POINTER_SLOW) * Math.min(s.pointerSpeed / POINTER_FAST_PX_S, 1);
+      s.x += (tx - s.x) * follow;
+      s.y += (ty - s.y) * follow;
       markPresent(now);
 
       if (teach) return;
