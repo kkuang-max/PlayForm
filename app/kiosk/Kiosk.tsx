@@ -45,6 +45,13 @@ const RAISE_MAX_Y = 0.62; // the palm in the top part of the camera's view
 const ZOOM_ABANDON_MS = 180000; // zoomed in and nobody seen this long: they walked away mid-zoom, start over
 const HAND_GRACE_MS = 250; // keep a dwell going through brief tracking misses
 const HAND_MARGIN = 0.12; // ignore the outer edge of the camera frame
+// The pointer's reach follows how far away the visitor stands, judged by their hand's size in the camera: the same
+// arm movement crosses the screen whether they're at a laptop or a few metres back from a TV with its own camera.
+// The screen maps to a box REACH_HANDS hand sizes tall (and the camera's shape wide), centred in the camera's view.
+// Up close that box is bigger than the view, so it's the whole view minus HAND_MARGIN, exactly as before.
+const REACH_HANDS = 3.8; // a hand about 0.2 of the view's height (at a laptop) gets the whole view, as before
+const REACH_SIZE_MS = 800; // hand size is smoothed over about this long, so the reach doesn't wobble as the hand turns
+const PALM_TO_LENGTH = 1.25; // palm width (index to little-finger knuckle) × this ≈ wrist to middle knuckle
 const SMOOTHING = 0.45;
 const TRAIL_LEN = 10;
 const TAU_EXPLODE = 0.35; // easing time constant (s) for the earbud coming apart
@@ -348,6 +355,9 @@ export default function Kiosk() {
     hasPos: false,
     x: 0,
     y: 0,
+    handSize: 0, // the pointing hand's size, smoothed (share of the camera's height; 0 = not measured yet)
+    handSizeAt: 0, // when it was last measured
+    reach: 1, // the share of the old whole-view movement needed now (1 = as at a laptop; 0.5 = half the arm movement)
     trail: [] as [number, number][],
     dwellEl: null as HTMLElement | null,
     dwellSince: 0,
@@ -759,7 +769,9 @@ export default function Kiosk() {
         dbg.frames++;
         if (hand) dbg.handFrames++;
         if (now - dbg.since >= 1000) {
-          dbg.stats = `${Math.round((dbg.frames * 1000) / (now - dbg.since))} FPS · HAND ${Math.round((100 * dbg.handFrames) / Math.max(dbg.frames, 1))}%`;
+          // SIZE and REACH: the hand's size in the camera and the arm movement needed (100% = as at a laptop), for
+          // tuning REACH_HANDS at a new setup.
+          dbg.stats = `${Math.round((dbg.frames * 1000) / (now - dbg.since))} FPS · HAND ${Math.round((100 * dbg.handFrames) / Math.max(dbg.frames, 1))}% · SIZE ${s.handSize.toFixed(2)} · REACH ${Math.round(s.reach * 100)}%`;
           dbg.since = now;
           dbg.frames = dbg.handFrames = 0;
         }
@@ -828,10 +840,25 @@ export default function Kiosk() {
       }
       if (now - s.edgeSince >= EDGE_WARN_MS) setEdge(s.edge);
 
-      // The on-screen pointer follows the index fingertip.
-      const span = 1 - HAND_MARGIN * 2;
-      const tx = Math.min(Math.max((hand.x - HAND_MARGIN) / span, 0), 1) * window.innerWidth;
-      const ty = Math.min(Math.max((hand.y - HAND_MARGIN) / span, 0), 1) * window.innerHeight;
+      // How far away the visitor is: the hand's size in the camera. Wrist to middle knuckle shrinks when the hand tips
+      // toward the camera (as it does when pointing), so the palm's width stands in if it says the hand is bigger.
+      // Smoothed, so the reach doesn't wobble; a hand that has just come into view is measured fresh.
+      const lm = hand.landmarks;
+      const length = Math.hypot((lm[9].x - lm[0].x) * hand.aspect, lm[9].y - lm[0].y);
+      const width = Math.hypot((lm[17].x - lm[5].x) * hand.aspect, lm[17].y - lm[5].y) * PALM_TO_LENGTH;
+      const size = Math.max(length, width);
+      if (!s.hasPos || !s.handSize) s.handSize = size;
+      else s.handSize += (size - s.handSize) * (1 - Math.exp(-(now - s.handSizeAt) / REACH_SIZE_MS));
+      s.handSizeAt = now;
+
+      // The on-screen pointer follows the index fingertip, within a box sized to the visitor's distance (REACH_HANDS),
+      // centred in the camera's view. Far away (a small hand), the box is small, so a short movement crosses the screen.
+      // Never smaller than a hand that's only just big enough to be raised (RAISE_MIN_SIZE), so it doesn't turn twitchy.
+      const full = 1 - HAND_MARGIN * 2;
+      const span = Math.min(Math.max(s.handSize, RAISE_MIN_SIZE) * REACH_HANDS, full);
+      s.reach = span / full;
+      const tx = Math.min(Math.max((hand.x - 0.5) / span + 0.5, 0), 1) * window.innerWidth;
+      const ty = Math.min(Math.max((hand.y - 0.5) / span + 0.5, 0), 1) * window.innerHeight;
       if (!s.hasPos) {
         s.x = tx;
         s.y = ty;
