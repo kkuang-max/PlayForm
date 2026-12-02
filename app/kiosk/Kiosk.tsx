@@ -57,12 +57,13 @@ const REACH_MAX_BOOST = 1.7;
 // the time resized the box as the hand turned, and the pointer drifted with the hand held still.
 const REACH_LEARN_MS = 700;
 const PALM_TO_LENGTH = 1.25; // palm width (index to little-finger knuckle) × this ≈ wrist to middle knuckle
-// Pointer smoothing: each frame the pointer moves this share of the way to the hand. A hand held nearly still gets
-// the slow share (a steady pointer to aim and hold with); a hand moving fast gets the fast share (no lag). In between
-// it blends by speed.
-const POINTER_SLOW = 0.2;
-const POINTER_FAST = 0.6;
-const POINTER_FAST_PX_S = 1200; // pointer speed (screen px per second) that counts as fast
+// Pointer smoothing: each frame the pointer moves this share of the way to where the hand points. When it's only a
+// little way off (the camera's jitter with the hand held still) it gets the slow share, a steady pointer to aim and
+// hold with; when it's far off (the hand has really moved) the fast share, so it keeps up. In between it blends by
+// that gap. (Going by the gap rather than the hand's speed means it reacts on the first frame of a move.)
+const POINTER_SLOW = 0.3;
+const POINTER_FAST = 0.7;
+const POINTER_GAP_FAST = 0.04; // a gap this big (share of the screen's width) gets the fast share
 const TRAIL_LEN = 10;
 const TAU_EXPLODE = 0.35; // easing time constant (s) for the earbud coming apart
 
@@ -369,8 +370,6 @@ export default function Kiosk() {
     handSizeN: 0, // how many frames went into that average
     handSeenAt: 0, // when the hand came into view (its size is measured for REACH_LEARN_MS after this)
     reach: 1, // the share of the old whole-view movement needed now (1 = as at a laptop; 0.5 = half the arm movement)
-    lastTarget: [0, 0, 0] as [number, number, number], // where the hand pointed last frame, and when (for its speed)
-    pointerSpeed: 0, // how fast the hand is moving the pointer, smoothed (screen px per second)
     trail: [] as [number, number][],
     dwellEl: null as HTMLElement | null,
     dwellSince: 0,
@@ -882,19 +881,14 @@ export default function Kiosk() {
       if (!s.hasPos) {
         s.x = tx;
         s.y = ty;
-        s.lastTarget = [tx, ty, now];
-        s.pointerSpeed = 0;
         s.hasPos = true;
         pointerGone(); // a hand takes over from the mouse
         setHandVisible(true);
       }
-      // Steady when aiming, quick when moving: the smoothing depends on how fast the hand is moving the pointer
-      // (itself smoothed, so one shaky frame doesn't count as moving).
-      const [lx, ly, lt] = s.lastTarget;
-      const speed = Math.hypot(tx - lx, ty - ly) / Math.max((now - lt) / 1000, 1e-3);
-      s.lastTarget = [tx, ty, now];
-      s.pointerSpeed += (speed - s.pointerSpeed) * 0.3;
-      const follow = POINTER_SLOW + (POINTER_FAST - POINTER_SLOW) * Math.min(s.pointerSpeed / POINTER_FAST_PX_S, 1);
+      // Steady when aiming, quick when moving: the smoothing depends on how far the pointer is from where the hand
+      // points (see POINTER_GAP_FAST).
+      const gap = Math.hypot(tx - s.x, ty - s.y) / Math.max(window.innerWidth, 1);
+      const follow = POINTER_SLOW + (POINTER_FAST - POINTER_SLOW) * Math.min(gap / POINTER_GAP_FAST, 1);
       s.x += (tx - s.x) * follow;
       s.y += (ty - s.y) * follow;
       markPresent(now);
