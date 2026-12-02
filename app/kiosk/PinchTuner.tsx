@@ -10,7 +10,7 @@ import { PINCH_TUNE_DEFAULTS, pinchLive, pinchTune, setPinchTune, type PinchTune
 
 const SLIDERS: { key: keyof PinchTune; label: string; hint: string; min: number; max: number; step: number }[] = [
   { key: "windowMs", label: "Pinch window", hint: "How quickly the fingers must open or close to count as a pinch. Longer = slower pinches count, but more accidental ones.", min: 200, max: 2500, step: 50 },
-  { key: "holdMs", label: "Pinch-out hold", hint: "How long the fingers must stay together to zoom out. Longer = fewer accidental zoom-outs, but a slower response.", min: 0, max: 1500, step: 25 },
+  { key: "holdMs", label: "Pinch-out hold (debounce)", hint: "How long a real pinch (thumb and index tips close) must be held to zoom out. Longer = resting the hand is safer, but zooming out is slower.", min: 0, max: 2000, step: 25 },
   { key: "quietMs", label: "Wait after a zoom", hint: "After a zoom in / out, pinches are ignored this long (the hand settling).", min: 0, max: 4000, step: 50 },
   { key: "actionQuietMs", label: "Wait after any action", hint: "After any hand action (press, zoom, swipe), the next waits this long. A zoom waits for whichever wait is longer.", min: 0, max: 4000, step: 50 },
 ];
@@ -65,10 +65,11 @@ export default function PinchTuner() {
               <span>Finger spread (pointing hand)</span>
               <b style={{ fontVariantNumeric: "tabular-nums" }}>{live.spread.toFixed(2)}{live.zoomed ? " · zoomed" : ""}</b>
             </span>
-            {/* 0 to 1.5 hand sizes; the marks are where spread counts as apart (0.75) and together (0.7). */}
+            {/* 0 to 1.5 hand sizes; marks: pinched together (0.4, amber), the hold breaks past 0.55 (grey), apart for a spread (0.75, green). */}
             <div style={{ position: "relative", height: 10, marginTop: 4, borderRadius: 5, background: "rgba(255,255,255,0.1)" }}>
               <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(live.spread / 1.5, 1) * 100}%`, borderRadius: 5, background: "#bfd8ff" }} />
-              <div style={{ position: "absolute", left: `${(0.7 / 1.5) * 100}%`, top: -3, bottom: -3, width: 1, background: "#f2c27a" }} />
+              <div style={{ position: "absolute", left: `${(0.4 / 1.5) * 100}%`, top: -3, bottom: -3, width: 1, background: "#f2c27a" }} />
+              <div style={{ position: "absolute", left: `${(0.55 / 1.5) * 100}%`, top: -3, bottom: -3, width: 1, background: "#8e94a8" }} />
               <div style={{ position: "absolute", left: `${(0.75 / 1.5) * 100}%`, top: -3, bottom: -3, width: 1, background: "#7ee0a8" }} />
             </div>
             {live.zoomed && (

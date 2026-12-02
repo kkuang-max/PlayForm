@@ -70,8 +70,12 @@ const PINCH_CLOSE = 0.2;
 const PINCH_MAX_SPEED = 1.5; // palm speed (camera frames per second) above which the hand is moving, not pinching
 const PINCH_MAX_TURN = 1.45; // hand size changing by more than this within the window: turning or moving away
 const PINCH_OPEN_AT = 0.75; // fingers clearly apart (in hand sizes) to count as spread
-const PINCH_SHUT_AT = 0.7; // fingers together (in hand sizes) to count as pinched in
-// const PINCH_HOLD_MS = 100; // ...and kept together this long, with the hand still in view  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
+const PINCH_SHUT_AT = 0.4; // thumb and index tips close together (in hand sizes): a real pinch, not relaxed fingers
+// Zoom-out debounce: the fingers must stay together this long, with the hand still and in view, before it counts. A
+// quick close, or fingers relaxing after a spread (resting the hand), doesn't zoom out; reopening starts it over.
+// const PINCH_HOLD_MS = 600;  → tuning branch: live value in pinchTune.ts (PinchTuner sliders)
+// Once together, small flickers in the tracking don't break the hold: they only count as apart again past this.
+const PINCH_SHUT_RELEASE = 0.55;
 // The other hand never points, so it can't zoom by accident while aiming: a smaller spread is enough.
 const PINCH_OPEN_OTHER = 0.3;
 const PINCH_OPEN_AT_OTHER = 0.6;
@@ -203,10 +207,10 @@ function pinchStep(
     return;
   }
   // Pinched in: the fingers came together and stayed together, with the hand steady and in view.
-  if (t.spread < PINCH_SHUT_AT && (t.shutSince || closed > PINCH_CLOSE)) {
-    if (!t.shutSince) t.shutSince = now;
+  if (t.shutSince) {
+    if (t.spread >= PINCH_SHUT_RELEASE) t.shutSince = 0; // opened again: not a pinch in
     else if (now - t.shutSince >= pinchTune.holdMs) fire(false, px, py);
-  } else t.shutSince = 0;
+  } else if (t.spread < PINCH_SHUT_AT && closed > PINCH_CLOSE) t.shutSince = now; // just came together: start the hold
 }
 
 const KEY_DIRS: Record<string, SwipeDir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -1199,7 +1203,7 @@ export default function Kiosk() {
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "PINCH FINGERS TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH AND HOLD TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
         ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;

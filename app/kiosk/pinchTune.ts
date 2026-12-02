@@ -3,13 +3,13 @@
 
 export const PINCH_TUNE_DEFAULTS = {
   windowMs: 900, // PINCH_WINDOW_MS: how quickly the fingers must open (or close) to count as a pinch
-  holdMs: 100, // PINCH_HOLD_MS: how long the fingers must stay together to zoom out
+  holdMs: 600, // PINCH_HOLD_MS: zoom-out debounce, how long a real pinch must be held to zoom out
   quietMs: 700, // PINCH_QUIET_MS: after a zoom, ignore the hand settling this long
   actionQuietMs: 1000, // ACTION_QUIET_MS: after any hand action, wait this long before the next
 };
 export type PinchTune = typeof PINCH_TUNE_DEFAULTS;
 
-const KEY = "playform-pinch-tune";
+const KEY = "playform-pinch-tune-v2"; // v2: new zoom-out hold default (saved v1 values are ignored)
 
 function load(): PinchTune {
   try {
