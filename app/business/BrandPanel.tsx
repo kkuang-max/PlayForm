@@ -41,9 +41,9 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
 
   return (
     <aside className={styles.brandPanel} aria-label="Design system">
+      <div className={styles.brandScroll}>
       <button type="button" className={styles.brandBack} onClick={props.onBack}>← Back to pages</button>
       <h2 className={styles.brandTitle}>Design system</h2>
-      <p className={styles.brandLead}>Your colours, font and corners on the kiosk: here, in Preview and once published.</p>
 
       <label className={styles.brandUpload}>
         <span>{props.theme?.source ? `Replace ${props.theme.source}` : "Upload design system"}</span>
@@ -97,6 +97,8 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       <button type="button" className={styles.textLink} disabled={!props.theme} onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
         Reset to Playform’s look
       </button>
+      </div>
+      {/* Preview and Publish stay in view: only the settings above them scroll. */}
       {props.footer && <div className={styles.brandFoot}>{props.footer}</div>}
     </aside>
   );
