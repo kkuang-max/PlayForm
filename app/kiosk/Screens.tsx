@@ -475,6 +475,22 @@ function AddBlock({ onAdd, type }: { onAdd: (type: BlockType) => void; type: Blo
   );
 }
 
+// ---- The Overview's columns start below its headline and description ------------------------------------------
+/** The points start a clear gap below the headline and description (at least at the kiosk's 218 px): a longer
+ *  headline or description pushes them down instead of running into them. Set on the section as --ov-top, in stage
+ *  px (offsets aren't affected by the stage's scaling). */
+const OV_TOP = 218;
+const OV_GAP = 24;
+function useOverviewTop(ref: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const sec = ref.current;
+    const head = sec?.querySelector<HTMLElement>(`.${styles.ovHead}`);
+    if (!sec || !head) return;
+    const top = Math.max(OV_TOP, Math.ceil(head.offsetTop + head.offsetHeight + OV_GAP));
+    if (sec.style.getPropertyValue("--ov-top") !== `${top}px`) sec.style.setProperty("--ov-top", `${top}px`);
+  });
+}
+
 // ---- Does the Overview fit? --------------------------------------------------------------------
 /** The Overview's columns have to end above this line (stage px): the top of the Next button (.navBtn, 556) less a
  *  small gap. The editor draws its text larger than the kiosk does, so it is checked against a hidden copy of the
@@ -632,13 +648,17 @@ export function PanelProbe({ title, rows, kicker }: { title: string; rows: { a: 
  *  of the Next button. Drawn outside the editing view, so the editor's larger text doesn't apply to it. */
 export function OverviewProbe({ demo }: { demo: PublishedDemo }) {
   const blocks = overviewBlocks(demo);
+  const secRef = useRef<HTMLElement>(null);
+  useOverviewTop(secRef);
+  const head = blocks.filter((b) => (b.type === "headline" || b.type === "description") && b.text.trim());
   const shown = (b: Block) => b.text.trim() || b.detail?.trim();
   const left = blocks.filter((b) => b.type === "feature" && shown(b));
   const right = blocks.filter((b) => b.type !== "headline" && b.type !== "description" && b.type !== "feature" && shown(b));
   const sample: Block = { id: "fit-sample", type: "feature", text: "Xg", detail: "Xg" };
   return (
     <div className={styles.hub} data-view="overview" data-fit-probe="" aria-hidden="true" style={{ visibility: "hidden", pointerEvents: "none" }}>
-      <section className={styles.overview} style={{ animation: "none" }}>
+      <section ref={secRef} className={styles.overview} style={{ animation: "none" }}>
+        <div className={styles.ovHead}>{head.map((b) => <ShowBlock key={b.id} b={b} />)}</div>
         <div className={`${styles.ovCol} ${styles.ovLeft}`} data-col="left">{left.map((b) => <ShowBlock key={b.id} b={b} />)}</div>
         <div className={`${styles.ovCol} ${styles.ovRight}`} data-col="right">{right.map((b) => <ShowBlock key={b.id} b={b} />)}</div>
         {/* A one-line point, for "is there room for another?" (its first-child spacing doesn't matter: it is copied). */}
@@ -778,6 +798,8 @@ export function Hub(props: {
   // and points that would end below the line are left out. Measured after every render; the editor shows everything
   // (it stops typing at the line instead).
   const hubRef = useRef<HTMLDivElement>(null);
+  const ovRef = useRef<HTMLElement>(null);
+  useOverviewTop(ovRef);
   useLayoutEffect(() => {
     const hub = hubRef.current;
     if (!hub || edit) return;
@@ -934,7 +956,7 @@ export function Hub(props: {
       </section>
       ) : view.id === "overview" ? (
       // The Overview: the headline above the product, selling points on its left, the rest on its right.
-      <section key="overview" className={styles.overview} data-panel="">
+      <section ref={ovRef} key="overview" className={styles.overview} data-panel="">
         <div className={styles.ovHead}>
           {/* The product name is in the top-left corner (typed there when editing). */}
           {headBlocks.map(showBlock)}
@@ -992,8 +1014,8 @@ export function Hub(props: {
       )}
 
       {/* The ways to follow up, two buttons in the top-right corner (the page tabs are along the bottom). The business
-          portal's preview leaves the bar out: its sidebar opens those screens. */}
-      {!props.editorPreview && (
+          portal's preview shows them too, as on the kiosk (a click there opens that screen in the editor). */}
+      {(
       <div className={styles.hubActions}>
         <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
           <DownloadIcon />

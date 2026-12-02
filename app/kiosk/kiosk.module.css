@@ -2758,9 +2758,6 @@ video.camVideo {
    to stop. */
 /* The editor draws the page's text larger than the kiosk does, so its Key specs / Explore the parts button sits
    lower, clear of the rows (the editor has no follow-up bar along the bottom). */
-.hub[data-editing] .navGhost {
-  top: 630px;
-}
 
 .navGhost {
   border-style: dashed;
@@ -3323,19 +3320,6 @@ video.camVideo {
   top: 624px;
 }
 
-/* The portal's preview keeps the tabs compact in the middle, clear of its status pill in the bottom-left corner. */
-.hub[data-editing] .hubTabs {
-  left: 50%;
-  right: auto;
-  width: auto;
-  transform: translateX(-50%);
-}
-
-.hub[data-editing] .hubTabs .hubTab {
-  flex: none;
-  height: 44px;
-  font-size: 13px;
-}
 
 /* ===== C6 — follow-up buttons top right, hint pill above the tabs =====
    Digital brochure and Contact our team are two separate outlined buttons in the top-right corner (the camera view
@@ -3444,7 +3428,7 @@ video.camVideo {
 }
 
 .hub .overview .ovCol {
-  top: 218px;
+  top: var(--ov-top, 218px);
   width: 310px;
 }
 
@@ -3857,4 +3841,24 @@ video.camVideo {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* The editor's preview: Full screen in the bottom-right corner (the kiosk's follow-up buttons take the top right). */
+.canvas > .fullBtn,
+.canvasFull .fullBtn {
+  top: auto;
+  bottom: 10px;
+}
+
+/* Editing the Overview takes exactly the room the kiosk's text takes: each box's padding and border sit in a negative
+   margin (so the description has the kiosk's full width and wraps where the kiosk wraps), and the lines are as tall as
+   the kiosk's. */
+.hub .ovHead .editText {
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  margin: -4px -8px;
+}
+
+.hub .overview .ovCol .editText {
+  line-height: 1.3;
 }
