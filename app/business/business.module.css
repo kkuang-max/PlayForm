@@ -3671,3 +3671,90 @@
 .brandScroll > * {
   flex: none;
 }
+
+/* Design system as its own step: the panel fills the editor-sized sidebar (184 px), in the sidebar's own look. */
+.reviewRail > .brandPanel {
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+}
+
+.reviewRail .brandScroll {
+  gap: 10px;
+  padding: 0 4px 8px 0;
+}
+
+.reviewRail .brandScroll .railLabel {
+  margin: 0;
+}
+
+.reviewRail .brandUpload {
+  padding: 12px 8px;
+  border-radius: 10px;
+}
+
+.reviewRail .brandUpload span {
+  font-size: 13px;
+}
+
+.reviewRail .brandUpload small {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.reviewRail .brandRead,
+.reviewRail .brandError {
+  font-size: 12px;
+}
+
+.reviewRail .brandRows {
+  gap: 4px;
+}
+
+.reviewRail .brandRow {
+  grid-template-columns: 24px 1fr 70px;
+  gap: 8px;
+}
+
+.reviewRail .brandRow input[type="color"] {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.reviewRail .brandRowText {
+  font-size: 13px;
+  color: #dfe3ee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reviewRail .brandHex {
+  width: 70px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 11px !important;
+}
+
+.reviewRail .brandField input {
+  height: 32px;
+}
+
+.reviewRail .brandCorners {
+  gap: 4px;
+}
+
+.reviewRail .brandCorners button {
+  height: 30px;
+  font-size: 11px;
+}
+
+.reviewRail .brandRow {
+  grid-template-columns: 24px 1fr 64px;
+  gap: 6px;
+}
+
+.reviewRail .brandHex {
+  width: 64px;
+}
