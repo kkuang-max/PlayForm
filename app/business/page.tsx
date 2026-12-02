@@ -6,7 +6,7 @@ import { PAGE_LABEL, STORY, TOPICS } from "@/lib/product";
 import { buildModelParts, MODEL_ACCEPT, MODEL_EXT, STEP_EXT, type LoadedModel } from "@/lib/modelParts";
 import { deleteFile, loadFile, saveFile } from "@/lib/fileStore";
 import { EMPTY_PART_TEXT, type PartText } from "@/lib/gestureText";
-import { MAX_ROWS, publishDemo, publishModelFile, savePreviewDemo, shrinkImage, type PublishedDemo } from "@/lib/published";
+import { MAX_ROWS, uploadBrochurePdf, publishDemo, publishModelFile, savePreviewDemo, shrinkImage, type PublishedDemo } from "@/lib/published";
 import { authHeader, supabase, supabaseEnabled, UPLOADS } from "@/lib/supabase";
 import { AccountMenu, BoothsAndLeads, KioskIcon, SignIn, useAccount } from "./Account";
 import KioskCanvas, { type CanvasScreen, type KioskAction } from "../kiosk/KioskCanvas";
@@ -53,6 +53,8 @@ type BusinessConfig = {
   overview?: { blocks: Block[] };
   /** The business's own look, from the design system it uploaded (Design system): colours, font, corners. */
   theme?: KioskTheme;
+  /** Its own brochure (a link, or a PDF uploaded here): what the kiosk's brochure QR code opens on visitors' phones. */
+  brochure?: { url: string; name?: string };
 };
 type Screen =
   | { name: "a-upload" }
@@ -132,6 +134,7 @@ const draftContent = (config: BusinessConfig) => ({
     parts: Object.fromEntries(Object.entries(config.partText ?? {}).filter(([k]) => k !== "Whole product")),
   },
   theme: config.theme,
+  brochure: config.brochure,
 });
 
 /** Publishing from a Vercel preview link would change the live kiosk (they share storage), so it is turned off there. */
@@ -852,6 +855,30 @@ export default function BusinessPage() {
   };
 
   const [brandReading, setBrandReading] = useState(""); // Design system: the file the AI is reading
+  // Digital brochure: the business's own brochure for the kiosk's QR code (a link, or a PDF uploaded here).
+  const [brochureLink, setBrochureLink] = useState("");
+  const [brochureBusy, setBrochureBusy] = useState(false);
+  const connectBrochureLink = () => {
+    let url = brochureLink.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    try { new URL(url); } catch { setNotice("That doesn't look like a link. Paste the full address of your brochure."); return; }
+    save({ ...config, brochure: { url } });
+    setBrochureLink("");
+    setNotice("Brochure connected. The QR code opens it once you publish.");
+  };
+  const uploadBrochure = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { setNotice("Upload your brochure as a PDF, or paste a link to it."); return; }
+    if (f.size > 30 * 1024 * 1024) { setNotice("That PDF is over 30 MB. Compress it, or paste a link to it instead."); return; }
+    setBrochureBusy(true);
+    const url = await uploadBrochurePdf(f);
+    setBrochureBusy(false);
+    if (!url) { setNotice("Couldn't upload the PDF here. Paste a link to your brochure instead."); return; }
+    save({ ...config, brochure: { url, name: f.name } });
+    setNotice(`${f.name} connected. The QR code opens it once you publish.`);
+  };
   const go = (s: Screen) => { setEditingPreview(false); setScreen(s); };
 
   // ---- Live kiosk preview: the visitor kiosk's own topic screen, drawn from this draft as it is edited ----
@@ -1153,7 +1180,7 @@ export default function BusinessPage() {
     ];
     const FOLLOW_NAV: NavItem[] = [
       { id: "team", label: "Talk to our team" },
-      { id: "brochure", label: "Digital brochure" },
+      { id: "brochure", label: "Digital brochure", status: config.brochure ? undefined : "attention" },
       { id: "contact", label: "Contact form" },
     ];
     const reviewW = reviewWidth(stageW);
@@ -1225,6 +1252,36 @@ export default function BusinessPage() {
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
           })}
+          {/* Digital brochure: connect the business's own brochure to the QR code, just under the preview. */}
+          {followUp === "brochure" && (
+            <div className={styles.previewNotes} data-brochure="">
+              {config.brochure ? (
+                <>
+                  <span className={styles.footerStatus}><StatusLabel status="good" /></span>
+                  <p className={styles.footerNote}>
+                    The QR code opens <a className={styles.textLink} href={config.brochure.url} target="_blank" rel="noopener noreferrer">{config.brochure.name ?? config.brochure.url.replace(/^https?:\/\//, "")}</a>
+                  </p>
+                  <button type="button" className={styles.textLink} onClick={() => save({ ...config, brochure: undefined })}>Remove</button>
+                </>
+              ) : (
+                <>
+                  <span className={styles.footerStatus}><StatusLabel status="attention" /></span>
+                  <span className={styles.brochurePrompt}>Connect your brochure to the QR code</span>
+                  <input
+                    className={styles.brochureInput}
+                    value={brochureLink}
+                    onChange={(e) => setBrochureLink(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") connectBrochureLink(); }}
+                    placeholder="Paste a link"
+                    aria-label="Link to your brochure"
+                  />
+                  <button type="button" className={styles.outlineSmall} disabled={!brochureLink.trim()} onClick={connectBrochureLink}>CONNECT</button>
+                  <span className={styles.mutedSmall}>or</span>
+                  <FileButton accept=".pdf,application/pdf" className={styles.outlineSmall} disabled={brochureBusy} onFile={uploadBrochure} name="Upload your brochure PDF">{brochureBusy ? "UPLOADING…" : "UPLOAD PDF"}</FileButton>
+                </>
+              )}
+            </div>
+          )}
           {/* What this page still needs: just under the preview, not over it. */}
           {(view === "overview" || view === "how" || view === "specs") && status !== "good" && (
             <div className={styles.previewNotes} role="status">

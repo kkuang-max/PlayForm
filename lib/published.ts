@@ -28,6 +28,9 @@ export type PublishedDemo = {
   /** The business's own look (colours, font, corners) from the design system uploaded in the portal (lib/theme.ts).
    *  Without it the kiosk uses Playform's look. */
   theme?: KioskTheme;
+  /** The business's own brochure: where the kiosk's "Open it on your phone" QR code (via /brochure) sends visitors.
+   *  Without it, /brochure shows the published demo as a page. */
+  brochure?: { url: string; name?: string };
   /** An uploaded 3D model, as pictures: the whole model and each mapped part lit up in it. */
   model?: {
     fileName: string;
@@ -289,4 +292,17 @@ export function matchPart(rowName: string, partNames: string[]): string | null {
     if (score > bestScore) { best = name; bestScore = score; }
   }
   return bestScore > 0 ? best : null;
+}
+
+/** Upload the business's brochure PDF so visitors' phones can open it: a public link, or null where online storage
+ *  isn't set up (then the business pastes a link instead). */
+export async function uploadBrochurePdf(file: File): Promise<string | null> {
+  try {
+    const { upload } = await import("@vercel/blob/client");
+    const safe = file.name.replace(/[^\w.-]+/g, "_");
+    const result = await upload(`playform/brochures/${safe}`, file, { access: "public", handleUploadUrl: "/api/model-upload", contentType: "application/pdf" });
+    return result.url;
+  } catch {
+    return null;
+  }
 }
