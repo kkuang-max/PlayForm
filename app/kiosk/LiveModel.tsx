@@ -13,8 +13,9 @@ import styles from "./kiosk.module.css";
 export const livePickers = new WeakMap<HTMLCanvasElement, (x: number, y: number) => string | null>();
 /** Kiosk asks a live model which part is nearest a screen point (where to zoom in), and where that part is on screen. */
 export const liveNearest = new WeakMap<HTMLCanvasElement, (x: number, y: number) => { part: string; cx: number; cy: number; size: number } | null>();
-/** Where a named part is on screen right now (for centring a zoom on it). */
-export const liveBox = new WeakMap<HTMLCanvasElement, (part: string) => { l: number; t: number; r: number; b: number } | null>();
+/** Where a named part is on screen right now (for centring a zoom on it), or with `settled`, where it will be once the
+ *  model has turned to show it (so the page can zoom while the model turns, instead of after). */
+export const liveBox = new WeakMap<HTMLCanvasElement, (part: string, settled?: boolean) => { l: number; t: number; r: number; b: number } | null>();
 
 type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number };
 
@@ -164,6 +165,13 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       camera.position.copy(camPos);
       camera.lookAt(camLook);
 
+      // Zoomed in on a part: the turn that faces it toward the viewer. Rotating by θ about y moves the part's direction
+      // (atan2(x, z)) by θ, so aim it at the camera's side. A part near the middle needs no turn.
+      const zoomTurn = (focus: (typeof info)[number]) => {
+        const c = focus.center;
+        return Math.hypot(c.x, c.z) > radius * 0.08 ? Math.atan2(viewDir.x, viewDir.z) - Math.atan2(c.x, c.z) : 0;
+      };
+
       let explode = 0;
       let turn = 0;
       let turnTo: number | null = null; // while zoomed: the turn that shows the part best
@@ -193,10 +201,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         if (ratio !== shownRatio) { renderer.setPixelRatio(ratio); renderer.setSize(SIZE, SIZE, false); shownRatio = ratio; }
         if (frozen) {
           if (focus && turnTo === null) {
-            const c = focus.center;
-            const away = Math.hypot(c.x, c.z);
-            // Rotating by θ about y moves the part's direction (atan2(x, z)) by θ: aim it at the camera's side.
-            let goal = away > radius * 0.08 ? Math.atan2(viewDir.x, viewDir.z) - Math.atan2(c.x, c.z) : 0;
+            let goal = zoomTurn(focus);
             while (goal - pivot.rotation.y > Math.PI) goal -= Math.PI * 2;
             while (goal - pivot.rotation.y < -Math.PI) goal += Math.PI * 2;
             turnTo = goal;
@@ -273,9 +278,19 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         }
         return { l, t, r: rr, b: bb };
       };
-      liveBox.set(canvas, (name) => {
+      liveBox.set(canvas, (name, settled) => {
         const p = info.find((x) => x.name === name);
-        return p ? screenBox(p) : null;
+        if (!p) return null;
+        if (!settled) return screenBox(p);
+        // Turn the model to where the zoom will leave it, measure, and turn it straight back (nothing is drawn in
+        // between, so this never shows). The camera holds still while zoomed in, so the measurement stays true.
+        const was = pivot.rotation.y;
+        pivot.rotation.y = zoomTurn(p);
+        pivot.updateMatrixWorld(true);
+        const box = screenBox(p);
+        pivot.rotation.y = was;
+        pivot.updateMatrixWorld(true);
+        return box;
       });
       liveNearest.set(canvas, (x, y) => {
         // The part right under the point wins; otherwise the part whose centre is nearest on screen.

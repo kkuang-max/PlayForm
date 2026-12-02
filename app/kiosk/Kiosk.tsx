@@ -100,12 +100,17 @@ const ZOOM_MARGIN = { l: 60, r: 40, t: 60, b: 40 };
 const ZOOM_CENTER = { x: 370, y: 320 };
 const ZOOM_FIT = { w: 440, h: 420 };
 const ZOOM_MAX = 3; // never blow a small part up so far that it turns blurry
-const ZOOM_TURN_MS = 480; // the model first turns to an easy angle (see Model3D / LiveModel), then the part is centred
+// The sample earbud first turns to an easy angle (see Model3D), then the part is centred. An uploaded model knows where
+// the part will end up, so it turns and zooms at the same time (see LiveModel).
+const ZOOM_TURN_MS = 480;
 
-/** A part's box on screen right now (sample earbud or uploaded model). */
-function partBox(part: string): { l: number; t: number; r: number; b: number } | null {
+/** A part's box on screen right now (sample earbud or uploaded model), or with `settled`, once the model has turned to
+ *  show it (uploaded models only; null for the sample earbud). */
+function partBox(part: string, settled = false): { l: number; t: number; r: number; b: number } | null {
   const canvas = document.querySelector("canvas[data-live-model][data-ready]");
-  if (canvas instanceof HTMLCanvasElement) return liveBox.get(canvas)?.(part) ?? null;
+  if (canvas instanceof HTMLCanvasElement) return liveBox.get(canvas)?.(part, settled) ?? null;
+  // The sample earbud can't tell where a part will be after it turns (only where it is now).
+  if (settled) return null;
   let box: { l: number; t: number; r: number; b: number } | null = null;
   for (const el of document.querySelectorAll(`[data-model-part="${CSS.escape(part)}"]`)) {
     const r = el.getBoundingClientRect();
@@ -547,11 +552,16 @@ export default function Kiosk() {
     return x >= r.left - margin.l * k && x <= r.right + margin.r * k && y >= r.top - margin.t * k && y <= r.bottom + margin.b * k;
   };
   /** Fit the zoomed part whole in the middle of the screen: scaled so it fills ZOOM_FIT, centred on ZOOM_CENTER. */
-  const aimZoom = useCallback(() => {
+  /** Centre the zoomed part and scale it up. With `ahead`, aim at where the part will be once the model has turned
+   *  (false if that can't be known yet, and nothing changes). */
+  const aimZoom = useCallback((ahead = false) => {
     const s = ix.current;
-    const box = s.zoomPart ? partBox(s.zoomPart) : null;
+    const box = s.zoomPart ? partBox(s.zoomPart, ahead) : null;
     const zone = document.querySelector("[data-model-zone]")?.getBoundingClientRect();
-    if (!box || !zone) return pushHold();
+    if (!box || !zone) {
+      if (!ahead) pushHold();
+      return false;
+    }
     // Screen px → stage px, then undo the current zoom to get where the part sits unzoomed.
     const k = zone.width / MODEL_AREA.w;
     const toStage = (x: number, y: number) => [MODEL_AREA.x + (x - zone.left) / k, MODEL_AREA.y + (y - zone.top) / k];
@@ -564,6 +574,7 @@ export default function Kiosk() {
     s.zoomShift = [ZOOM_CENTER.x - scale * ((L + R) / 2), ZOOM_CENTER.y - scale * ((T + B) / 2)];
     s.zoomOrigin = "0px 0px";
     pushHold();
+    return true;
   }, [pushHold]);
   /** Zoom in on the part nearest (x, y). Only on the topics whose parts come apart (How it works, Specs). */
   /** Zoom in on a named part (a pinch near it, or picking its row on the side). */
@@ -575,10 +586,13 @@ export default function Kiosk() {
     s.zoomPart = part;
     s.zoomShift = [0, 0];
     s.zoomScale = 1;
-    pushHold();
-    // The model turns to an angle where the part is easy to see; once it has settled, the part moves to the centre of
-    // the model area in one smooth step. Nothing moves after that until the visitor zooms out.
-    window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === part) aimZoom(); }, ZOOM_TURN_MS);
+    // The model turns to an angle where the part is easy to see while the part moves to the centre of the model area
+    // and scales up, all at once. (The sample earbud can't say where the part will end up, so there the part moves to
+    // the centre once the turn has settled.) Nothing moves after that until the visitor zooms out.
+    if (!aimZoom(true)) {
+      pushHold();
+      window.setTimeout(() => { if (ix.current.zoomed && ix.current.zoomPart === part) aimZoom(); }, ZOOM_TURN_MS);
+    }
     if (!session.current.zoomed.includes(part)) session.current.zoomed.push(part);
     return true;
   }, [aimZoom, pushHold]);
@@ -596,6 +610,8 @@ export default function Kiosk() {
     clearTimeout(s.showTimer);
     const zoomTo = (p: string) => {
       Object.assign(s, { showZoom: true, zoomed: true, zoomPart: p, zoomShift: [0, 0], zoomScale: 1 });
+      // Turn and zoom together, as for a visitor (the sample earbud turns first, then zooms).
+      if (aimZoom(true)) return;
       pushHold();
       s.showTimer = setTimeout(() => { if (s.showZoom && s.zoomPart === p) aimZoom(); }, ZOOM_TURN_MS);
     };
