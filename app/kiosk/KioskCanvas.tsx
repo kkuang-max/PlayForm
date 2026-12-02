@@ -230,7 +230,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
       )}
       {bigEdit && (
         <button type="button" className={styles.fullBtn} onClick={toggleFull} title={fsWidth ? "Leave full screen (Esc)" : "Show the preview full screen"} aria-label={fsWidth ? "Exit full screen" : "Full screen"}>
-          {fsWidth ? "Exit full screen" : <span aria-hidden="true">⛶</span>}
+          {fsWidth ? "Exit full screen" : "⛶ Full screen"}
         </button>
       )}
     </div>
