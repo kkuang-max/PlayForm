@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #131826;
+  background: var(--k-bg);
   cursor: default;
   user-select: none;
   touch-action: none;
@@ -18,25 +18,35 @@
   position: relative;
   flex: none;
   overflow: hidden;
-  border-radius: 12px;
-  background: #131826;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: var(--k-bg);
   user-select: none;
 }
 
+/* The theme: the kiosk's colours, font and corners as variables. These are Playform's own; a business's design
+   system (portal: Design system) overrides them on the stage (lib/theme.ts). */
 .stage {
+  --k-bg: #131826;
+  --k-glow: #2d3554;
+  --k-surface: #131826;
+  --k-text: #eef1f8;
+  --k-muted: #a9b0c3;
+  --k-accent: #bfd8ff;
+  --k-on-accent: #1b2036;
+  --k-round: 1;
+  --k-pill: 999px;
   flex: none;
   width: 1280px;
   height: 720px;
   position: relative;
   overflow: hidden;
-  background-color: #131826;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    radial-gradient(ellipse 70% 75% at 50% 50%, #2d3554 0%, #1f263d 48%, #131826 100%);
+  background-color: var(--k-bg);
+  background-image: linear-gradient(color-mix(in srgb, var(--k-text) 4.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--k-text) 4.5%, transparent) 1px, transparent 1px),
+    radial-gradient(ellipse 70% 75% at 50% 50%, var(--k-glow) 0%, color-mix(in srgb, var(--k-glow), var(--k-bg) 55%) 48%, var(--k-bg) 100%);
   background-size: 40px 40px, 40px 40px, 100% 100%;
-  color: #eef0f6;
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  color: var(--k-text);
+  font-family: var(--k-font, var(--font-inter)), "Inter", system-ui, sans-serif;
 }
 
 .frame {
@@ -45,8 +55,8 @@
   top: 26px;
   right: 40px;
   bottom: 52px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 100px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  border-radius: calc(100px * var(--k-round, 1));
   pointer-events: none;
 }
 
@@ -57,7 +67,7 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #d6dae6;
+  color: var(--k-text);
 }
 
 .slice {
@@ -76,10 +86,10 @@
   top: 16px; /* top-left corner; the idle show hides it (Kiosk.tsx) */
   width: 208px;
   height: 117px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--k-round, 1));
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0d111c;
+  border: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
+  background: var(--k-surface);
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -109,13 +119,13 @@ video.camVideo {
   justify-content: center;
   gap: 6px;
   padding: 14px 6px 5px;
-  background: linear-gradient(to top, rgba(13, 17, 28, 0.9), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-surface) 90%, transparent), transparent);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
   white-space: nowrap;
   text-transform: uppercase;
-  color: #dce6ff;
+  color: var(--k-accent);
 }
 
 .camDot {
@@ -133,8 +143,8 @@ video.camVideo {
   bottom: auto;
   width: 456px; /* height follows the camera's shape (set inline) so nothing is cropped */
   transform: translateY(-50%);
-  border-radius: 16px;
-  border-color: rgba(191, 216, 255, 0.35);
+  border-radius: calc(16px * var(--k-round, 1));
+  border-color: color-mix(in srgb, var(--k-accent) 35%, transparent);
 }
 
 .stage:has([data-review]) .camTeach {
@@ -152,8 +162,8 @@ video.camVideo {
   right: 10%;
   top: 12%;
   bottom: 22%;
-  border: 2px dashed rgba(191, 216, 255, 0.7);
-  border-radius: 10px;
+  border: 2px dashed color-mix(in srgb, var(--k-accent) 70%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
 }
 
 .camGuideLabel {
@@ -165,7 +175,7 @@ video.camVideo {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-align: center;
-  color: #dce6ff;
+  color: var(--k-accent);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
@@ -208,7 +218,7 @@ video.camVideo {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: rgba(19, 24, 38, 0.94);
+  background: color-mix(in srgb, var(--k-surface) 94%, transparent);
   text-align: center;
 }
 
@@ -216,19 +226,19 @@ video.camVideo {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachArrow {
   font-size: 140px;
   line-height: 1;
-  color: #dce6ff;
+  color: var(--k-accent);
   animation: rise 400ms ease-out both;
   transition: color 200ms ease, text-shadow 200ms ease;
 }
 
 .teachArrow[data-got] {
-  color: #bfd8ff;
+  color: var(--k-accent);
   text-shadow: 0 0 30px #bfd8ff;
 }
 
@@ -241,7 +251,7 @@ video.camVideo {
 .teachSub {
   max-width: 720px;
   font-size: 16px;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .teachTable {
@@ -253,17 +263,17 @@ video.camVideo {
 .teachTable th,
 .teachTable td {
   padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
 }
 
 .teachTable th {
   font-weight: 600;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachTable td:first-child {
   text-align: left;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachButtons {
@@ -321,7 +331,7 @@ video.camVideo {
   bottom: 6px;
   height: 2px;
   border-radius: 2px;
-  background: #bfd8ff;
+  background: var(--k-accent);
   transform: scaleX(0);
   transform-origin: left;
   pointer-events: none;
@@ -349,7 +359,7 @@ video.camVideo {
 
 .guideSub {
   font-size: 15px;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 /* Attract loop: which page of the "pamphlet" is showing. */
@@ -363,12 +373,12 @@ video.camVideo {
   width: 18px;
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--k-text) 18%, transparent);
   transition: background 300ms ease;
 }
 
 .attractDots span[data-on] {
-  background: #bfd8ff;
+  background: var(--k-accent);
 }
 
 /* ---- Topic hub ------------------------------------------------------------ */
@@ -379,10 +389,10 @@ video.camVideo {
   top: 22px;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -396,7 +406,7 @@ video.camVideo {
 
 .teamLink:hover,
 .teamLink[data-dwelling] {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 .topics {
@@ -413,17 +423,17 @@ video.camVideo {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
   padding: 0 0 6px 18px;
 }
 
 .topic {
   min-height: 68px;
   padding: 0 18px;
-  border-radius: 18px;
+  border-radius: calc(18px * var(--k-round, 1));
   border: 1px solid transparent;
   background: transparent;
-  color: #c9cedd;
+  color: var(--k-muted);
   font: inherit;
   text-align: left;
   display: flex;
@@ -434,14 +444,14 @@ video.camVideo {
 }
 
 .topic[data-current] {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(191, 216, 255, 0.55);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
+  color: var(--k-text);
 }
 
 .topic[data-dwelling] {
-  background: rgba(255, 255, 255, 0.04);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
+  color: var(--k-text);
 }
 
 .topicNum {
@@ -532,7 +542,7 @@ video.camVideo {
 .pages {
   margin: 10px 0 0 76px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -544,27 +554,27 @@ video.camVideo {
   padding: 0 14px;
   border: none;
   border-left: 2px solid transparent;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 calc(12px * var(--k-round, 1)) calc(12px * var(--k-round, 1)) 0;
   background: transparent;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-align: left;
-  color: #a9b0c3;
+  color: var(--k-muted);
   cursor: pointer;
   transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .page[data-current] {
-  border-left-color: #bfd8ff;
-  background: rgba(191, 216, 255, 0.08);
-  color: #ffffff;
+  border-left-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 8%, transparent);
+  color: var(--k-text);
 }
 
 .page[data-dwelling] {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
+  color: var(--k-text);
 }
 
 .page .dwellBar {
@@ -584,7 +594,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .panelTitle {
@@ -592,7 +602,7 @@ video.camVideo {
   font-size: 26px;
   font-weight: 600;
   line-height: 1.25;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .rows {
@@ -605,8 +615,8 @@ video.camVideo {
   flex-direction: column;
   gap: 2px;
   padding: 9px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  color: var(--k-text);
   transition: color 150ms ease;
 }
 
@@ -617,7 +627,7 @@ video.camVideo {
 
 .rowB {
   font-size: 14px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .backLink .dwellBar {
@@ -647,7 +657,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: #ffffff;
+  color: var(--k-text);
   cursor: pointer;
 }
 
@@ -660,16 +670,16 @@ video.camVideo {
 .leadCardBody {
   font-size: 16px;
   line-height: 1.5;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .input {
   min-height: 56px;
   padding: 0 18px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.4); /* at least 3:1 against the panel (WCAG 1.4.11) */
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
+  border-radius: calc(14px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 40%, transparent); /* at least 3:1 against the panel (WCAG 1.4.11) */
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
+  color: var(--k-text);
   font: inherit;
   font-size: 17px;
   user-select: text;
@@ -677,7 +687,7 @@ video.camVideo {
 
 /* Placeholders such as you@company.com: white 60%, at least 4.5:1 on the form panel (WCAG 1.4.3). */
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--k-text) 60%, transparent);
   opacity: 1;
 }
 
@@ -687,8 +697,8 @@ video.camVideo {
 
 .inputSmall {
   min-height: 48px;
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: color-mix(in srgb, var(--k-text) 40%, transparent);
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
   font-size: 16px;
 }
 
@@ -696,7 +706,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.2em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 /* ---- Hand pointer dwell ---------------------------------------------------- */
@@ -768,10 +778,10 @@ video.camVideo {
   position: relative;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -785,7 +795,7 @@ video.camVideo {
 
 .pillBtn:hover,
 .pillBtn[data-dwelling] {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 /* The exploded earbud, moved to the left half. */
@@ -808,10 +818,10 @@ video.camVideo {
 .formCard {
   position: relative;
   box-sizing: border-box;
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(19, 24, 38, 0.45);
-  color: #eef0f6;
+  border-radius: calc(24px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 45%, transparent);
+  color: var(--k-text);
   font: inherit;
   text-align: left;
   display: flex;
@@ -848,10 +858,10 @@ video.camVideo {
 .submitBtn {
   min-height: 48px;
   margin-top: 6px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -864,7 +874,7 @@ video.camVideo {
 }
 
 .submitBtn:hover {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 .contactIntro {
@@ -886,7 +896,7 @@ video.camVideo {
 .contactBody {
   font-size: 20px;
   line-height: 1.3;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .contactButtons {
@@ -926,13 +936,13 @@ video.camVideo {
 .confirmBody {
   font-size: 20px;
   line-height: 1.25;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .confirmNote {
   margin-top: 30px;
   font-size: 16px;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .countdown {
@@ -943,7 +953,7 @@ video.camVideo {
   padding: 0;
   border: none;
   background: none;
-  color: #ffffff;
+  color: var(--k-text);
   cursor: pointer;
 }
 
@@ -973,9 +983,9 @@ video.camVideo {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(19, 24, 38, 0.6);
-  color: #a9b0c3;
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -997,12 +1007,12 @@ video.camVideo {
   width: 340px;
   box-sizing: border-box;
   padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(13, 17, 28, 0.96);
+  border-radius: calc(14px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 96%, transparent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   font-size: 12px;
-  color: #d6dae6;
+  color: var(--k-text);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
@@ -1019,11 +1029,11 @@ video.camVideo {
 .tipStatus {
   margin-bottom: 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .shortcutsTip dl {
@@ -1040,7 +1050,7 @@ video.camVideo {
 
 .shortcutsTip dd {
   margin: 0;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .shortcutsTip kbd {
@@ -1048,8 +1058,8 @@ video.camVideo {
   min-width: 14px;
   padding: 2px 6px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--k-text) 25%, transparent);
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
   font: inherit;
   font-size: 11px;
   text-align: center;
@@ -1062,7 +1072,7 @@ video.camVideo {
   z-index: 6;
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 /* An uploaded model, published from the business portal as pictures. */
@@ -1108,14 +1118,14 @@ video.camVideo {
   bottom: 10px;
   width: 3px;
   border-radius: 2px;
-  background: #bfd8ff;
+  background: var(--k-accent);
   transform: scaleY(0);
   transition: transform 200ms ease;
 }
 
 .row[data-active] {
   padding-left: 14px;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .row[data-active]::before {
@@ -1123,7 +1133,7 @@ video.camVideo {
 }
 
 .row[data-active] .rowB {
-  color: #d6dae6;
+  color: var(--k-text);
 }
 
 /* How it works / Specs: parts of the model can be pointed at. */
@@ -1147,7 +1157,7 @@ video.camVideo {
   height: 28px;
   padding: 0 14px;
   border: 1px solid rgba(242, 194, 122, 0.55);
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
   background: rgba(242, 194, 122, 0.14);
   display: flex;
   align-items: center;
@@ -1176,12 +1186,12 @@ video.camVideo {
 .previewClose:hover,
 .previewClose:focus-visible {
   background: #f2c27a;
-  color: #1b2036;
+  color: var(--k-on-accent);
   outline: none;
 }
 
 .panelTitle[data-empty] {
-  color: #9aa0b3;
+  color: var(--k-muted);
   font-weight: 400;
 }
 
@@ -1196,10 +1206,10 @@ video.camVideo {
 
 .noModel span {
   padding: 14px 22px;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  border-radius: 16px;
+  border: 1px dashed color-mix(in srgb, var(--k-text) 25%, transparent);
+  border-radius: calc(16px * var(--k-round, 1));
   font-size: 15px;
-  color: #9aa0b3;
+  color: var(--k-muted);
 }
 
 /* ---- Hold and pinch on the model ---- */
@@ -1234,20 +1244,20 @@ video.camVideo {
   flex-direction: column;
   gap: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
 }
 
 .partDetailLead {
   font-size: 19px;
   font-weight: 600;
-  color: #c8d8ff;
+  color: var(--k-accent);
 }
 
 .partDetailBody {
   margin: 0;
   font-size: 18px;
   line-height: 1.45;
-  color: #eef1f8;
+  color: var(--k-text);
 }
 
 .partDetailSpecs {
@@ -1255,13 +1265,13 @@ video.camVideo {
   flex-direction: column;
   gap: 4px;
   font-size: 16px;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .partDetailLabel {
   font-size: 11px;
   letter-spacing: 0.2em;
-  color: #aeb4c6;
+  color: var(--k-muted);
 }
 
 /* Zoomed in: only the model area shows the model, so other parts don't slide over the topics or the text. */
@@ -1317,8 +1327,8 @@ video.camVideo {
 .loadingSpinner {
   width: 44px;
   height: 44px;
-  border: 3px solid rgba(200, 216, 255, 0.2);
-  border-top-color: #c8d8ff;
+  border: 3px solid color-mix(in srgb, var(--k-accent) 20%, transparent);
+  border-top-color: var(--k-accent);
   border-radius: 50%;
   animation: loading-spin 900ms linear infinite;
 }
@@ -1332,7 +1342,7 @@ video.camVideo {
 
 .loadingSub {
   font-size: 15px;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 
@@ -1344,17 +1354,17 @@ video.camVideo {
 
 /* ---- Typing without a physical keyboard: phone QR + on-screen keyboard (left of the details form) ---- */
 .input[data-active] {
-  border-color: #c8d8ff;
+  border-color: var(--k-accent);
   box-shadow: 0 0 0 3px rgba(200, 216, 255, 0.25);
 }
 
 .phoneLink {
   position: relative;
   height: 40px;
-  border: 1px dashed rgba(200, 216, 255, 0.55);
-  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 55%, transparent);
+  border-radius: var(--k-pill, 999px);
   background: transparent;
-  color: #c8d8ff;
+  color: var(--k-accent);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -1377,9 +1387,9 @@ video.camVideo {
   height: 592px;
   box-sizing: border-box;
   padding: 16px 18px 18px;
-  border: 1px solid rgba(200, 216, 255, 0.35);
-  border-radius: 24px;
-  background: #171c2f;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 35%, transparent);
+  border-radius: calc(24px * var(--k-round, 1));
+  background: var(--k-surface);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -1392,14 +1402,14 @@ video.camVideo {
   gap: 16px;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
 }
 
 .phoneQr {
   flex: none;
   width: 112px;
   height: 112px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--k-round, 1));
   background: #ffffff;
   padding: 6px;
   box-sizing: border-box;
@@ -1417,18 +1427,18 @@ video.camVideo {
   gap: 4px;
   font-size: 15px;
   line-height: 1.35;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .phoneText b {
   font-size: 14px;
   letter-spacing: 0.18em;
-  color: #eef1f8;
+  color: var(--k-text);
 }
 
 .phoneText small {
   font-size: 13px;
-  color: #aeb4c6;
+  color: var(--k-muted);
 }
 
 .typingHead {
@@ -1438,17 +1448,17 @@ video.camVideo {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: #c8d8ff;
+  color: var(--k-accent);
 }
 
 .typingClose {
   position: relative;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid color-mix(in srgb, var(--k-text) 40%, transparent);
   border-radius: 50%;
   background: transparent;
-  color: #eef1f8;
+  color: var(--k-text);
   font: inherit;
   font-size: 18px;
   cursor: pointer;
@@ -1470,7 +1480,7 @@ video.camVideo {
 .suggestEmpty {
   align-self: center;
   font-size: 13px;
-  color: #9aa0b3;
+  color: var(--k-muted);
 }
 
 .keyRows {
@@ -1496,10 +1506,10 @@ video.camVideo {
   min-width: 0;
   min-height: 42px;
   padding: 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #eef1f8;
+  border: 1px solid color-mix(in srgb, var(--k-text) 28%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
+  color: var(--k-text);
   font: inherit;
   font-size: 18px;
   cursor: pointer;
@@ -1508,20 +1518,20 @@ video.camVideo {
 }
 
 .key[data-accent] {
-  border-color: rgba(200, 216, 255, 0.5);
-  color: #c8d8ff;
+  border-color: color-mix(in srgb, var(--k-accent) 50%, transparent);
+  color: var(--k-accent);
   font-size: 15px;
 }
 
 .key:hover,
 .key[data-dwelling] {
-  background: rgba(200, 216, 255, 0.14);
-  border-color: #c8d8ff;
+  background: color-mix(in srgb, var(--k-accent) 14%, transparent);
+  border-color: var(--k-accent);
 }
 
 .key:active {
-  background: #c8d8ff;
-  color: #1b2036;
+  background: var(--k-accent);
+  color: var(--k-on-accent);
 }
 
 /* Holding a hand over a key fills it from the bottom; when full, the key types. */
@@ -1531,7 +1541,7 @@ video.camVideo {
   right: 0;
   bottom: 0;
   height: 0;
-  background: rgba(200, 216, 255, 0.35);
+  background: color-mix(in srgb, var(--k-accent) 35%, transparent);
   pointer-events: none;
 }
 
@@ -1559,7 +1569,7 @@ video.camVideo {
 
 /* Phone typing isn't set up on this deployment: the row stays, greyed, so the option is never just missing. */
 .phoneRow[data-off] .phoneQr {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
   width: 72px;
   height: 72px;
 }
@@ -1572,8 +1582,8 @@ video.camVideo {
   width: calc(100% + 16px);
   margin: -4px -8px;
   padding: 3px 7px;
-  border: 1px dashed rgba(191, 216, 255, 0.28);
-  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 28%, transparent);
+  border-radius: calc(8px * var(--k-round, 1));
   background: transparent;
   font-family: inherit;
   letter-spacing: inherit;
@@ -1595,7 +1605,7 @@ video.camVideo {
   font-size: 26px;
   font-weight: 600;
   line-height: 1.25;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .rowA.editText {
@@ -1608,22 +1618,22 @@ video.camVideo {
   font-size: 14px;
   font-weight: 400;
   line-height: 1.35;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .editText::placeholder {
-  color: rgba(255, 255, 255, 0.32);
+  color: color-mix(in srgb, var(--k-text) 32%, transparent);
 }
 
 .editText:hover {
-  border-color: rgba(191, 216, 255, 0.55);
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
 }
 
 .editText:focus {
   outline: none;
   border-style: solid;
-  border-color: #bfd8ff;
-  background: rgba(191, 216, 255, 0.07);
+  border-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 7%, transparent);
 }
 
 .editRow {
@@ -1644,14 +1654,14 @@ video.camVideo {
   background: transparent;
   font-size: 22px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
   cursor: pointer;
 }
 
 .editRow .editRemove:hover,
 .editRow .editRemove:focus-visible {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--k-text);
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
 }
 
 .rows .editAdd,
@@ -1659,19 +1669,19 @@ video.camVideo {
   align-self: flex-start;
   margin-top: 10px;
   padding: 8px 14px;
-  border: 1px dashed rgba(191, 216, 255, 0.5);
-  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 50%, transparent);
+  border-radius: var(--k-pill, 999px);
   background: transparent;
   font: inherit;
   font-size: 13px;
   letter-spacing: 0.08em;
-  color: #bfd8ff;
+  color: var(--k-accent);
   cursor: pointer;
 }
 
 .rows .editAdd:hover,
 .addBlock .editAdd:hover {
-  background: rgba(191, 216, 255, 0.08);
+  background: color-mix(in srgb, var(--k-accent) 8%, transparent);
 }
 
 /* ---- Overview and Explore the parts ---------------------------------------------------------------------------- */
@@ -1684,10 +1694,10 @@ video.camVideo {
   transform: translateX(-50%);
   min-height: 48px;
   padding: 0 26px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.7);
-  background: rgba(191, 216, 255, 0.1);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1701,7 +1711,7 @@ video.camVideo {
 
 .stage .exploreBtn:hover,
 .stage .exploreBtn[data-dwelling] {
-  background: rgba(191, 216, 255, 0.2);
+  background: color-mix(in srgb, var(--k-accent) 20%, transparent);
 }
 
 /* Explore: Key specs → / ← Parts, at the end of the list. */
@@ -1711,10 +1721,10 @@ video.camVideo {
   min-height: 40px;
   margin-top: 4px;
   padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-text) 22%, transparent);
   background: transparent;
-  color: #dfe6f5;
+  color: var(--k-text);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1724,7 +1734,7 @@ video.camVideo {
 
 .stage .specsLink:hover,
 .stage .specsLink[data-dwelling] {
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
 }
 
 /* Overview: the product's name, then its blocks. */
@@ -1733,7 +1743,7 @@ video.camVideo {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .blocks {
@@ -1757,25 +1767,25 @@ video.camVideo {
 /* A selling point: a short accent bar beside it. */
 .block[data-type="feature"] {
   padding-left: 14px;
-  border-left: 2px solid rgba(191, 216, 255, 0.55);
+  border-left: 2px solid color-mix(in srgb, var(--k-accent) 55%, transparent);
 }
 
 .blockDesc {
   font-size: 17px;
   line-height: 1.45;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .blockText {
   font-size: 15px;
   line-height: 1.45;
-  color: #dfe3ee;
+  color: var(--k-text);
 }
 
 .blockUse {
   font-size: 15px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .block[data-type="use"] {
@@ -1788,19 +1798,19 @@ video.camVideo {
   justify-content: space-between;
   gap: 16px;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 8%, transparent);
   margin-top: -6px;
 }
 
 .blockSpecName {
   font-size: 14px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .blockSpecValue {
   font-size: 14px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--k-text);
   text-align: right;
 }
 
@@ -1810,7 +1820,7 @@ video.camVideo {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 /* ---- Editing the Overview's blocks in place (business portal preview only) ---- */
@@ -1819,7 +1829,7 @@ video.camVideo {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .blocks .panelTitle.editText {
@@ -1830,30 +1840,30 @@ video.camVideo {
 .blockDesc.editText {
   font-size: 17px;
   line-height: 1.45;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .blockText.editText {
   font-size: 15px;
   line-height: 1.45;
-  color: #dfe3ee;
+  color: var(--k-text);
 }
 
 .blockUse.editText {
   font-size: 15px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .blockSpecName.editText {
   font-size: 14px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .blockSpecValue.editText {
   font-size: 14px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--k-text);
   text-align: right;
 }
 
@@ -1873,8 +1883,8 @@ video.camVideo {
   align-items: center;
   gap: 2px;
   padding: 2px 4px 2px 10px;
-  border-radius: 8px;
-  background: #2a3350;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
@@ -1889,7 +1899,7 @@ video.camVideo {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .editBlock .blockTools button {
@@ -1902,7 +1912,7 @@ video.camVideo {
   font: inherit;
   font-size: 14px;
   line-height: 1;
-  color: #dfe6f5;
+  color: var(--k-text);
   cursor: pointer;
 }
 
@@ -1913,7 +1923,7 @@ video.camVideo {
 
 .editBlock .blockTools button:hover:not(:disabled),
 .editBlock .blockTools button:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--k-text) 12%, transparent);
 }
 
 .editBlock .blockTools button:disabled {
@@ -1938,8 +1948,8 @@ video.camVideo {
   z-index: 3;
   min-width: 190px;
   padding: 6px;
-  border-radius: 12px;
-  background: #2a3350;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -1948,18 +1958,18 @@ video.camVideo {
 .addBlock .addMenu button {
   padding: 9px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--k-round, 1));
   background: transparent;
   font: inherit;
   font-size: 14px;
   text-align: left;
-  color: #ffffff;
+  color: var(--k-text);
   cursor: pointer;
 }
 
 .addBlock .addMenu button:hover,
 .addBlock .addMenu button:focus-visible {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 /* KioskCanvas (editor only): where the panel's text has to end, shown when it runs past. */
@@ -1981,7 +1991,7 @@ video.camVideo {
   background: #ff9d7a;
   font-size: 12px;
   font-weight: 600;
-  color: #1b1f30;
+  color: var(--k-on-accent);
 }
 
 /* ---- Topic screen: three follow-up buttons along the bottom, and larger text ---------------------------------- */
@@ -1994,9 +2004,9 @@ video.camVideo {
   height: 60px;
   padding: 6px;
   gap: 6px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.22);
-  background: rgba(19, 24, 38, 0.72);
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 72%, transparent);
 }
 
 .hubActions .pillBtn {
@@ -2012,7 +2022,7 @@ video.camVideo {
 
 .hubActions .pillBtn:hover,
 .hubActions .pillBtn[data-dwelling] {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 /* A thin divider between the bar's buttons. */
@@ -2023,7 +2033,7 @@ video.camVideo {
   top: 12px;
   bottom: 12px;
   width: 1px;
-  background: rgba(191, 216, 255, 0.18);
+  background: color-mix(in srgb, var(--k-accent) 18%, transparent);
 }
 
 /* With the bar along the bottom, the Explore / Back button and the visitor instructions sit just above it, under the
@@ -2106,9 +2116,9 @@ video.camVideo {
   max-height: 40%;
   overflow-y: auto;
   padding: 10px 18px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(19, 24, 38, 0.92);
+  border-radius: calc(18px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -2128,9 +2138,9 @@ video.camVideo {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(19, 24, 38, 0.55);
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
 }
 
 .hubTab {
@@ -2139,9 +2149,9 @@ video.camVideo {
   height: 40px;
   padding: 0 22px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
   background: transparent;
-  color: #b9c0d3;
+  color: var(--k-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -2150,8 +2160,8 @@ video.camVideo {
 }
 
 .hubTab[data-current] {
-  background: rgba(191, 216, 255, 0.16);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-accent) 16%, transparent);
+  color: var(--k-text);
 }
 
 /* How to use it: one quiet line under the tabs. */
@@ -2167,17 +2177,17 @@ video.camVideo {
   max-width: 760px;
   white-space: nowrap;
   font-size: 13px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .hubHint b {
   font-weight: 600;
-  color: #dfe3ee;
+  color: var(--k-text);
 }
 
 .hubHint svg {
   flex: none;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 /* Back and forward: the same size, on one line, in the same place on every page. */
@@ -2192,10 +2202,10 @@ video.camVideo {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1px solid rgba(191, 216, 255, 0.55);
-  border-radius: 999px;
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 55%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -2227,7 +2237,7 @@ video.camVideo {
 .partDetailHint {
   margin-top: 6px;
   font-size: 13px;
-  color: #9aa0b3;
+  color: var(--k-muted);
 }
 
 /* ---- Overview: the product in the middle ---- */
@@ -2266,7 +2276,7 @@ video.camVideo {
 
 .ovHead .blockDesc {
   font-size: 15px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .ovCol {
@@ -2295,7 +2305,7 @@ video.camVideo {
   width: 100%;
   padding: 11px 0;
   border-left: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
 }
 
 .ovCol > :first-child {
@@ -2309,13 +2319,13 @@ video.camVideo {
 .ovCol .blockSpecName {
   font-size: 17px;
   font-weight: 500;
-  color: #eef1f8;
+  color: var(--k-text);
 }
 
 .ovCol .rowB,
 .ovCol .blockSpecValue {
   font-size: 14px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .ovLeft .editBlock textarea,
@@ -2396,10 +2406,10 @@ video.camVideo {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  border-radius: calc(24px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
+  color: var(--k-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -2409,13 +2419,13 @@ video.camVideo {
 .reachCard svg {
   width: 28px;
   height: 28px;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .reachCard:hover,
 .reachCard[data-dwelling] {
-  border-color: rgba(191, 216, 255, 0.6);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
 }
 
 /* Editing the Overview in the business preview: the headline and description stay centred and full width. */
@@ -2436,9 +2446,9 @@ video.camVideo {
   height: 26px;
   padding: 0 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
   background: #f2c27a;
-  color: #1b2036;
+  color: var(--k-on-accent);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2535,20 +2545,20 @@ video.camVideo {
   z-index: 6;
   height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(19, 24, 38, 0.92);
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   gap: 10px;
   font: inherit;
-  color: #eef1f8;
+  color: var(--k-text);
   cursor: pointer;
 }
 
 .canvasFooterPill:hover {
-  border-color: rgba(200, 216, 255, 0.55);
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
 }
 
 .footerToggle,
@@ -2556,7 +2566,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: #c8d8ff;
+  color: var(--k-accent);
 }
 
 .footerHide {
@@ -2565,16 +2575,16 @@ video.camVideo {
   flex: none;
   padding: 4px 8px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
   background: transparent;
   font: inherit;
   font-size: 12px;
-  color: #c8d8ff;
+  color: var(--k-accent);
   cursor: pointer;
 }
 
 .footerHide:hover {
-  background: rgba(200, 216, 255, 0.1);
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
 }
 
 .canvasFooter .footerHide,
@@ -2586,9 +2596,9 @@ video.camVideo {
 .footerNew {
   height: 18px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
   background: #f2c27a;
-  color: #1b2036;
+  color: var(--k-on-accent);
   display: inline-flex;
   align-items: center;
   font-size: 10px !important;
@@ -2634,7 +2644,7 @@ video.camVideo {
   margin: 0;
   padding: 14px 0;
   border-left: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
   gap: 4px;
 }
 
@@ -2709,9 +2719,9 @@ video.camVideo {
 
 .navGhost {
   border-style: dashed;
-  border-color: rgba(191, 216, 255, 0.35);
+  border-color: color-mix(in srgb, var(--k-accent) 35%, transparent);
   background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  color: color-mix(in srgb, var(--k-text) 45%, transparent);
   pointer-events: none;
 }
 
@@ -2724,9 +2734,9 @@ video.camVideo {
   z-index: 3;
   margin-top: 4px;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--k-round, 1));
   background: #f2c27a;
-  color: #1b1f30;
+  color: var(--k-on-accent);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -2735,8 +2745,8 @@ video.camVideo {
 
 .addBlock .editAdd:disabled {
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.4);
+  border-color: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
   cursor: default;
 }
 
@@ -2773,8 +2783,8 @@ video.camVideo {
 .bigEditBackdrop {
   position: fixed;
   z-index: 999;
-  border-radius: 12px;
-  background: rgba(8, 11, 20, 0.55);
+  border-radius: calc(12px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: bigEditFade 160ms ease-out both;
@@ -2787,8 +2797,8 @@ video.camVideo {
 /* The small box whose text is being typed in the larger one. */
 .editText[data-big-open] {
   border-style: solid;
-  border-color: #bfd8ff;
-  background: rgba(191, 216, 255, 0.1);
+  border-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
 }
 
 .bigEdit {
@@ -2798,12 +2808,12 @@ video.camVideo {
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid rgba(191, 216, 255, 0.5);
-  border-radius: 14px;
-  background: #1b2036;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 50%, transparent);
+  border-radius: calc(14px * var(--k-round, 1));
+  background: var(--k-surface);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
-  color: #eef1f8;
+  font-family: var(--k-font, var(--font-inter)), "Inter", system-ui, sans-serif;
+  color: var(--k-text);
 }
 
 .bigEditHead {
@@ -2814,7 +2824,7 @@ video.camVideo {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #9aa0b3;
+  color: var(--k-muted);
 }
 
 .bigEditCount {
@@ -2830,34 +2840,34 @@ video.camVideo {
   box-sizing: border-box;
   min-height: 84px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
   font: inherit;
   font-size: 18px;
   line-height: 1.45;
-  color: #ffffff;
+  color: var(--k-text);
   resize: vertical;
 }
 
 .bigEditText:focus {
   outline: none;
-  border-color: #bfd8ff;
+  border-color: var(--k-accent);
 }
 
 .bigEditHint {
   font-size: 12px;
-  color: #9aa0b3;
+  color: var(--k-muted);
 }
 
 .bigEditTip {
   align-self: flex-start;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--k-round, 1));
   background: #f2c27a;
   font-size: 13px;
   font-weight: 600;
-  color: #1b1f30;
+  color: var(--k-on-accent);
 }
 
 /* Editor: the preview full screen, centred on black. */
@@ -2878,26 +2888,26 @@ video.camVideo {
   z-index: 7;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(19, 24, 38, 0.92);
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: #dfe6f5;
+  color: var(--k-text);
   cursor: pointer;
 }
 
 .canvas > .fullBtn:hover {
-  background: #2a3350;
+  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
 }
 
 /* + Add part / spec with no room left above the Next button. */
 .editAdd:disabled {
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.4);
+  border-color: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
   cursor: default;
 }
 
@@ -2913,14 +2923,14 @@ video.camVideo {
   height: 30px;
   padding: 0 16px;
   border: none;
-  border-radius: 999px;
-  background: #c8d8ff;
+  border-radius: var(--k-pill, 999px);
+  background: var(--k-accent);
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #1b2036;
+  color: var(--k-on-accent);
   cursor: pointer;
 }
 
@@ -3024,7 +3034,7 @@ video.camVideo {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.24em;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .attractTitle {
@@ -3033,7 +3043,7 @@ video.camVideo {
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: #ffffff;
+  color: var(--k-text);
   animation-delay: 120ms;
 }
 
@@ -3048,7 +3058,7 @@ video.camVideo {
   max-width: 460px;
   font-size: 21px;
   line-height: 1.4;
-  color: #c9cfdd;
+  color: var(--k-muted);
   animation-delay: 380ms;
 }
 
@@ -3066,20 +3076,20 @@ video.camVideo {
   justify-content: space-between;
   gap: 24px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(191, 216, 255, 0.18);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-accent) 18%, transparent);
   animation: attract-in 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 
 .attractSpec dt {
   font-size: 20px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .attractSpec dd {
   margin: 0;
   font-size: 18px;
-  color: #bfd8ff;
+  color: var(--k-accent);
   text-align: right;
 }
 
@@ -3098,15 +3108,15 @@ video.camVideo {
   align-items: center;
   gap: 14px;
   padding: 10px 28px 10px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.5);
-  background: rgba(19, 24, 38, 0.8);
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 80%, transparent);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--k-text);
   pointer-events: none;
   overflow: hidden;
   animation: attract-beckon 2.4s ease-in-out infinite;
@@ -3116,13 +3126,13 @@ video.camVideo {
 .beckonFill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(191, 216, 255, 0.18), rgba(191, 216, 255, 0.42));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k-accent) 18%, transparent), color-mix(in srgb, var(--k-accent) 42%, transparent));
   transform: scaleX(0);
   transform-origin: left center;
 }
 
 .attractBeckon[data-raising] {
-  border-color: #bfd8ff;
+  border-color: var(--k-accent);
 }
 
 .attractBeckon[data-raising] .beckonFill {
@@ -3146,7 +3156,7 @@ video.camVideo {
 
 .personIcon {
   flex: none;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .personArm {
@@ -3207,8 +3217,8 @@ video.camVideo {
   transform: translateX(-50%);
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(14, 17, 30, 0.55);
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
 }
 
 .hub .hubTabs .hubTab {
@@ -3218,12 +3228,12 @@ video.camVideo {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: #a7aec6;
+  color: var(--k-muted);
 }
 
 .hub .hubTabs .hubTab[data-current] {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 12%, transparent);
+  color: var(--k-text);
 }
 
 .stage .hubActions {
@@ -3238,8 +3248,8 @@ video.camVideo {
   gap: 0;
   align-items: center;
   transform: translateX(-50%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(14, 17, 30, 0.55);
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
 }
 
 .stage .hubActions .pillBtn {
@@ -3247,14 +3257,14 @@ video.camVideo {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.18em;
-  border-radius: 999px;
+  border-radius: var(--k-pill, 999px);
 }
 
 .stage .hubActions .pillBtn + .pillBtn::before {
   left: 0;
   top: 19px;
   bottom: 19px;
-  background: rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--k-text) 18%, transparent);
 }
 
 /* The hand instructions sit just above the page tabs, under the Back / Next buttons. */
@@ -3306,10 +3316,10 @@ video.camVideo {
   height: 52px;
   padding: 0 22px;
   gap: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: var(--k-pill, 999px);
   background: none;
-  color: #ffffff;
+  color: var(--k-text);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -3317,7 +3327,7 @@ video.camVideo {
 
 .stage .hubActions .pillBtn:hover,
 .stage .hubActions .pillBtn[data-dwelling] {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
 }
 
 .stage .hubActions .pillBtn svg {
@@ -3332,18 +3342,18 @@ video.camVideo {
 /* The page tabs: a little taller and darker. */
 .hub .hubTabs {
   height: 60px;
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(14, 17, 30, 0.7);
+  border-color: color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 70%, transparent);
 }
 
 .hub .hubTabs .hubTab {
   height: 50px;
-  color: #c3c9dd;
+  color: var(--k-muted);
 }
 
 .hub .hubTabs .hubTab[data-current] {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: var(--k-text);
 }
 
 /* The hand instructions: a soft blue pill just above the tabs. */
@@ -3353,22 +3363,22 @@ video.camVideo {
   box-sizing: border-box;
   padding: 0 18px;
   gap: 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(159, 180, 255, 0.4);
-  background: rgba(159, 180, 255, 0.12);
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
   font-size: 15px;
-  color: #d4dbf2;
+  color: var(--k-muted);
 }
 
 .hub .hubHint b {
   font-weight: 600;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .hub .hubHint svg {
   width: 20px;
   height: 20px;
-  color: #9fb4ff;
+  color: var(--k-accent);
 }
 
 /* Overview: a bigger headline higher up, the columns a little wider and nearer the edges. */
@@ -3385,7 +3395,7 @@ video.camVideo {
 
 .hub .overview .ovHead .blockDesc {
   font-size: 16px;
-  color: #a7aec6;
+  color: var(--k-muted);
 }
 
 .hub .overview .ovCol {
@@ -3404,7 +3414,7 @@ video.camVideo {
 .hub .overview .ovCol > .block,
 .hub .overview .ovCol > .blockSpec {
   gap: 6px;
-  border-top-color: rgba(255, 255, 255, 0.08);
+  border-top-color: color-mix(in srgb, var(--k-text) 8%, transparent);
 }
 
 .hub .overview .ovCol .rowA,
@@ -3413,13 +3423,13 @@ video.camVideo {
 .hub .overview .ovCol .blockSpecName {
   font-size: 18px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .hub .overview .ovCol .rowB,
 .hub .overview .ovCol .blockSpecValue {
   font-size: 14px;
-  color: #a7aec6;
+  color: var(--k-muted);
 }
 
 /* The hand instructions along the top: one short line, centred on the page (in line with the headline and the
@@ -3457,8 +3467,8 @@ video.camVideo {
   text-transform: none;
   white-space: normal;
   line-height: 1.25;
-  color: #ffffff;
-  background: linear-gradient(to top, rgba(13, 17, 28, 0.95) 55%, transparent);
+  color: var(--k-text);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-surface) 95%, transparent) 55%, transparent);
 }
 
 .camHint {
@@ -3494,7 +3504,7 @@ video.camVideo {
 
 .contactBody b {
   font-weight: 700;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .contactQr {
@@ -3503,7 +3513,7 @@ video.camVideo {
   height: 209px;
   box-sizing: border-box;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--k-round, 1));
   background: #ffffff;
 }
 
@@ -3535,7 +3545,7 @@ video.camVideo {
   height: 52px;
   box-sizing: border-box;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--k-round, 1));
   background: #ffffff;
 }
 
@@ -3545,13 +3555,13 @@ video.camVideo {
   gap: 2px;
   font-size: 13px;
   line-height: 1.3;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .phoneInlineText b {
   font-size: 12px;
   letter-spacing: 0.16em;
-  color: #c8d8ff;
+  color: var(--k-accent);
 }
 
 /* The keyboard panel: no QR row any more, so it's shorter, below the camera view and clear of Back. */
@@ -3609,13 +3619,13 @@ video.camVideo {
   gap: 2px;
   font-size: 15px;
   line-height: 1.35;
-  color: #c9cfdd;
+  color: var(--k-muted);
 }
 
 .qrTile figcaption b {
   font-size: 16px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 /* Leave contact info, Talk to our team, brochure: the form card is centred top to bottom on the screen. (No transform:

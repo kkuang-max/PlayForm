@@ -1,5 +1,6 @@
 "use client";
 
+import { loadThemeFont, safeTheme, themeVars } from "@/lib/theme";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { attractScenes, type AttractScene } from "@/lib/attract";
@@ -1207,13 +1208,18 @@ export default function Kiosk() {
   const camHint = tip ?? (screen === "hub" ? hubGuide.title : guide.title);
   const camHintText = camHint.charAt(0) + camHint.slice(1).toLowerCase();
 
+  // The business's design system, if it uploaded one (portal: Design system): colours, font and corners.
+  const theme = demo?.theme;
+  const accent = theme ? safeTheme(theme).theme.accent : ACCENT;
+  useEffect(() => { loadThemeFont(theme?.font); }, [theme?.font]);
+
   const s = view;
   return (
     <DemoContext.Provider value={demo ?? (preview ? EMPTY_PREVIEW : null)}>
     <ModelFileContext.Provider value={liveFile}>
     <KioskA11yContext.Provider value={a11y}>
     <main className={styles.viewport}>
-      <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
+      <div className={styles.stage} style={{ transform: `scale(${scale})`, ...themeVars(theme) }}>
         <div aria-hidden="true" className={styles.frame} />
         {preview && (
           <div className={styles.previewTag}>
@@ -1254,7 +1260,7 @@ export default function Kiosk() {
               if (part) zoomOnPart(part);
             }}
             explode={explode}
-            accent={ACCENT}
+            accent={accent}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             hintInCamera={camShown}
             attract={!present}
@@ -1271,13 +1277,13 @@ export default function Kiosk() {
           <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}
         {screen === "staff" && (
-          <Team session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={ACCENT} />
+          <Team session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={accent} />
         )}
         {screen === "brochure" && (
-          <Brochure session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={ACCENT} />
+          <Brochure session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={accent} />
         )}
         {screen === "contact" && (
-          <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={ACCENT} />
+          <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={accent} />
         )}
 
         {/* Screen readers only, near the end of a keyboard / screen reader visit (not drawn). */}
@@ -1305,8 +1311,8 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              <span className={styles.camDot} style={{ background: ACCENT }} />
-              <span key={camHintText} className={styles.camHint} style={tip ? { color: ACCENT } : undefined}>{camHintText}</span>
+              <span className={styles.camDot} style={{ background: accent }} />
+              <span key={camHintText} className={styles.camHint} style={tip ? { color: accent } : undefined}>{camHintText}</span>
             </div>
           )}
           {teaching && (
@@ -1327,12 +1333,12 @@ export default function Kiosk() {
       {camOk && (
         <>
           <svg className={styles.trail} aria-hidden="true">
-            <polyline ref={trailRef} fill="none" stroke={ACCENT} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline ref={trailRef} fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div ref={cursorRef} className={styles.cursor} aria-hidden="true">
             <svg width="64" height="64" viewBox="-32 -32 64 64">
-              <circle r="9" fill={ACCENT} />
-              <circle r="22" fill="none" stroke={ACCENT} strokeWidth="3" className={styles.cursorRing} />
+              <circle r="9" fill={accent} />
+              <circle r="22" fill="none" stroke={accent} strokeWidth="3" className={styles.cursorRing} />
               <circle r="22" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeDasharray="138.3" className={styles.cursorDwell} />
             </svg>
           </div>

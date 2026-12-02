@@ -13,6 +13,8 @@ import KioskCanvas, { type CanvasScreen, type KioskAction } from "../kiosk/Kiosk
 import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import GestureDemo, { type DemoGesture } from "./GestureDemo";
+import BrandPanel from "./BrandPanel";
+import type { KioskTheme } from "@/lib/theme";
 import styles from "./business.module.css";
 import { announce } from "../a11y/announce";
 
@@ -49,6 +51,8 @@ type BusinessConfig = {
   /** The Overview's content blocks, once the business has edited them. Until then they are built from the What it is,
    *  What's different and Where it's used sections (which are always kept, and still published for older kiosks). */
   overview?: { blocks: Block[] };
+  /** The business's own look, from the design system it uploaded (Design system): colours, font, corners. */
+  theme?: KioskTheme;
 };
 type Screen =
   | { name: "a-upload" }
@@ -126,6 +130,7 @@ const draftContent = (config: BusinessConfig) => ({
   gestureText: {
     parts: Object.fromEntries(Object.entries(config.partText ?? {}).filter(([k]) => k !== "Whole product")),
   },
+  theme: config.theme,
 });
 
 /** Publishing from a Vercel preview link would change the live kiosk (they share storage), so it is turned off there. */
@@ -1147,6 +1152,7 @@ export default function BusinessPage() {
       { id: "brochure", label: "Digital brochure" },
       { id: "contact", label: "Contact form" },
     ];
+    const LOOK_NAV: NavItem[] = [{ id: "brand", label: "Design system" }];
     const reviewW = reviewWidth(stageW);
     // "Explore the parts" is lit for both of its pages; its sub-items only for their own.
     const navOn = (n: NavItem) => (n.sub ? view === n.id : n.id === "how" ? view === "how" || view === "specs" : view === n.id);
@@ -1167,6 +1173,37 @@ export default function BusinessPage() {
     const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
     const notes = [...problems.map((p) => p.text), ...(overNote ? [overNote] : [])];
     const toCheck = notes.length + aiNotes.length;
+    if (view === "brand") {
+      // Design system: a wider panel on the left (colour pickers need the room), the kiosk preview beside it.
+      const PANEL_W = 340;
+      const brandW = Math.min(stageW - PAGE_X * 2 - PANEL_W - 24, reviewW);
+      body = (
+        <>
+          <div style={{ position: "absolute", left: PAGE_X, top: reviewTop(brandW), width: PANEL_W, bottom: REVIEW_BOTTOM - 4 }}>
+            <BrandPanel
+              theme={config.theme}
+              onChange={(theme) => save({ ...config, theme })}
+              onBack={() => go({ name: "a-edit", id: "overview" })}
+              footer={<>
+                <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab" aria-label="Preview">PREVIEW ↗</button>
+                <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
+              </>}
+            />
+          </div>
+          <div className={styles.reviewCanvas} style={{ top: reviewTop(brandW), left: stageW - PAGE_X - brandW }}>
+            {livePreview("what", brandW, () => go({ name: "a-edit", id: "overview" }), undefined, {
+              measure: false,
+              footerSummary: <span className={styles.footerNote}>About this screen</span>,
+              footer: <p className={styles.footerNote}>Your design system on the Overview. Every page, the follow-up screens and the idle show use it too: open them from the pages list, or press Preview.</p>,
+            })}
+          </div>
+          <Foot
+            back={{ label: "BACK", onClick: () => go({ name: "a-edit", id: "overview" }) }}
+            next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">NEXT: GESTURES <Arrow /></button>}
+          />
+        </>
+      );
+    } else
     body = (
       <>
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
@@ -1178,6 +1215,9 @@ export default function BusinessPage() {
             <span className={styles.railDivider} />
             <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
             {FOLLOW_NAV.map(navButton)}
+            <span className={styles.railDivider} />
+            <h2 className={styles.railLabel}>LOOK &amp; FEEL</h2>
+            {LOOK_NAV.map(navButton)}
           </nav>
 
           <div className={styles.railBody}>

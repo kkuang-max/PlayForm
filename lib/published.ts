@@ -2,6 +2,7 @@
 // Stored twice: in this browser's IndexedDB (instant, same device) and, when the deployment has Vercel Blob set up,
 // on the server via /api/kiosk-config so a kiosk on another device picks it up.
 
+import type { KioskTheme } from "./theme";
 import type { Block } from "./overview";
 import { loadFile, saveFile } from "./fileStore";
 import type { GestureText } from "./gestureText";
@@ -24,6 +25,9 @@ export type PublishedDemo = {
   mappings: PublishedMapping[];
   /** What hold (hover) and pinch show on the model, per part. Older demos don't have it. */
   gestureText?: GestureText;
+  /** The business's own look (colours, font, corners) from the design system uploaded in the portal (lib/theme.ts).
+   *  Without it the kiosk uses Playform's look. */
+  theme?: KioskTheme;
   /** An uploaded 3D model, as pictures: the whole model and each mapped part lit up in it. */
   model?: {
     fileName: string;
