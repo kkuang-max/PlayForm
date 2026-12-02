@@ -8,7 +8,7 @@ import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType 
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
 import type { HoldState } from "./Kiosk";
 import { createPortal } from "react-dom";
-import { TypingPanel } from "./Keyboard";
+import { PhoneQr, TypingPanel } from "./Keyboard";
 import { type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { matchPart, type PublishedDemo } from "@/lib/published";
 import Model3D from "./Model3D";
@@ -1128,6 +1128,9 @@ function DetailsForm(props: {
   anyContact?: boolean;
   /** Which request this is, for the "type on your phone" form. */
   kind: "team" | "brochure" | "contact";
+  /** The screen shows the phone QR code itself (Leave contact info): the form leaves out its own and passes the
+   *  address up. Otherwise the form shows a small QR row of its own, always visible. */
+  onPhoneUrl?: (url: string | null) => void;
 }) {
   const s = props.session;
   const { assistive } = useContext(KioskA11yContext);
@@ -1136,7 +1139,6 @@ function DetailsForm(props: {
   const errorText = props.anyContact ? "Check the email or phone number, for example name@example.com or 555-123-4567." : "Check the email address, for example name@example.com.";
   // Screen readers on a tablet: use the device's own keyboard (VoiceOver types with it) instead of the on-screen one.
   const [deviceKeyboard, setDeviceKeyboard] = useState(false);
-  const phoneBtn = useRef<HTMLButtonElement>(null);
   // The field being typed into with the on-screen keyboard (null: keyboard closed).
   const [active, setActive] = useState<"name" | "email" | "company" | "questions" | null>(null);
   const order: ("name" | "email" | "company" | "questions")[] = ["name", "email", "company", ...(props.questions ? (["questions"] as const) : [])];
@@ -1194,6 +1196,8 @@ function DetailsForm(props: {
   }, [code]);
   // The QR always shows; it only says it can't be used where the site has nowhere to pass the details through.
   const phoneUrl = phoneOk !== false && typeof window !== "undefined" ? `${window.location.origin}/type/${code}?k=${props.kind}` : null;
+  const onPhoneUrl = props.onPhoneUrl;
+  useEffect(() => { onPhoneUrl?.(phoneUrl); }, [phoneUrl, onPhoneUrl]);
 
   const fieldValue = (f: NonNullable<typeof active>) => (f === "name" ? s.name : f === "email" ? s.email : f === "company" ? s.company : s.questions);
   const setField = (f: NonNullable<typeof active>, v: string) => {
@@ -1259,37 +1263,33 @@ function DetailsForm(props: {
           onChange={(v) => setField(active, v)}
           onNext={next}
           onClose={() => {
+            const f = active;
             setActive(null);
-            // Keyboard / screen reader: the button that opened it (the panel's own Close is gone).
-            if (assistive) requestAnimationFrame(() => focusQuietly(phoneBtn.current));
+            // Keyboard / screen reader: back to the field it was typing into (the panel's own Close is gone).
+            if (assistive) requestAnimationFrame(() => focusQuietly(document.getElementById(`lead-${f}`)));
           }}
           onDeviceKeyboard={() => {
             setDeviceKeyboard(true);
             requestAnimationFrame(() => document.getElementById(`lead-${active}`)?.focus());
           }}
           name={s.name}
-          phoneUrl={phoneUrl}
         />
       )}
-      {!active && (
-        <button ref={phoneBtn} type="button" className={styles.phoneLink} data-dwell={DWELL_BUTTON_MS} onClick={() => setActive("name")}>
-          <KeyboardIcon /> TYPE ON YOUR PHONE OR THE SCREEN
-          <span className={styles.dwellBar} aria-hidden="true" />
-        </button>
+      {/* Typing on a phone: always visible (not hidden in the keyboard). Picking a field types on the screen. */}
+      {!props.onPhoneUrl && phoneUrl && (
+        <div className={styles.phoneInline}>
+          <PhoneQr url={phoneUrl} className={styles.phoneInlineQr} />
+          <span className={styles.phoneInlineText}>
+            <b>TYPE ON YOUR PHONE</b>
+            <span>Scan to fill this in on your phone, or pick a box to type here.</span>
+          </span>
+        </div>
       )}
       <button type="submit" className={styles.submitBtn} data-dwell={DWELL_BUTTON_MS}>
         {emailError ? (props.anyContact ? "CHECK THE EMAIL OR PHONE NUMBER" : "CHECK THE EMAIL ADDRESS") : <><SendIcon /> SUBMIT</>}
         <span className={styles.dwellBar} aria-hidden="true" />
       </button>
     </form>
-  );
-}
-
-function KeyboardIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
-    </svg>
   );
 }
 
@@ -1426,9 +1426,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   const productName = useProductName();
   const demo = useContext(DemoContext);
   const [done, setDone] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
   if (done) {
     return (
       <Confirmation
@@ -1445,31 +1443,19 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
     props.onSent(method, "contact");
     setDone(true);
   };
-  const scan = () => {
-    if (scanning) return;
-    setScanning(true);
-    announce("Looking for your badge. Hold it still in front of the camera.");
-    timer.current = setTimeout(() => sent("badge"), BADGE_SCAN_MS);
-  };
   return (
     <>
       <ScreenTitle>LEAVE CONTACT INFO</ScreenTitle>
       <BackLink onBack={props.onBack} />
+      {/* The phone QR code is right there on the screen (not hidden in the keyboard); the keyboard covers this side
+          while it's open. */}
       <div className={styles.contactIntro}>
         <h2 className={styles.contactTitle}>CONNECT WITH OUR TEAM</h2>
         <span className={styles.contactBody}>
-          {scanning ? "Looking for your badge… hold it still in front of the camera." : "Share your contact information, and a team member will follow up with you. Simply scan your badge or enter your information."}
+          Share your contact information, and a team member will follow up with you.{" "}
+          {phoneUrl && <b>Scan QR code to type on your phone.</b>}
         </span>
-        <div className={styles.contactButtons}>
-          <HandButton className={styles.pillBtn} onClick={scan}>
-            <BadgeIcon size={20} />
-            {scanning ? "SCANNING…" : "SCAN YOUR BADGE"}
-          </HandButton>
-          <HandButton className={styles.pillBtn} onClick={props.onBrochure}>
-            <DownloadIcon />
-            GET DIGITAL BROCHURE
-          </HandButton>
-        </div>
+        <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
       <DetailsForm
         kind="contact"
@@ -1480,6 +1466,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
         anyContact
         questions
         className={styles.contactForm}
+        onPhoneUrl={setPhoneUrl}
       />
     </>
   );
