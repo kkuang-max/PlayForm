@@ -1334,9 +1334,9 @@ export function Team(props: SendProps & { accent: string }) {
         </span>
         <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
-      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      {/* The page's name is for screen readers only (it isn't shown); the form card is centred top to bottom. */}
       <div className={styles.formColumn}>
-        <ScreenTitle className={styles.formKicker}>ASK OUR TEAM</ScreenTitle>
+        <ScreenTitle className="sr-only">ASK OUR TEAM</ScreenTitle>
         <DetailsForm kind="team" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE IT HERE" onPhoneUrl={setPhoneUrl} />
       </div>
     </>
@@ -1391,9 +1391,9 @@ export function Brochure(props: SendProps & { accent: string }) {
           )}
         </div>
       </div>
-      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      {/* The page's name is for screen readers only (it isn't shown); the form card is centred top to bottom. */}
       <div className={styles.formColumn}>
-        <ScreenTitle className={styles.formKicker}>DIGITAL BROCHURE</ScreenTitle>
+        <ScreenTitle className="sr-only">DIGITAL BROCHURE</ScreenTitle>
         <DetailsForm kind="brochure" session={props.session} onChange={props.onChange} onSubmit={() => sent("email")} heading="OR TYPE YOUR EMAIL HERE" onPhoneUrl={setPhoneUrl} />
       </div>
     </>
@@ -1435,9 +1435,9 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
         </span>
         <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
-      {/* The page's name sits just above the form card; the two are centred top to bottom together. */}
+      {/* The page's name is for screen readers only (it isn't shown); the form card is centred top to bottom. */}
       <div className={styles.formColumn}>
-        <ScreenTitle className={styles.formKicker}>LEAVE CONTACT INFO</ScreenTitle>
+        <ScreenTitle className="sr-only">LEAVE CONTACT INFO</ScreenTitle>
         <DetailsForm
           kind="contact"
           session={props.session}
