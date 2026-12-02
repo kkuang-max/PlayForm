@@ -1138,6 +1138,17 @@ video.camVideo {
   color: #a9b0c3;
 }
 
+/* Staff: which camera C + N just switched to. Same quiet style as the debug line, just below it. */
+.camNotice {
+  position: absolute;
+  right: 72px;
+  top: 100px;
+  z-index: 6;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #a9b0c3;
+}
+
 /* An uploaded model, published from the business portal as pictures. */
 .modelPicture {
   position: absolute;

@@ -35,11 +35,58 @@ const PALM = [0, 5, 9, 13, 17];
 const WASM_PATH = "/mediapipe/wasm";
 const MODEL_PATH = "/models/hand_landmarker.task";
 
+// Which camera the kiosk uses (staff switch it with C + N) is kept on this machine between visits.
+const CAMERA_KEY = "kiosk.cameraId";
+
+export function loadCameraId(): string | null {
+  try {
+    return localStorage.getItem(CAMERA_KEY);
+  } catch {
+    return null; // storage unavailable (private window, or rendering on the server)
+  }
+}
+
+export function saveCameraId(id: string) {
+  try {
+    localStorage.setItem(CAMERA_KEY, id);
+  } catch {
+    // Storage unavailable: the choice lasts until the page reloads.
+  }
+}
+
+/**
+ * The camera after the one `video` is showing, like switching cameras in a video call: the list wraps round to the
+ * first. Null when there's only one camera (or none). Names are only known once the browser has camera permission.
+ */
+export async function nextCamera(video: HTMLVideoElement | null): Promise<{ id: string; label: string } | null> {
+  if (!navigator.mediaDevices?.enumerateDevices) return null;
+  const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  if (cameras.length < 2) return null;
+  const stream = video?.srcObject instanceof MediaStream ? video.srcObject : null;
+  const current = stream?.getVideoTracks()[0]?.getSettings().deviceId;
+  const i = (cameras.findIndex((c) => c.deviceId === current) + 1) % cameras.length; // not found (-1) → the first
+  return { id: cameras[i].deviceId, label: cameras[i].label || `Camera ${i + 1}` };
+}
+
+/** The chosen camera, or the usual front camera if none is chosen or it's gone (unplugged, or in use elsewhere). */
+async function openCamera(cameraId: string | null): Promise<MediaStream> {
+  const size = { width: { ideal: 640 }, height: { ideal: 360 } };
+  if (cameraId) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { ...size, deviceId: { exact: cameraId } }, audio: false });
+    } catch {
+      // Fall through to the usual camera.
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ video: { ...size, facingMode: "user" }, audio: false });
+}
+
 /**
  * Runs MediaPipe's hand landmarker against the webcam and calls `onFrame`
  * once per processed video frame with the tracked hand (or null when no hand
  * is visible). Landmarks are drawn onto `canvasRef` for the preview window.
- * When `enabled` is false the webcam is released entirely.
+ * When `enabled` is false the webcam is released entirely. `cameraId` picks the camera (null: the usual front one);
+ * changing it restarts tracking on the new camera.
  */
 export function useHandTracking(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -47,6 +94,7 @@ export function useHandTracking(
   onFrame: (hand: HandFrame | null) => void,
   accent: string,
   enabled: boolean,
+  cameraId: string | null = null,
 ) {
   const [status, setStatus] = useState<TrackingStatus>("loading");
   const onFrameRef = useRef(onFrame);
@@ -74,10 +122,7 @@ export function useHandTracking(
       }
 
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: "user" },
-          audio: false,
-        });
+        stream = await openCamera(cameraId);
       } catch {
         if (!cancelled) setStatus("no-camera");
         return;
@@ -242,7 +287,7 @@ export function useHandTracking(
       onFrameRef.current(null);
       setStatus("loading");
     };
-  }, [videoRef, canvasRef, enabled]);
+  }, [videoRef, canvasRef, enabled, cameraId]);
 
   return enabled ? status : "off";
 }
