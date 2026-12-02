@@ -23,7 +23,7 @@ export const DWELL_TOPIC_MS = 600; // page tabs, Back / Next
 export const DWELL_BUTTON_MS = 800; // every other button (the on-screen keyboard keeps its own KEY_MS)
 
 // Button icons, one per job.
-const ICON = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "#BFD8FF", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const ICON = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "#C8D8FF", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 /** Talk to our team: a speech bubble with a person. */
 const HandIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" /></svg>
@@ -813,8 +813,8 @@ export function Hub(props: {
   const pageName = `${titleCase(productName)}: ${isOverview ? "Overview" : (PAGE_LABEL[t.id] ?? t.label)}`;
   const partName = (p: string) => (demo ? p : (SAMPLE_PART_NAMES[p] ?? p));
   // The same two buttons, in the same place, on every page: back on the left, forward on the right.
-  const back = isOverview ? null : t.id === "specs" ? { label: "PARTS", to: "how" } : { label: "OVERVIEW", to: "what" };
-  const forward = isOverview ? { label: "EXPLORE THE PARTS", to: "how" } : t.id === "how" ? { label: "KEY SPECS", to: "specs" } : null;
+  const back = isOverview ? null : t.id === "specs" ? { label: "Parts", to: "how" } : { label: "Overview", to: "what" };
+  const forward = isOverview ? { label: "Explore the parts", to: "how" } : t.id === "how" ? { label: "Key specs", to: "specs" } : null;
   return (
     <div ref={hubRef} className={styles.hub} data-view={view.id} data-editing={edit ? "" : undefined} data-attract={props.attractScene ? props.attractScene.kind : undefined}>
       {/* The idle show (nobody at the kiosk): plays like a product demo, and invites people over. */}
@@ -838,7 +838,7 @@ export function Hub(props: {
       {/* The pages, as tabs along the top. */}
       {!zoomPart && !props.attractScene && (
         <nav className={styles.hubTabs} aria-label={props.navLabel ?? "Pages"}>
-          {[{ id: "what", label: "OVERVIEW" }, { id: "how", label: "PARTS" }, { id: "specs", label: "KEY SPECS" }].map((x) => {
+          {[{ id: "what", label: "Overview" }, { id: "how", label: "Parts" }, { id: "specs", label: "Key specs" }].map((x) => {
             const on = isOverview ? x.id === "what" : t.id === x.id;
             return (
               <button key={x.id} type="button" className={styles.hubTab} data-dwell={DWELL_TOPIC_MS} data-dwell-mouse="" data-current={on ? "" : undefined} aria-current={on ? "page" : undefined} onClick={() => props.onPick(topicIndex(x.id))}>
@@ -907,7 +907,7 @@ export function Hub(props: {
         <AttractSide scene={props.attractScene} />
       ) : focusPart && !isOverview && !edit ? (
       <section key={`part-${focusPart}`} className={styles.panel} data-panel="">
-        <span className={styles.panelKicker}>{zoomPart ? "ZOOMED IN" : "PARTS"}</span>
+        <span className={styles.panelKicker}>{zoomPart ? "Zoomed in" : "Parts"}</span>
         <h2 ref={partH} tabIndex={-1} className={styles.panelTitle}>{focusName}</h2>
         {/* Keyboard and screen readers: the way out of a zoom without a pinch (Esc does the same). Not drawn unless it
             has keyboard focus. */}
@@ -920,7 +920,7 @@ export function Hub(props: {
           {t.id !== "specs" && focusText?.pinch && <p className={styles.partDetailBody}>{focusText.pinch}</p>}
           {t.id === "specs" && focusText?.specs && (
             <div className={styles.partDetailSpecs}>
-              <span className={styles.partDetailLabel}>SPECS</span>
+              <span className={styles.partDetailLabel}>Specs</span>
               <span>{demoSpec(focusName, focusText.specs)}</span>
             </div>
           )}
@@ -946,7 +946,7 @@ export function Hub(props: {
       ) : (
       // Explore the parts: the parts list (pointing at or swiping to a row lights its part), or the key specs.
       <section key={t.id} className={styles.panel} data-panel="">
-        <span className={styles.panelKicker}>EXPLORE THE PARTS · {(PAGE_LABEL[t.id] ?? t.label).toUpperCase()}</span>
+        <span className={styles.panelKicker}>Explore the parts · {PAGE_LABEL[t.id] ?? t.label}</span>
         {edit ? (
           <EditText className={styles.panelTitle} value={t.title} placeholder="Write a headline" label="Headline" fits={(v, el) => panelFits(el, { title: v })} onChange={edit.onTitle} />
         ) : t.title ? <h2 className={styles.panelTitle}>{t.title}</h2> : null}
@@ -1011,21 +1011,21 @@ export function ReachOut(props: { onNow: () => void; onLater: () => void; onBack
   useFocusWhenLost(h1, [], manageFocus);
   return (
     <>
-      <div className={styles.eyebrow}>CONTACT OUR TEAM</div>
+      <div className={styles.eyebrow}>Contact our team</div>
       <BackLink onBack={props.onBack} />
       {/* aria-label: in sentence case, so "US" isn't spelled out. */}
-      <h1 ref={h1} tabIndex={-1} className={styles.reachTitle} aria-label="How would you like to reach us?">HOW WOULD YOU LIKE TO REACH US?</h1>
+      <h1 ref={h1} tabIndex={-1} className={styles.reachTitle} aria-label="How would you like to reach us?">How would you like to reach us?</h1>
       <div className={styles.reachChoices}>
         {/* Each card is named by its title; the line under it is its description. */}
         <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onNow} aria-labelledby="reach-now-t" aria-describedby="reach-now-b">
           <TeamIcon />
-          <span id="reach-now-t" className={styles.leadCardTitle}>TALK TO SOMEONE NOW</span>
+          <span id="reach-now-t" className={styles.leadCardTitle}>Talk to someone now</span>
           <span id="reach-now-b" className={styles.leadCardBody}>A team member comes over to you at the booth.</span>
           <span className={styles.dwellBar} aria-hidden="true" />
         </button>
         <button type="button" className={styles.reachCard} data-dwell={DWELL_BUTTON_MS} onClick={props.onLater} aria-labelledby="reach-later-t" aria-describedby="reach-later-b">
           <ContactIcon />
-          <span id="reach-later-t" className={styles.leadCardTitle}>CONTACT ME LATER</span>
+          <span id="reach-later-t" className={styles.leadCardTitle}>Contact me later</span>
           <span id="reach-later-b" className={styles.leadCardBody}>Leave your details and we’ll follow up after the event.</span>
           <span className={styles.dwellBar} aria-hidden="true" />
         </button>
@@ -1053,7 +1053,7 @@ function BackLink({ onBack }: { onBack: () => void }) {
   // Bottom left, in the same place and style as the demo pages' Back button, so it's as easy to hold a hand over.
   return (
     <HandButton className={`${styles.navBtn} ${styles.navBack} ${styles.navBackLow}`} onClick={onBack} label="Back to exploring">
-      <span aria-hidden="true">←</span> BACK
+      <span aria-hidden="true">←</span> Back
     </HandButton>
   );
 }
@@ -1103,7 +1103,7 @@ function BadgeCard({ onScanned }: { onScanned: () => void }) {
     <button type="button" className={styles.badgeCard} data-dwell={DWELL_BUTTON_MS} data-selected={scanning ? "" : undefined} onClick={scan} aria-labelledby={`${id}-t`} aria-describedby={`${id}-b`}>
       <span className={styles.badgeHead}>
         <BadgeIcon />
-        <span id={`${id}-t`} className={styles.badgeTitle}>SCAN YOUR BADGE</span>
+        <span id={`${id}-t`} className={styles.badgeTitle}>Scan your badge</span>
       </span>
       <span id={`${id}-b`} className={styles.leadCardBody}>
         {scanning
@@ -1227,9 +1227,9 @@ function DetailsForm(props: {
   return (
     <form className={`${styles.formCard} ${props.className ?? ""}`} onSubmit={submit} noValidate aria-label={props.heading ? titleCase(props.heading) : "Your details"}>
       {props.heading && <h2 className={styles.formHeading}>{props.heading}</h2>}
-      <label htmlFor="lead-name" className={styles.leadCardTitle}>TYPE YOUR NAME</label>
+      <label htmlFor="lead-name" className={styles.leadCardTitle}>Type your name</label>
       <input id="lead-name" type="text" placeholder="first name, last name" autoComplete="off" className={styles.input} value={s.name} onChange={(e) => props.onChange({ name: e.target.value })} {...pick("name")} />
-      <label htmlFor="lead-email" className={styles.leadCardTitle}>{props.anyContact ? "MODE OF CONTACT" : "TYPE YOUR EMAIL"}</label>
+      <label htmlFor="lead-email" className={styles.leadCardTitle}>{props.anyContact ? "Mode of contact" : "Type your email"}</label>
       <input
         id="lead-email"
         type="text"
@@ -1244,11 +1244,11 @@ function DetailsForm(props: {
         {...pick("email")}
       />
       {emailError && <span id="lead-email-error" className="sr-only">{errorText}</span>}
-      <label htmlFor="lead-company" className={styles.inputLabel}>COMPANY (OPTIONAL)</label>
+      <label htmlFor="lead-company" className={styles.inputLabel}>Company (optional)</label>
       <input id="lead-company" type="text" placeholder="company" autoComplete="off" className={`${styles.input} ${styles.inputSmall}`} value={s.company} onChange={(e) => props.onChange({ company: e.target.value })} {...pick("company")} />
       {props.questions && (
         <>
-          <label htmlFor="lead-questions" className={styles.inputLabel}>LET US KNOW IF YOU HAVE ANY SPECIFIC QUESTIONS</label>
+          <label htmlFor="lead-questions" className={styles.inputLabel}>Let us know if you have any specific questions</label>
           <textarea id="lead-questions" placeholder="Type here" className={`${styles.input} ${styles.textarea}`} value={s.questions} onChange={(e) => props.onChange({ questions: e.target.value })} {...pick("questions")} />
         </>
       )}
@@ -1280,13 +1280,13 @@ function DetailsForm(props: {
         <div className={styles.phoneInline}>
           <PhoneQr url={phoneUrl} className={styles.phoneInlineQr} />
           <span className={styles.phoneInlineText}>
-            <b>TYPE ON YOUR PHONE</b>
+            <b>Type on your phone</b>
             <span>Scan to fill this in on your phone, or pick a box to type here.</span>
           </span>
         </div>
       )}
       <button type="submit" className={styles.submitBtn} data-dwell={DWELL_BUTTON_MS}>
-        {emailError ? (props.anyContact ? "CHECK THE EMAIL OR PHONE NUMBER" : "CHECK THE EMAIL ADDRESS") : <><SendIcon /> SUBMIT</>}
+        {emailError ? (props.anyContact ? "Check the email or phone number" : "Check the email address") : <><SendIcon /> Submit</>}
         <span className={styles.dwellBar} aria-hidden="true" />
       </button>
     </form>
@@ -1346,8 +1346,8 @@ export function Team(props: SendProps & { accent: string }) {
   if (done) {
     return (
       <Confirmation
-        eyebrow="ASK OUR TEAM"
-        title="YOUR SPOT IS SAVED"
+        eyebrow="Ask our team"
+        title="Your spot is saved"
         body="Feel free to keep looking around. You have been emailed a ticket number and wait time to return."
         onDone={props.onBack}
         accent={props.accent}
@@ -1360,7 +1360,7 @@ export function Team(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <ScreenTitle>ASK OUR TEAM</ScreenTitle>
+      <ScreenTitle>Ask our team</ScreenTitle>
       <BackLink onBack={props.onBack} />
       <SideModel accent={props.accent} />
       <div className={styles.sendColumn}>
@@ -1380,8 +1380,8 @@ export function Brochure(props: SendProps & { accent: string }) {
     const to = done === "email" ? props.session.email : "the email on your badge";
     return (
       <Confirmation
-        eyebrow="DIGITAL BROCHURE"
-        title="THE BROCHURE IS ON ITS WAY"
+        eyebrow="Digital brochure"
+        title="The brochure is on its way"
         body={`We’ll send it to ${to}, with the topics you explored.`}
         onDone={props.onBack}
         accent={props.accent}
@@ -1394,7 +1394,7 @@ export function Brochure(props: SendProps & { accent: string }) {
   };
   return (
     <>
-      <ScreenTitle>DIGITAL BROCHURE</ScreenTitle>
+      <ScreenTitle>Digital brochure</ScreenTitle>
       <BackLink onBack={props.onBack} />
       <button
         type="button"
@@ -1406,7 +1406,7 @@ export function Brochure(props: SendProps & { accent: string }) {
         aria-describedby="qr-card-b"
       >
         <span className={styles.qr} aria-hidden="true">[QR]</span>
-        <span id="qr-card-t" className={styles.leadCardTitle}>SCAN WITH YOUR PHONE</span>
+        <span id="qr-card-t" className={styles.leadCardTitle}>Scan with your phone</span>
         <span id="qr-card-b" className={styles.leadCardBody}>
           {phone ? "Point your phone’s camera at the code. It opens right away." : "Opens the brochure on your phone. Nothing to type."}
         </span>
@@ -1430,8 +1430,8 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   if (done) {
     return (
       <Confirmation
-        eyebrow="LEAVE CONTACT INFO"
-        title="THANKS, WE’LL BE IN TOUCH"
+        eyebrow="Leave contact info"
+        title="Thanks, we’ll be in touch"
         body={`Your details have been sent to the ${productName ? `${titleCase(productName)} team` : "team"}. They’ll be in touch about your inquiry.`}
         note={`Your contact information will be deleted after ${demo?.retentionDays ? `${demo.retentionDays} day${demo.retentionDays === 1 ? "" : "s"}` : demo ? "[X days]" : "30 days"}.`}
         onDone={props.onBack}
@@ -1445,12 +1445,12 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
   };
   return (
     <>
-      <ScreenTitle>LEAVE CONTACT INFO</ScreenTitle>
+      <ScreenTitle>Leave contact info</ScreenTitle>
       <BackLink onBack={props.onBack} />
       {/* The phone QR code is right there on the screen (not hidden in the keyboard); the keyboard covers this side
           while it's open. */}
       <div className={styles.contactIntro}>
-        <h2 className={styles.contactTitle}>CONNECT WITH OUR TEAM</h2>
+        <h2 className={styles.contactTitle}>Connect with our team</h2>
         <span className={styles.contactBody}>
           Share your contact information, and a team member will follow up with you.{" "}
           {phoneUrl && <b>Scan QR code to type on your phone.</b>}
@@ -1462,7 +1462,7 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
         session={props.session}
         onChange={props.onChange}
         onSubmit={() => sent("email")}
-        heading="NO BADGE? TYPE IT IN"
+        heading="No badge? Type it in"
         anyContact
         questions
         className={styles.contactForm}

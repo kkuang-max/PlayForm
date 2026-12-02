@@ -1037,7 +1037,7 @@ export default function BusinessPage() {
       <>
         <div className={styles.autoUploads}>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>1 · PRODUCT DOC</h2>
+            <h2 className={styles.cardTitle}>1 · Product doc</h2>
             {config.documentName ? (
               <div className={styles.dropDone}>
                 <span className={styles.bigCheck}><Check size={26} /></span>
@@ -1047,13 +1047,13 @@ export default function BusinessPage() {
               </div>
             ) : (
               <FileButton accept={DOC_ACCEPT} className={styles.drop} onFile={onDocFile}>
-                <UploadIcon w={56} h={70} sw={1.5} /><b>UPLOAD</b><span>pdf, txt or md</span>
+                <UploadIcon w={56} h={70} sw={1.5} /><b>Upload</b><span>PDF, TXT or MD</span>
               </FileButton>
             )}
             <p className={styles.cardFoot}>PRD, one-pager or spec sheet · pdf (up to 4 MB), txt, md</p>
           </div>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>2 · 3D MODEL <span className={styles.required} title="Required" aria-hidden="true">*</span><span className="sr-only"> (required)</span></h2>
+            <h2 className={styles.cardTitle}>2 · 3D model <span className={styles.required} title="Required" aria-hidden="true">*</span><span className="sr-only"> (required)</span></h2>
             {modelBusy ? (
               <div className={styles.dropDone}><span className={styles.spinner} /><span className={styles.mutedSmall}>Finding the parts…</span></div>
             ) : model ? (
@@ -1069,7 +1069,7 @@ export default function BusinessPage() {
               </div>
             ) : (
               <FileButton accept={MODEL_ACCEPT} className={styles.drop} onFile={onModelFile}>
-                <UploadIcon w={56} h={70} sw={1.5} /><b>UPLOAD</b><span>glb, gltf, obj, fbx or stl</span>
+                <UploadIcon w={56} h={70} sw={1.5} /><b>Upload</b><span>GLB, GLTF, OBJ, FBX or STL</span>
               </FileButton>
             )}
             <p className={styles.cardFoot}>The model’s own pieces become the parts you map gestures to</p>
@@ -1091,9 +1091,9 @@ export default function BusinessPage() {
           </p>
         )}
         {docFile || !model ? (
-          <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile || !model} title={!model ? "Upload a 3D model first" : undefined}>BUILD MY DEMO <Arrow /></button>
+          <button type="button" className={styles.primaryBtn} onClick={buildWithAI} disabled={aiBusy || modelBusy || !docFile || !model} title={!model ? "Upload a 3D model first" : undefined}>Build my demo <Arrow /></button>
         ) : (
-          <button type="button" className={styles.primaryBtn} onClick={() => go({ name: "a-edit", id: config.sections[0].id })} disabled={modelBusy}>CONTINUE WITHOUT A DOC <Arrow /></button>
+          <button type="button" className={styles.primaryBtn} onClick={() => go({ name: "a-edit", id: config.sections[0].id })} disabled={modelBusy}>Continue without a doc <Arrow /></button>
         )}
         {aiBusy && (
           <div className={styles.busy}>
@@ -1173,10 +1173,10 @@ export default function BusinessPage() {
             follow-up screens; at the bottom, preview / publish. What the shown page still needs is under the preview. */}
         <aside className={styles.reviewRail} style={{ top: reviewTop(reviewW), width: reviewLeft(stageW, reviewW) - PAGE_X - 18, height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Edit your demo">
           <nav className={styles.railNav} aria-label="Pages">
-            <h2 className={styles.railLabel}>EXPERIENCE</h2>
+            <h2 className={styles.railLabel}>Experience</h2>
             {EXPERIENCE.map(navButton)}
             <span className={styles.railDivider} />
-            <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
+            <h2 className={styles.railLabel}>Visitor follow-up</h2>
             {FOLLOW_NAV.map(navButton)}
           </nav>
 
@@ -1184,13 +1184,13 @@ export default function BusinessPage() {
             {(view === "overview" || view === "how" || view === "specs") && (
               <div className={styles.reviewTools}>
                 {docFile ? (
-                  <button type="button" className={styles.outlineSmall} disabled={busy} title={`Write ${view === "overview" ? "the Overview" : PAGE_LABEL[s.id]} again from ${docFile.name}`} onClick={() => regenerateFromDoc(s.id)}>{busy ? "REGENERATING…" : "REGENERATE WITH AI"}</button>
+                  <button type="button" className={styles.outlineSmall} disabled={busy} title={`Write ${view === "overview" ? "the Overview" : PAGE_LABEL[s.id]} again from ${docFile.name}`} onClick={() => regenerateFromDoc(s.id)}>{busy ? "Regenerating…" : "Regenerate with AI"}</button>
                 ) : (
-                  <FileButton accept={DOC_ACCEPT} className={styles.outlineSmall} disabled={busy} onFile={(f) => generateWithDoc(s.id, f)}>{busy ? "WRITING…" : config.documentName ? "REGENERATE WITH AI" : "GENERATE WITH AI"}</FileButton>
+                  <FileButton accept={DOC_ACCEPT} className={styles.outlineSmall} disabled={busy} onFile={(f) => generateWithDoc(s.id, f)}>{busy ? "Writing…" : config.documentName ? "Regenerate with AI" : "Generate with AI"}</FileButton>
                 )}
                 {s.quote && view !== "overview" && (
                   <button type="button" className={styles.outlineSmall} onClick={() => setMore({ title: `From your document${s.source ? ` · ${s.source}` : ""}`, content: <blockquote className={styles.quote}>“{s.quote}”</blockquote> })}>
-                    SOURCE{s.source ? ` · ${s.source.replace("PRD ", "").toUpperCase()}` : ""}
+                    Source{s.source ? ` · ${s.source.replace("PRD ", "")}` : ""}
                   </button>
                 )}
               </div>
@@ -1200,8 +1200,8 @@ export default function BusinessPage() {
           <div className={styles.railFoot}>
             <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
             <div className={styles.railFootButtons}>
-              <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded." aria-label="Preview">PREVIEW ↗</button>
-              <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
+              <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded." aria-label="Preview">Preview ↗</button>
+              <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "Publishing…" : "Publish"}</button>
             </div>
           </div>
         </aside>
@@ -1274,8 +1274,8 @@ export default function BusinessPage() {
           )}
         </div>
         <Foot
-          back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
-          next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">NEXT: GESTURES <Arrow /></button>}
+          back={{ label: "Back", onClick: () => go({ name: "a-upload" }) }}
+          next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">Next: gestures <Arrow /></button>}
         />
       </>
     );
@@ -1319,7 +1319,7 @@ export default function BusinessPage() {
         {slides.length === 0 ? (
           <div className={`${styles.card} ${styles.viewer} ${styles.viewerEmpty}`}>
             <p className={styles.emptyNote}>No 3D model yet. Upload one to scroll through its parts here.</p>
-            <FileButton accept={MODEL_ACCEPT} className={styles.outlineSmall} onFile={onModelFile}>{modelBusy ? "FINDING THE PARTS…" : "UPLOAD A MODEL"}</FileButton>
+            <FileButton accept={MODEL_ACCEPT} className={styles.outlineSmall} onFile={onModelFile}>{modelBusy ? "Finding the parts…" : "Upload a model"}</FileButton>
           </div>
         ) : (
         <PartViewer
@@ -1349,11 +1349,11 @@ export default function BusinessPage() {
           {/* Whose gestures these are: the piece shown on the left. */}
           <div className={styles.gestureFor}>
             <Arrow dir="left" size={13} />
-            <span className={styles.gestureForKicker}>GESTURES FOR</span>
+            <span className={styles.gestureForKicker}>Gestures for</span>
             <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
           </div>
           {/* Screen readers get each column's name in its cells instead (below), so the header row is hidden from them. */}
-          <div className={styles.gestureHead} aria-hidden="true"><span /><span>GESTURE</span><span>DOES</span><span>PAGE</span><span>WHAT IT SAYS</span><span /></div>
+          <div className={styles.gestureHead} aria-hidden="true"><span /><span>Gesture</span><span>Does</span><span>Page</span><span>What it says</span><span /></div>
           <div className={styles.gestureRows}>
             {!slide && <p className={styles.emptyNote}>Upload a 3D model to write what each gesture shows on its parts.</p>}
             {slide && rows.length === 0 && <p className={styles.emptyNote}>The whole product has no gestures of its own: on the Overview it just turns. Pick a part to set what hover and pinch show.</p>}
@@ -1393,7 +1393,7 @@ export default function BusinessPage() {
                     // Two rectangles side by side: what happened, and the way to undo it.
                     <span className={styles.removedPair}>
                       <span className={`${styles.gestureCell} ${styles.gestureRemoved}`}>Removed</span>
-                      <button type="button" className={styles.addBack} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`}>+ ADD BACK</button>
+                      <button type="button" className={styles.addBack} onClick={(e) => { e.stopPropagation(); setOff(r.key!, false); }} aria-label={`Add ${r.gesture.toLowerCase()} (${r.does.toLowerCase()}) back for ${slide.label}`}>+ Add back</button>
                     </span>
                   )
                 ) : r.key ? (
@@ -1415,9 +1415,9 @@ export default function BusinessPage() {
             <span>Pick a gesture to see it as visitors will. On the Overview the product just turns; on Explore the parts, hover lights parts up and pinch zooms in.</span>
           </p>
         </div>
-        <Foot back={{ label: "BACK", onClick: backFromGestures }} next={<>
-          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the full kiosk on this draft in a new tab (not published)" aria-label="Preview">PREVIEW ↗</button>
-          <button type="button" className={styles.outlineBtn} onClick={finish} disabled={publishing}>{publishing ? "PUBLISHING…" : "PUBLISH TO KIOSK"} <Arrow /></button>
+        <Foot back={{ label: "Back", onClick: backFromGestures }} next={<>
+          <button type="button" className={styles.outlineBtnDim} onClick={tryIt} title="Open the full kiosk on this draft in a new tab (not published)" aria-label="Preview">Preview ↗</button>
+          <button type="button" className={styles.outlineBtn} onClick={finish} disabled={publishing}>{publishing ? "Publishing…" : "Publish to kiosk"} <Arrow /></button>
         </>} />
       </>
     );
@@ -1437,7 +1437,7 @@ export default function BusinessPage() {
       <div className={styles.stage} style={{ transform: `scale(${scale})`, width: stageW }}>
         <div aria-hidden="true" className={styles.frame} />
         {/* Top left: the setup steps (no page title; Accounts, with no steps, keeps a plain title). */}
-        {(gate || screen.name === "account") && <div className={styles.eyebrow}>SET UP YOUR DEMO</div>}
+        {(gate || screen.name === "account") && <div className={styles.eyebrow}>Set up your demo</div>}
         {!gate && (user ? (
           <AccountMenu
             email={user.email ?? ""}
@@ -1448,13 +1448,13 @@ export default function BusinessPage() {
           />
         ) : (
           <button type="button" className={styles.accountBtn} onClick={openKiosk} title="Open the kiosk (shows what you published)">
-            <KioskIcon /> OPEN KIOSK
+            <KioskIcon /> Open kiosk
           </button>
         ))}
         {!gate && (<>
         <button type="button" className={styles.restartBtn} onClick={() => setConfirmRestart(true)}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
-          RESTART
+          Restart
         </button>
         </>)}
         {!gate && screen.name !== "account" && <div className={styles.progressAt}>{stepper}</div>}
@@ -1467,10 +1467,10 @@ export default function BusinessPage() {
             title="Published to the kiosk"
             onClose={() => setPublished(null)}
             actions={<>
-              <button type="button" className={styles.outlineBtnDim} onClick={() => setPublished(null)}>KEEP EDITING</button>
+              <button type="button" className={styles.outlineBtnDim} onClick={() => setPublished(null)}>Keep editing</button>
               {published.booths
                 ? <button type="button" className={styles.outlineBtn} onClick={() => { setPublished(null); go({ name: "account" }); }}>BOOTHS &amp; LEADS <Arrow /></button>
-                : <a className={styles.outlineBtn} href="/" target="_blank" rel="noopener noreferrer">OPEN THE KIOSK <Arrow /></a>}
+                : <a className={styles.outlineBtn} href="/" target="_blank" rel="noopener noreferrer">Open the kiosk <Arrow /></a>}
             </>}
           >
             <p className={styles.modalText}>
@@ -1487,8 +1487,8 @@ export default function BusinessPage() {
             title="Start over?"
             onClose={() => setConfirmRestart(false)}
             actions={<>
-              <button type="button" className={styles.outlineBtnDim} onClick={() => setConfirmRestart(false)}>CANCEL</button>
-              <button type="button" className={styles.dangerBtn} onClick={restart}>CLEAR EVERYTHING</button>
+              <button type="button" className={styles.outlineBtnDim} onClick={() => setConfirmRestart(false)}>Cancel</button>
+              <button type="button" className={styles.dangerBtn} onClick={restart}>Clear everything</button>
             </>}
           >
             <p className={styles.modalText}>This clears every section, gesture and setting, and removes the uploaded product doc and 3D model from this browser. It can’t be undone. The kiosk keeps showing what you last published until you publish again.</p>
@@ -1505,7 +1505,7 @@ export default function BusinessPage() {
 function KioskPreview({ section, small, flat }: { section: Section; small?: boolean; flat?: boolean }) {
   return (
     <div className={`${styles.kioskPreview} ${small ? styles.kioskPreviewSmall : ""} ${flat ? styles.kioskPreviewFlat : ""}`}>
-      <div className={styles.kioskKicker}>{section.label.toUpperCase()}</div>
+      <div className={styles.kioskKicker}>{section.label}</div>
       <div className={styles.kioskTitle} data-empty={section.title ? undefined : ""}>{section.title || "No headline yet"}</div>
       {section.rows.map((r, i) => (
         <div key={i} className={styles.kioskRow}><span>{r.a || "—"}</span>{r.b && <small>{r.b}</small>}</div>
@@ -1661,7 +1661,7 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       <div className={styles.viewerTop}>
         <span className={styles.stepCount}>{index + 1} / {slides.length}</span>
         <button type="button" className={styles.smallPill} aria-pressed={inContext} onClick={onToggleContext}>
-          {inContext ? "VIEW PART" : "VIEW IN CONTEXT"}
+          {inContext ? "View part" : "View in context"}
         </button>
       </div>
       <div className={styles.viewerBottom}>

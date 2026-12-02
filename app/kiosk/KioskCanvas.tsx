@@ -182,7 +182,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
           <ModelFileContext.Provider value={modelFile}>
             <div aria-hidden="true" className={styles.frame} />
             {probe && <OverviewProbe demo={demo} />}
-            {panelSection && <PanelProbe title={panelSection.title} rows={panelSection.rows} kicker={`EXPLORE THE PARTS · ${(PAGE_LABEL[id] ?? id).toUpperCase()}`} />}
+            {panelSection && <PanelProbe title={panelSection.title} rows={panelSection.rows} kicker={`Explore the parts · ${PAGE_LABEL[id] ?? id}`} />}
             {screen === "team" && <Team key="team" {...follow} />}
             {screen === "brochure" && <Brochure key="brochure" {...follow} />}
             {screen === "contact" && <Contact key="contact" {...follow} onBrochure={() => onAction?.("brochure")} />}

@@ -70,7 +70,7 @@ export default function TypeOnPhone() {
   return (
     <main className={styles.page}>
       <form className={styles.form} onSubmit={submit} noValidate>
-        <span className={styles.kicker}>PLAYFORM · TYPE ON YOUR PHONE</span>
+        <span className={styles.kicker}>Playform · type on your phone</span>
         <h1>{KINDS[kind].title}</h1>
         <p className={styles.lead}>{KINDS[kind].lead}</p>
         <label htmlFor="p-name">Your name</label>

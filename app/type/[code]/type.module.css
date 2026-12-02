@@ -9,7 +9,7 @@
   box-sizing: border-box;
   background: #131826;
   color: #eef1f8;
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
 }
 
 .form,
@@ -23,7 +23,7 @@
 
 .kicker {
   font-size: 11px;
-  letter-spacing: 0.2em;
+  letter-spacing: normal;
   color: #c8d8ff;
 }
 
@@ -38,7 +38,7 @@
   margin: 0 0 10px;
   font-size: 16px;
   line-height: 1.45;
-  color: #c9cfdd;
+  color: #c3c9da;
 }
 
 .form label {
@@ -52,9 +52,9 @@
   box-sizing: border-box;
   width: 100%;
   padding: 14px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #232b42;
   color: #eef1f8;
   font: inherit;
   font-size: 17px;
@@ -68,7 +68,7 @@
   margin-top: 14px;
   height: 52px;
   border: none;
-  border-radius: 999px;
+  border-radius: 10px;
   background: #c8d8ff;
   color: #1b2036;
   font: inherit;

@@ -94,7 +94,7 @@ export default function TeachSwipes({
     const pct = (s: { ok: number; n: number }) => `${s.ok}/${s.n}`;
     return (
       <div className={styles.teach} data-review="">
-        <div className={styles.teachTitle}>YOUR SWIPES</div>
+        <div className={styles.teachTitle}>Your swipes</div>
         <div className={styles.teachSub}>Replaying your {recs.length} swipes (and your hand coming back after each one):</div>
         <table className={styles.teachTable}>
           <thead>
@@ -102,16 +102,16 @@ export default function TeachSwipes({
               <th />
               {(["up", "down", "left", "right"] as SwipeDir[]).map((d) => (
                 <th key={d}>
-                  {ARROWS[d]} {d.toUpperCase()}
+                  {ARROWS[d]} {d}
                 </th>
               ))}
-              <th>TOTAL</th>
+              <th>Total</th>
             </tr>
           </thead>
           <tbody>
             {[
-              ["DEFAULT SETTINGS", review.before],
-              ["SETTINGS FROM YOUR SWIPES", review.after],
+              ["Default settings", review.before],
+              ["Settings from your swipes", review.after],
             ].map(([label, s]) => {
               const sc = s as typeof review.before;
               return (
@@ -141,21 +141,21 @@ export default function TeachSwipes({
         )}
         <div className={styles.teachButtons}>
           <button type="button" className={styles.camToggle} onClick={() => onClose(review.mine)}>
-            USE MY SWIPES
+            Use my swipes
           </button>
           <button type="button" className={styles.camToggle} onClick={download}>
-            DOWNLOAD RECORDING
+            Download recording
           </button>
           <button type="button" className={styles.camToggle} onClick={restart}>
-            TEACH AGAIN
+            Teach again
           </button>
           {hasSaved && (
             <button type="button" className={styles.camToggle} onClick={() => onClose("reset")}>
-              BACK TO DEFAULT
+              Back to default
             </button>
           )}
           <button type="button" className={styles.camToggle} onClick={() => onClose(null)}>
-            CANCEL
+            Cancel
           </button>
         </div>
       </div>
@@ -171,7 +171,7 @@ export default function TeachSwipes({
       <div key={step} className={styles.teachArrow} data-got={got ? "" : undefined}>
         {ARROWS[dir]}
       </div>
-      <div className={styles.teachTitle}>{got ?? `SWIPE ${dir.toUpperCase()}`}</div>
+      <div className={styles.teachTitle}>{got ?? `Swipe ${dir}`}</div>
       <div className={styles.teachSub}>
         {!handVisible
           ? "Raise your hand so the camera can see it."
@@ -181,10 +181,10 @@ export default function TeachSwipes({
       </div>
       <div className={styles.teachButtons}>
         <button type="button" className={styles.camToggle} onClick={restart}>
-          START OVER
+          Start over
         </button>
         <button type="button" className={styles.camToggle} onClick={() => onClose(null)}>
-          CANCEL
+          Cancel
         </button>
       </div>
     </div>
