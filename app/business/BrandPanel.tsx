@@ -68,12 +68,6 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
   return (
     <aside className={styles.brandPanel} aria-label="Design system">
       <div className={styles.brandScroll}>
-      <div className={styles.reviewTools}>
-        <button type="button" className={styles.outlineSmall} disabled={!props.theme} title="Back to Playform’s own colours, font and corners" onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
-          RESET TO DEFAULT
-        </button>
-      </div>
-
       <h2 className={styles.railLabel}>DESIGN SYSTEM</h2>
       <label className={styles.brandUpload} data-busy={reading ? "" : undefined}>
         {reading && <span className={styles.brandSpinner} aria-hidden="true" />}
@@ -82,6 +76,11 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
         {reading && <span className={styles.brandProgress} aria-hidden="true" />}
         <input type="file" accept={ACCEPT} disabled={!!reading} className={styles.hiddenInput} aria-label="Upload your design system" onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
       </label>
+      <div className={styles.reviewTools}>
+        <button type="button" className={styles.outlineSmall} disabled={!props.theme} title="Back to Playform’s own colours, font and corners" onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
+          RESET TO DEFAULT
+        </button>
+      </div>
       {error && <p className={styles.brandError} role="alert">{error}</p>}
       {read && (
         <p className={styles.brandRead} role="status" title={read.detail}>
