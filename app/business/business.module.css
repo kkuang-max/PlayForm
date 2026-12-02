@@ -3622,3 +3622,9 @@
   flex: none;
   margin: 0;
 }
+
+.brandUpload[data-busy] {
+  cursor: progress;
+  border-style: solid;
+  background: rgba(200, 216, 255, 0.06);
+}
