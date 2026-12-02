@@ -489,6 +489,7 @@ export default function BusinessPage() {
   const cloudTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // What the draft status in the sidebar says: kept in this browser only, saving to the account, saved, or failed.
   const [saveState, setSaveState] = useState<"local" | "saving" | "saved" | "error">("local");
+  const [savedTick, setSavedTick] = useState(0); // each save to the account: "Draft saved" shows again for a moment
   const cloudSave = (next: BusinessConfig) => {
     if (!userId) return;
     setSaveState("saving");
@@ -497,6 +498,7 @@ export default function BusinessPage() {
       supabase().from("demos").upsert({ business_id: userId, draft: next, updated_at: new Date().toISOString() }).then(({ error }) => {
         if (error) setNotice("Couldn't save to your account. Changes are kept in this browser.");
         setSaveState(error ? "error" : "saved");
+        if (!error) setSavedTick((n) => n + 1);
       });
     }, 800);
   };
@@ -1205,7 +1207,7 @@ export default function BusinessPage() {
           </div>
 
           <div className={styles.railFoot}>
-            <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
+            <span key={savedTick} className={styles.saveState} data-state={userId ? saveState : "local"}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
             <div className={styles.railFootButtons}>
               <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab: gestures, touch and the follow-up screens. Nothing is recorded." aria-label="Preview">PREVIEW ↗</button>
               <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
@@ -1286,7 +1288,7 @@ export default function BusinessPage() {
             onReading={setBrandReading}
             footer={
               <div className={styles.railFoot}>
-                <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
+                <span key={savedTick} className={styles.saveState} data-state={userId ? saveState : "local"}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
                 <div className={styles.railFootButtons}>
                   <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab" aria-label="Preview">PREVIEW ↗</button>
                   <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>

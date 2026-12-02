@@ -3758,3 +3758,13 @@
 .reviewRail .brandHex {
   width: 64px;
 }
+
+/* "Draft saved to your account" shows for a few seconds after each save, then fades (its space stays, so nothing
+   moves). Saving… and errors stay. */
+.saveState[data-state="saved"] {
+  animation: saved-fade 400ms ease 3s forwards;
+}
+
+@keyframes saved-fade {
+  to { opacity: 0; }
+}
