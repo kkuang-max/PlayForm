@@ -35,14 +35,15 @@
   --k-on-accent: #1b2036;
   --k-round: 1;
   --k-pill: 999px;
+  --k-grid: 4.5%; /* the grid lines; 0% turns the grid off (portal: Design system) */
   flex: none;
   width: 1280px;
   height: 720px;
   position: relative;
   overflow: hidden;
   background-color: var(--k-bg);
-  background-image: linear-gradient(color-mix(in srgb, var(--k-text) 4.5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--k-text) 4.5%, transparent) 1px, transparent 1px),
+  background-image: linear-gradient(color-mix(in srgb, var(--k-text) var(--k-grid, 4.5%), transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--k-text) var(--k-grid, 4.5%), transparent) 1px, transparent 1px),
     radial-gradient(ellipse 70% 75% at 50% 50%, var(--k-glow) 0%, color-mix(in srgb, var(--k-glow), var(--k-bg) 55%) 48%, var(--k-bg) 100%);
   background-size: 40px 40px, 40px 40px, 100% 100%;
   color: var(--k-text);

@@ -118,6 +118,14 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
         </div>
       </div>
 
+      <div className={styles.brandField} role="group" aria-label="Background grid">
+        <span className={styles.railLabel}>BACKGROUND GRID</span>
+        <div className={styles.brandCorners}>
+          <button type="button" aria-pressed={theme.grid !== false} onClick={() => set({ grid: true })}>On</button>
+          <button type="button" aria-pressed={theme.grid === false} onClick={() => set({ grid: false })}>Off</button>
+        </div>
+      </div>
+
       {fixes.length > 0 && <p className={styles.brandRead}>So everything stays readable: {fixes.join(" ")}</p>}
 
       <button type="button" className={styles.textLink} disabled={!props.theme} onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
