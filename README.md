@@ -268,6 +268,7 @@ tracking status). Camera chords hold `C` so visitors can't trigger them by accid
 | --- | --- |
 | `C` + `Space` | Camera on / off (off releases the webcam; touch and mouse keep working) |
 | `C` + `Option`/`Alt` + `Space` | Show / hide the camera view (a small preview with the tracked hand drawn on it) |
+| `C` + `N` | Next camera, like switching cameras in a video call (its name shows for a moment; remembered on this machine) |
 | `C` + `S` | Swipe mode on / off |
 | arrow keys | Act as swipes |
 | `t` | Teach the kiosk your swipes (swipe mode) |

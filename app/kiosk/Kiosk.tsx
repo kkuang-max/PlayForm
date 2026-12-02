@@ -6,7 +6,7 @@ import { attractScenes, type AttractScene } from "@/lib/attract";
 import { newSession, saveLead, saveVisit, type LeadKind, type LeadMethod, type Session } from "@/lib/session";
 import { DEFAULT_SWIPE, SwipeDetector, type SwipeDir } from "@/lib/swipe";
 import { hasSavedSwipeOptions, loadSwipeOptions, saveSwipeOptions } from "@/lib/swipeTeach";
-import { useHandTracking, type HandFrame } from "@/lib/useHandTracking";
+import { loadCameraId, nextCamera, saveCameraId, useHandTracking, type HandFrame } from "@/lib/useHandTracking";
 import styles from "./kiosk.module.css";
 import { Brochure, Contact, DemoContext, Hub, KioskA11yContext, ModelFileContext, ReachOut, Team } from "./Screens";
 import { announce } from "../a11y/announce";
@@ -75,6 +75,7 @@ const PINCH_OPEN_OTHER = 0.3;
 const PINCH_OPEN_AT_OTHER = 0.6;
 const OTHER_LOST_MS = 300; // the other hand dropping out of the camera this briefly doesn't restart its pinch
 const WHEEL_STEP = 60; // accumulated wheel / trackpad-pinch delta for one zoom in / out
+const CAM_NOTICE_MS = 2500; // how long the camera's name shows after staff switch camera (C + N)
 const TOUCH_IN = 1.25; // two-finger distance ratio that zooms in on a touchscreen
 const TOUCH_OUT = 0.8;
 
@@ -227,6 +228,11 @@ export default function Kiosk() {
   const [teaching, setTeaching] = useState(false); // 't' (swipe mode): record how someone swipes and tune to it
   const [hasSaved, setHasSaved] = useState(false);
   const [cameraOn, setCameraOn] = useState(true);
+  // Which camera tracks hands: C + N switches to the next one, like in a video call. Null: the usual front camera.
+  // Read once, in the browser (on the server there's no storage, so it's null there and nothing is drawn from it).
+  const [cameraId, setCameraId] = useState<string | null>(() => loadCameraId());
+  const [camNotice, setCamNotice] = useState<string | null>(null); // the camera just switched to, shown briefly
+  const camNoticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The camera view in the corner: shows people what it sees and which point moves the pointer (staff can hide it).
   const [showSelf, setShowSelf] = useState(true);
   const [scale, setScale] = useState(1);
@@ -865,8 +871,27 @@ export default function Kiosk() {
     [onSwipe, pointAt, pointerGone, markPresent, zoomIn, zoomOut],
   );
 
-  const status = useHandTracking(videoRef, camCanvasRef, onHand, ACCENT, cameraOn);
+  const status = useHandTracking(videoRef, camCanvasRef, onHand, ACCENT, cameraOn, cameraId);
   const camOk = status !== "off" && status !== "no-camera" && status !== "error";
+
+  // Staff: C + N moves hand tracking to the next camera (an external webcam, say) and remembers it on this machine.
+  // The camera's name shows for a moment so staff can see which one they're on.
+  const switchCamera = useCallback(async () => {
+    let text = "ONLY ONE CAMERA FOUND";
+    try {
+      const next = await nextCamera(videoRef.current);
+      if (next) {
+        saveCameraId(next.id);
+        setCameraId(next.id);
+        text = `CAMERA: ${next.label}`;
+      }
+    } catch {
+      text = "COULDN'T LIST CAMERAS";
+    }
+    setCamNotice(text);
+    clearTimeout(camNoticeTimer.current);
+    camNoticeTimer.current = setTimeout(() => setCamNotice(null), CAM_NOTICE_MS);
+  }, []);
 
   const toggleSwipeMode = useCallback(() => {
     const on = !swipeModeRef.current;
@@ -904,7 +929,8 @@ export default function Kiosk() {
       if (e.pointerType === "touch") pointAt(e.clientX, e.clientY, "mouse", now);
     };
     // Staff shortcuts are chords on C (held) so a visitor can't trigger them by accident:
-    // C + Space camera on/off · C + Option/Alt + Space camera view · C + S swipe mode. Space twice: start over.
+    // C + Space camera on/off · C + Option/Alt + Space camera view · C + N next camera · C + S swipe mode.
+    // Space twice: start over.
     const held = new Set<string>();
     const up = (e: KeyboardEvent) => held.delete(e.code);
     const blur = () => held.clear();
@@ -945,6 +971,11 @@ export default function Kiosk() {
         e.preventDefault();
         if (e.altKey) setShowSelf((v) => !v);
         else setCameraOn((v) => !v);
+        return;
+      }
+      if (held.has("KeyC") && e.code === "KeyN") {
+        e.preventDefault();
+        if (!e.repeat) switchCamera(); // holding the keys down doesn't flick through every camera
         return;
       }
       if (held.has("KeyC") && e.code === "KeyS") {
@@ -1065,7 +1096,7 @@ export default function Kiosk() {
       window.removeEventListener("blur", blur);
       document.documentElement.removeEventListener("pointerleave", pointerGone);
     };
-  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, zoomIn, zoomOut, pushHold, releaseHold, atSignal]);
+  }, [pointAt, pointerGone, onSwipe, markPresent, resetVisitor, startOver, toggleSwipeMode, switchCamera, zoomIn, zoomOut, pushHold, releaseHold, atSignal]);
 
   // ---- Frame loop: dwell, time per topic, attract loop, reset, explode easing ----
   useEffect(() => {
@@ -1281,6 +1312,7 @@ export default function Kiosk() {
 
         {/* Staff shortcuts (C + key chords) still work; no on-screen icon, so visitors aren't distracted by it. */}
         {debug && <div className={styles.debugLine}>{debug}</div>}
+        {camNotice && <div className={styles.camNotice}>{camNotice}</div>}
 
         <div
           className={teaching && camOk ? `${styles.cam} ${styles.camTeach}` : styles.cam}
