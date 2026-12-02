@@ -238,8 +238,8 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   );
 }
 
-/** The editor's footer over the bottom of the preview: folded into a small pill (its status) so it never covers the
- *  boxes; Show opens the details, Hide folds them again. When what it says changes (another note, a new status), the
+/** The editor's notes over the preview: folded into a small pill (its status) in the top-left corner, where the
+ *  kiosk's camera view sits (not drawn here), so it never covers the page or its buttons; Show opens the details, Hide folds them again. When what it says changes (another note, a new status), the
  *  pill says so (a pulsing dot and "New") until it's opened. */
 function FoldingFooter({ children, summary, scale, changeKey }: { children: ReactNode; summary?: ReactNode; scale: number; changeKey?: string }) {
   const [open, setOpen] = useState(false);
@@ -263,7 +263,7 @@ function FoldingFooter({ children, summary, scale, changeKey }: { children: Reac
         type="button"
         className={styles.canvasFooterPill}
         data-changed={changed ? "" : undefined}
-        style={{ left: 40 * scale, bottom: 14 * scale }}
+        style={{ left: 32 * scale, top: 16 * scale }}
         onClick={(e) => { refocus.current = e.detail === 0; setOpen(true); setSeen(changeKey); }}
         aria-expanded="false"
         aria-controls={panelId}
