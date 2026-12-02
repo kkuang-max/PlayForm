@@ -1440,7 +1440,7 @@ export default function BusinessPage() {
           {/* Whose gestures these are: the piece shown on the left. */}
           <div className={styles.gestureFor}>
             <Arrow dir="left" size={13} />
-            <span className={styles.gestureForKicker}>GESTURES FOR</span>
+            <span className="sr-only">Gestures for </span>
             <b className={styles.gestureForName}>{slide?.label ?? "—"}</b>
           </div>
           {/* Screen readers get each column's name in its cells instead (below), so the header row is hidden from them. */}
