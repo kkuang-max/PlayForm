@@ -74,7 +74,7 @@ export function AccountMenu({ email, current, onKiosk, onBooths, onSignOut }: { 
       {/* A button that shows and hides a short list of buttons (not a menu with arrow-key navigation). */}
       <button ref={trigger} type="button" className={styles.accountBtn} aria-expanded={open} aria-controls="account-menu" data-current={current ? "" : undefined} onClick={() => setOpen((v) => !v)} title={email}>
         <span className={styles.avatar} aria-hidden="true">{(email[0] ?? "?").toUpperCase()}</span>
-        Account
+        ACCOUNT
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (
@@ -174,26 +174,26 @@ export function SignIn() {
   return (
     <div className={styles.authWrap}>
       <div className={styles.authHead}>
-        <h1>{mode === "in" ? "Sign in" : "Create an account"}</h1>
+        <h1>{mode === "in" ? "SIGN IN" : "CREATE AN ACCOUNT"}</h1>
         <p>Your demo, your booths and the leads your kiosks collect are saved to your account.</p>
       </div>
       <form className={`${styles.card} ${styles.authCard}`} onSubmit={submit} noValidate>
         {mode === "up" && (
           <>
-            <label className={styles.fieldLabel} htmlFor="auth-name">Business name</label>
+            <label className={styles.fieldLabel} htmlFor="auth-name">BUSINESS NAME</label>
             <input id="auth-name" className={styles.field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your company" autoComplete="organization" />
           </>
         )}
-        <label className={styles.fieldLabel} htmlFor="auth-email">Email</label>
+        <label className={styles.fieldLabel} htmlFor="auth-email">EMAIL</label>
         <input id="auth-email" type="email" className={styles.field} aria-invalid={!!error || undefined} aria-describedby={error ? "auth-error" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
-        <label className={styles.fieldLabel} htmlFor="auth-password">Password</label>
+        <label className={styles.fieldLabel} htmlFor="auth-password">PASSWORD</label>
         <input id="auth-password" type="password" className={styles.field} aria-invalid={!!error || undefined} aria-describedby={error ? "auth-error" : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode === "in" ? "current-password" : "new-password"} />
         {error && <p id="auth-error" className={styles.authError} role="alert">{error}</p>}
         {info && <p className={styles.authInfo} role="status">{info}</p>}
         {pending && !resent && (
           <button type="button" className={styles.textLink} onClick={resend} disabled={busy}>Didn&apos;t get it? Send the link again</button>
         )}
-        <button type="submit" className={styles.submitBtn} disabled={busy}>{busy ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}</button>
+        <button type="submit" className={styles.submitBtn} disabled={busy}>{busy ? "ONE MOMENT…" : mode === "in" ? "SIGN IN" : "CREATE ACCOUNT"}</button>
         <p className={styles.authSwitch}>
           {mode === "in" ? "New to Playform?" : "Already have an account?"}{" "}
           <button type="button" className={styles.textLink} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setInfo(""); }}>
@@ -282,8 +282,8 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
       </div>
       <div className={`${styles.card} ${styles.boothCard}`}>
         <div className={styles.boothHead}>
-          <span className={styles.fieldLabel}>Your booths</span>
-          <button type="button" className={styles.smallPill} onClick={addBooth}>+ New booth</button>
+          <span className={styles.fieldLabel}>YOUR BOOTHS</span>
+          <button type="button" className={styles.smallPill} onClick={addBooth}>+ NEW BOOTH</button>
         </div>
         <p className={styles.boothHint}>Open a booth&apos;s link on the kiosk at that booth. It shows what you published; its leads and visits come here.</p>
         <div className={styles.boothList}>
@@ -294,8 +294,8 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
                 <span className={styles.boothLink} title={link(b)}>/?booth={b.id}</span>
               </span>
               <span className={styles.boothActions}>
-                <button type="button" className={styles.smallPill} onClick={() => copy(b)}>Copy link</button>
-                <a className={styles.smallPill} href={link(b)} target="_blank" rel="noopener noreferrer">Open</a>
+                <button type="button" className={styles.smallPill} onClick={() => copy(b)}>COPY LINK</button>
+                <a className={styles.smallPill} href={link(b)} target="_blank" rel="noopener noreferrer">OPEN</a>
                 <button type="button" className={styles.remove} aria-label={`Delete ${b.name}`} onClick={() => removeBooth(b)}>×</button>
               </span>
             </div>
@@ -317,7 +317,7 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
           <span><b>{topLabel}</b> most time on</span>
         </div>
         {/* Screen readers get each column's name in its cells instead (below). */}
-        <div className={styles.leadsHead} aria-hidden="true"><span>Who</span><span>Contact</span><span>Wants</span><span>When</span><span /></div>
+        <div className={styles.leadsHead} aria-hidden="true"><span>WHO</span><span>CONTACT</span><span>WANTS</span><span>WHEN</span><span /></div>
         <div className={styles.leadsList}>
           {leads.map((l) => (
             <div key={l.id} className={styles.leadRow} title={l.questions ?? undefined}>
@@ -340,7 +340,7 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
           {!loading && leads.length === 0 && <p className={styles.emptyNote}>No leads yet. They appear here when visitors leave their details at one of your booths.</p>}
         </div>
       </div>
-      <button type="button" className={styles.backLink} onClick={onBack} aria-label="Back to setup">← Back to setup</button>
+      <button type="button" className={styles.backLink} onClick={onBack} aria-label="Back to setup">← BACK TO SETUP</button>
     </>
   );
 }

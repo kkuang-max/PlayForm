@@ -151,14 +151,14 @@ export function TypingPanel(props: {
             {kind === "questions" && <Key label="," onPress={() => add(",")} />}
             <Key label="space" onPress={() => add(" ")} wide={4} />
             {kind === "questions" && <Key label="?" onPress={() => add("?")} />}
-            <Key label="Next →" onPress={props.onNext} wide={2} accent aria="Next" />
+            <Key label="NEXT →" onPress={props.onNext} wide={2} accent aria="Next" />
           </div>
         </div>
       )}
       {numeric && (
         <div className={styles.keyRow}>
           <Key label="ABC" onPress={() => setPad("off")} wide={1.3} aria="Letters" />
-          <Key label="Next →" onPress={props.onNext} wide={2} accent aria="Next" />
+          <Key label="NEXT →" onPress={props.onNext} wide={2} accent aria="Next" />
         </div>
       )}
     </div>

@@ -21,7 +21,7 @@
   /* A plain page: the grid is only on the kiosk preview and where people type (.typingGrid). */
   background: #131826;
   color: #eef1f8;
-  font-family: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
 .stage button,
@@ -43,8 +43,8 @@
   top: 26px;
   right: 40px;
   bottom: 52px;
-  border: 1px solid transparent;
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 84px;
   pointer-events: none;
 }
 
@@ -57,8 +57,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  letter-spacing: normal;
-  color: #c3c9da;
+  letter-spacing: 0.22em;
+  color: #c9cfdd;
 }
 
 .guide {
@@ -72,14 +72,14 @@
   margin: 0;
   font-size: 19px;
   font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .guide p {
   margin: 4px 0 0;
   font-size: 14px;
-  color: #aeb4c6;
+  color: #b9c0d3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -112,8 +112,8 @@
   background: none;
   font-family: inherit;
   font-size: 11px;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -161,8 +161,8 @@
 /* ---- Shared pieces ---- */
 .card {
   box-sizing: border-box;
-  border: 1px solid transparent;
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
   background: rgba(12, 15, 28, 0.35);
 }
 
@@ -170,7 +170,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .cardFoot {
@@ -181,9 +181,9 @@
 
 .kicker {
   font-size: 12px;
-  letter-spacing: normal;
+  letter-spacing: 0.22em;
   color: #aeb4c6;
-  text-transform: none;
+  text-transform: uppercase;
 }
 
 .mutedSmall {
@@ -216,8 +216,8 @@
 .chip {
   height: 34px;
   padding: 0 15px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 17px;
   display: inline-flex;
   align-items: center;
   font-size: 14px;
@@ -230,15 +230,15 @@
   min-width: 0;
   height: 42px;
   padding: 0 13px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 10px;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.06);
   font-size: 15px;
 }
 
 .field::placeholder,
 .textarea::placeholder {
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .fieldBold {
@@ -248,7 +248,7 @@
 .fieldLabel {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #aeb4c6;
 }
 
@@ -265,16 +265,16 @@
   width: 100%;
   height: 42px;
   padding: 0 34px 0 13px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 10px;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.06);
   font-size: 15px;
   text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .select option {
-  background: #1a2033;
+  background: #1b2036;
   color: #eef1f8;
 }
 
@@ -314,8 +314,8 @@
   gap: 8px;
   font-size: 13px !important;
   font-weight: 700;
-  letter-spacing: normal;
-  color: #c3c9da !important;
+  letter-spacing: 0.2em;
+  color: #c9cfdd !important;
 }
 
 .footRight {
@@ -332,31 +332,31 @@
   box-sizing: border-box;
   height: 50px;
   padding: 0 22px;
-  border-radius: 16px;
+  border-radius: 25px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   text-decoration: none;
 }
 
 .outlineBtn {
-  border: 1px solid transparent;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(20, 24, 40, 0.6);
   color: #eef1f8;
 }
 
 .outlineBtnDim {
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   background: transparent;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .outlineBtn:hover,
 .outlineBtnDim:hover {
-  border-color: transparent;
+  border-color: #c8d8ff;
 }
 
 .primaryBtn {
@@ -367,7 +367,7 @@
   height: 52px;
   padding: 0 28px;
   border: none;
-  border-radius: 16px;
+  border-radius: 26px;
   background: #c8d8ff;
   color: #1b2036 !important;
   display: inline-flex;
@@ -375,18 +375,18 @@
   gap: 10px;
   font-size: 14px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .smallPill {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
   background: transparent;
   font-size: 11px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
 }
 
 .smallPill[aria-pressed="true"] {
@@ -398,20 +398,20 @@
 .outlineSmall {
   height: 40px;
   padding: 0 17px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: transparent;
   font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
   white-space: nowrap;
 }
 
 .dashedBtn {
-  border: 1px solid transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.45);
 }
 
 .outlineSmall {
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .toast {
@@ -421,7 +421,7 @@
   top: 12px;
   transform: translateX(-50%);
   padding: 9px 18px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.95);
   color: #1b2036;
   font-size: 13px;
@@ -437,7 +437,7 @@
   margin: 0;
   text-align: center;
   font-size: 11px;
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
   color: #8f97ad;
 }
 
@@ -464,7 +464,7 @@
 .dropDone {
   position: relative;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -474,15 +474,15 @@
 }
 
 .drop {
-  border: 1px solid transparent;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
   cursor: pointer;
   color: #b5bacb;
 }
 
 .drop:hover,
 .drop:focus-within {
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.7);
 }
 
 .drop {
@@ -497,13 +497,13 @@
 }
 
 .drop span {
-  color: #8a91a6;
+  color: #9aa0b3;
   overflow-wrap: anywhere;
 }
 
 .dropDone {
   height: 354px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(200, 216, 255, 0.55);
   background: rgba(200, 216, 255, 0.08);
   gap: 12px;
 }
@@ -562,18 +562,18 @@
   height: 44px;
   padding: 0 14px;
   border: none;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
   text-align: left;
   font-size: 14px !important;
-  color: #c3c9da !important;
+  color: #c9cfdd !important;
 }
 
 .sideItem:hover {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .sideItem[aria-current] {
@@ -589,7 +589,7 @@
   width: 530px;
   height: 451px;
   padding: 22px 24px 21px;
-  background: #1a2033;
+  background: #1b2036;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -612,7 +612,7 @@
 .editHint {
   margin: -6px 0 9px;
   font-size: 17px;
-  color: #aeb4c6;
+  color: #b9c0d3;
 }
 
 /* Section status (Figma component "Status"): Good, Needs attention, Insufficient. Each has its own icon shape (✓ / ! / empty ring), not colour alone. */
@@ -679,8 +679,8 @@
   top: 162px;
   width: 300px;
   padding: 21px;
-  border-radius: 16px;
-  background: #1a2033;
+  border-radius: 24px;
+  background: #1b2036;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -689,10 +689,10 @@
 .quote {
   margin: 8px 0;
   padding-left: 12px;
-  border-left: 2px solid rgba(255, 255, 255, 0.06);
+  border-left: 2px solid rgba(200, 216, 255, 0.5);
   font-size: 15px;
   line-height: 1.55;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .kioskCard {
@@ -702,8 +702,8 @@
   width: 300px;
   height: 263px;
   padding: 21px;
-  border-radius: 16px;
-  background: #1a2033;
+  border-radius: 24px;
+  background: #1b2036;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -712,9 +712,9 @@
 .kioskPreview {
   box-sizing: border-box;
   padding: 14px 18px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: #1b2036;
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -725,7 +725,7 @@
   min-height: 0;
   padding: 8px 17px 15px;
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   overflow: hidden;
 }
@@ -749,7 +749,7 @@
 
 .kioskKicker {
   font-size: 11px;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #aeb4c6;
 }
 
@@ -770,7 +770,7 @@
 
 .kioskRow {
   padding: 4px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
   font-size: 15px;
@@ -800,13 +800,13 @@
   top: 108px;
   width: 652px;
   height: 532px;
-  border-radius: 16px;
-  background: #1a2033;
+  border-radius: 24px;
+  background: #1b2036;
 }
 
 .dropTall {
   box-sizing: border-box;
-  border-radius: 16px;
+  border-radius: 28px;
   font-size: 17px;
 }
 
@@ -816,9 +816,9 @@
   box-sizing: border-box;
   resize: none;
   padding: 16px 18px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
   font-size: 16px !important;
   line-height: 1.5 !important;
 }
@@ -848,9 +848,9 @@
 .partsPreview {
   flex: 1;
   min-height: 0;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #232b42;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -872,14 +872,14 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
 
 .inputBox:focus-within {
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.55);
 }
 
 .fileChip {
@@ -889,7 +889,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #d1d1d2;
   color: #1b2036;
 }
@@ -941,7 +941,7 @@
 }
 
 .inputText::placeholder {
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .attachBtn {
@@ -952,18 +952,18 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(20, 24, 40, 0.6);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
   cursor: pointer;
 }
 
 .attachBtn:hover,
 .attachBtn:focus-within {
-  border-color: transparent;
+  border-color: #eef1f8;
 }
 
 .attachBtn[data-disabled] {
@@ -987,7 +987,7 @@
 .previewTitle {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.22em;
   color: #c8d8ff;
 }
 
@@ -1048,10 +1048,10 @@
 .gestureHead {
   white-space: nowrap;
   padding: 0 4px 9px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   color: #aeb4c6;
 }
 
@@ -1090,7 +1090,7 @@
 
 .gestureSelect select:hover,
 .gestureSelect select:focus {
-  border-color: transparent;
+  border-color: rgba(255, 255, 255, 0.4);
   padding-left: 8px;
 }
 
@@ -1126,9 +1126,9 @@
 
 .stepCount {
   padding: 3px 9px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.14);
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
 }
 
 .stepRail {
@@ -1172,7 +1172,7 @@
 .gestureRow {
   margin: 0 -8px;
   padding: 5px 8px;
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   transition: background 200ms ease, box-shadow 200ms ease;
 }
@@ -1208,7 +1208,7 @@
 
 .viewerScroll:focus-visible {
   box-shadow: inset 0 0 0 2px rgba(200, 216, 255, 0.6);
-  border-radius: 16px;
+  border-radius: 28px;
 }
 
 .slide {
@@ -1254,11 +1254,11 @@
 
 .stepCount {
   padding: 4px 10px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.14);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
   color: #c8d8ff;
 }
 
@@ -1287,7 +1287,7 @@
 .usedChip {
   height: 26px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 13px;
   background: rgba(200, 216, 255, 0.12);
   display: inline-flex;
   align-items: center;
@@ -1404,7 +1404,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid transparent;
+  border: 3px solid rgba(200, 216, 255, 0.2);
   border-top-color: #c8d8ff;
   animation: spin 0.9s linear infinite;
 }
@@ -1426,7 +1426,7 @@
   gap: 14px;
   padding: 0 300px;
   text-align: center;
-  background: #1a2033;
+  background: rgba(13, 17, 28, 0.82);
   backdrop-filter: blur(4px);
 }
 
@@ -1438,7 +1438,7 @@
 .busy span:last-child {
   font-size: 16px;
   line-height: 1.5;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 /* ---- Overflow clamp + "… More" modal ---- */
@@ -1480,13 +1480,13 @@
   bottom: 2px;
   height: 26px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #232b42;
+  border: 1px solid rgba(200, 216, 255, 0.55);
+  border-radius: 13px;
+  background: #1f2640;
   color: #c8d8ff !important;
   font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.06em;
 }
 
 .moreBtn:hover {
@@ -1536,7 +1536,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1a2033;
+  background: rgba(8, 11, 20, 0.7);
   backdrop-filter: blur(3px);
   animation: fade 150ms ease-out;
 }
@@ -1553,9 +1553,9 @@
   max-height: 560px;
   display: flex;
   flex-direction: column;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: #1a2033;
+  border: 1px solid rgba(200, 216, 255, 0.35);
+  border-radius: 24px;
+  background: #171c2f;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
 }
 
@@ -1564,21 +1564,21 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 24px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .modalHead h2 {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .modalClose {
   width: 32px;
   height: 32px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
   background: transparent;
   font-size: 20px;
@@ -1601,7 +1601,7 @@
   margin: 0;
   font-size: 16px;
   line-height: 1.55;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .fullSection {
@@ -1622,7 +1622,7 @@
   flex-direction: column;
   gap: 3px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 15px;
 }
 
@@ -1653,20 +1653,20 @@
   z-index: 3;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 15, 28, 0.5);
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 11px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.18em;
   color: #aeb4c6 !important;
 }
 
 .restartBtn:hover {
-  border-color: transparent;
+  border-color: rgba(245, 160, 160, 0.6);
   color: #f5c9c9 !important;
 }
 
@@ -1674,12 +1674,12 @@
   height: 50px;
   padding: 0 22px;
   border: none;
-  border-radius: 16px;
+  border-radius: 25px;
   background: #f0a3a3;
   color: #2a1418 !important;
   font-size: 13px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 /* ---- Sheets-style cells (headline and row text in the editors) ---- */
@@ -1703,13 +1703,13 @@
   height: 42px;
   display: flex;
   align-items: center;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 10px;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .cell:hover {
-  border-color: transparent;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .cellText {
@@ -1737,7 +1737,7 @@
 }
 
 .cellText[data-empty] {
-  color: #8a91a6 !important;
+  color: #9aa0b3 !important;
 }
 
 .cellText:focus-visible {
@@ -1775,7 +1775,7 @@
   position: absolute;
   box-sizing: border-box;
   padding: 9px 12px;
-  border: 2px solid transparent;
+  border: 2px solid #c8d8ff;
   border-radius: 10px;
   background: #272c44;
   color: #eef1f8;
@@ -1796,7 +1796,7 @@
 }
 
 .cellEditor::placeholder {
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 /* Manual: a scrolling preview keeps its fade only until the end is in view. */
@@ -1831,12 +1831,12 @@
   align-items: center;
   gap: 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #c8d8ff;
   color: #1b2036 !important;
   font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 .submitBtn:hover:not(:disabled) {
@@ -1858,7 +1858,7 @@
   z-index: 2;
   padding: 0 40px;
   border-radius: inherit;
-  background: #1a2033;
+  background: rgba(13, 17, 28, 0.82);
   backdrop-filter: blur(4px);
   display: flex;
   flex-direction: column;
@@ -1867,7 +1867,7 @@
   gap: 12px;
   text-align: center;
   font-size: 15px;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .previewBusy b {
@@ -1886,22 +1886,22 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .emptyPreview {
   flex: 1;
   margin: 0;
   padding: 0 40px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   font-size: 15px;
   line-height: 1.5;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .partsPreview .emptyNote {
@@ -1920,7 +1920,7 @@
 }
 
 .kioskTitle[data-empty] {
-  color: #8a91a6;
+  color: #9aa0b3;
   font-weight: 400;
 }
 
@@ -1948,14 +1948,14 @@
 .gestureIcon {
   display: flex;
   justify-content: center;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .gestureCell {
   box-sizing: border-box;
   height: 42px;
   padding: 0 14px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -1966,18 +1966,18 @@
 }
 
 .gestureDoes {
-  border-color: transparent;
-  color: #c3c9da;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #c9cfdd;
 }
 
 .gestureFixed {
-  border: 1px solid transparent;
-  color: #8a91a6;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  color: #9aa0b3;
 }
 
 .gestureRow .cell {
-  border-color: transparent;
-  background: #232b42;
+  border-color: rgba(200, 216, 255, 0.45);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .gestureNote {
@@ -2009,19 +2009,19 @@
   z-index: 3;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 15, 28, 0.5);
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 11px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 .accountBtn[data-current] {
-  border-color: transparent;
+  border-color: #c8d8ff;
 }
 
 .authCard {
@@ -2079,8 +2079,8 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: #c3c9da;
-  font-family: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
+  color: #c9cfdd;
+  font-family: ui-monospace, Menlo, monospace;
   font-size: 12px;
 }
 
@@ -2101,7 +2101,7 @@
   width: 652px;
   height: 532px;
   padding: 20px 22px;
-  background: #1a2033;
+  background: #1b2036;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2118,8 +2118,8 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: #232b42;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
   font-size: 12px;
   color: #aeb4c6;
 }
@@ -2143,10 +2143,10 @@
 
 .leadsHead {
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   color: #aeb4c6;
 }
 
@@ -2160,7 +2160,7 @@
 
 .leadRow {
   padding: 9px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 13px;
 }
 
@@ -2174,7 +2174,7 @@
 
 
 .accountBtn:hover {
-  border-color: transparent;
+  border-color: #eef1f8;
 }
 
 /* Account menu: the far-right button of the top bar (Restart and Auto / Manual sit to its left) */
@@ -2217,9 +2217,9 @@
   top: 38px;
   min-width: 220px;
   padding: 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: #1f2640;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
@@ -2229,7 +2229,7 @@
   height: 38px;
   padding: 0 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   display: flex;
   align-items: center;
@@ -2256,7 +2256,7 @@
 .menuRule {
   height: 1px;
   margin: 6px 4px;
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Booths & leads: booth list */
@@ -2287,7 +2287,7 @@
 
 .boothRow {
   padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2311,7 +2311,7 @@
 
 .retention {
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2383,12 +2383,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 13px !important;
-  color: #aeb4c6 !important;
+  color: #a9b0c3 !important;
 }
 
 .railItem:hover:not(:disabled),
 .railItemSmall:hover {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 /* "page" for the page itself, "true" for Explore the parts around its two pages: both lit, as before. */
@@ -2414,7 +2414,7 @@
   flex-direction: column;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .aiNote {
@@ -2433,12 +2433,12 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .saveState {
   font-size: 12px;
-  color: #8a91a6;
+  color: #8e94a8;
 }
 
 .saveState[data-state="error"] {
@@ -2460,10 +2460,10 @@
 
 .publishBtn {
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #c8d8ff;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   color: #121728 !important;
   cursor: pointer;
 }
@@ -2483,7 +2483,7 @@
 .railLabel {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #c8d8ff;
 }
 
@@ -2491,7 +2491,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .reviewTools {
@@ -2522,7 +2522,7 @@
   min-height: 40px;
   padding: 6px 10px;
   gap: 6px;
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
   white-space: normal;
 }
 
@@ -2538,8 +2538,8 @@
   gap: 8px;
   font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: normal;
-  color: #c3c9da !important;
+  letter-spacing: 0.16em;
+  color: #c9cfdd !important;
 }
 
 .reviewBack:hover {
@@ -2550,15 +2550,15 @@
 .gestureGlow {
   height: 34px;
   padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid #c8d8ff;
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.1);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 11px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
   white-space: nowrap;
   color: #eef1f8 !important;
   animation: gesture-glow 2.4s ease-in-out infinite;
@@ -2584,7 +2584,7 @@
   position: absolute;
   left: 278px;
   top: 108px;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.35);
 }
 
@@ -2608,17 +2608,17 @@
   margin-left: 14px;
   padding: 0 10px;
   border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 6px 6px 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0 8px 8px 0;
   background: transparent;
   text-align: left;
   font-size: 13px !important;
-  color: #aeb4c6 !important;
+  color: #a9b0c3 !important;
   cursor: pointer;
 }
 
 .railSub:hover {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .railSub[aria-current="page"] {
@@ -2631,7 +2631,7 @@
 .railDivider {
   height: 1px;
   margin: 10px 0 4px;
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .checksCount {
@@ -2639,7 +2639,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: rgba(242, 194, 122, 0.18);
   font-size: 12px;
   font-weight: 700;
@@ -2667,7 +2667,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .footerNote b {
@@ -2760,20 +2760,20 @@
 
 .gdemoChip {
   padding: 5px 10px;
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #aeb4c6;
-  background: #1a2033;
-  border: 1px solid transparent;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b9c0d3;
+  background: rgba(12, 15, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   transition: color 200ms ease, border-color 200ms ease;
 }
 
 .gdemoChip[data-on] {
   color: #c8d8ff;
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.45);
 }
 
 .gdemoBtns {
@@ -2788,26 +2788,26 @@
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 15, 28, 0.6);
   font-size: 11px !important;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
 }
 
 .gdemoBtn:hover,
 .gdemoClose:hover {
-  border-color: transparent;
+  border-color: #c8d8ff;
 }
 
 .gdemoClose {
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
-  background: #1a2033;
+  background: rgba(12, 15, 28, 0.6);
   font-size: 16px !important;
   line-height: 1;
 }
@@ -2828,16 +2828,16 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: 10px;
-  background: #1a2033;
-  border: 1px solid transparent;
+  border-radius: 14px;
+  background: rgba(12, 15, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   opacity: 0.75;
   transition: opacity 250ms ease, border-color 250ms ease;
 }
 
 .gdemoCaption[data-on] {
   opacity: 1;
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.3);
 }
 
 .gdemoPart {
@@ -2849,11 +2849,11 @@
 .gdemoSays {
   font-size: 13px;
   line-height: 1.4;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .gdemoSays[data-empty] {
-  color: #8a91a6;
+  color: #9aa0b3;
   font-style: italic;
 }
 
@@ -2893,7 +2893,7 @@
 .livePreviewHint {
   margin: 0;
   font-size: 12px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 /* The editor's sidebar starts a little below the step's subtitle. */
@@ -2914,12 +2914,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.1);
   font-size: 11px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.12em;
   white-space: nowrap;
 }
 
@@ -2930,7 +2930,7 @@
 .railNextNote {
   font-size: 11px;
   line-height: 1.35;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .railBack {
@@ -2943,8 +2943,8 @@
   background: none;
   font-size: 11px !important;
   font-weight: 700;
-  letter-spacing: normal;
-  color: #c3c9da;
+  letter-spacing: 0.16em;
+  color: #c9cfdd;
 }
 
 .railBack:hover {
@@ -2988,15 +2988,15 @@
 .footRight .outlineBtnDim {
   height: 36px;
   padding: 0 18px;
-  border-radius: 16px;
+  border-radius: 18px;
   font-size: 12px !important;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 .primaryBtn {
   height: 36px;
   padding: 0 22px;
-  border-radius: 16px;
+  border-radius: 18px;
   font-size: 12px !important;
 }
 
@@ -3007,13 +3007,13 @@
   align-items: center;
   gap: 12px;
   padding: 10px 18px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(19, 24, 38, 0.92);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 13px;
   line-height: 1.45;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .gestureBanner svg {
@@ -3041,14 +3041,14 @@
   margin: 0;
   font-size: 19px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
 }
 
 .authHead p {
   margin: 6px 0 0;
   line-height: 1.45;
   font-size: 14px;
-  color: #aeb4c6;
+  color: #b9c0d3;
 }
 
 .authWrap .authCard {
@@ -3096,7 +3096,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 50%;
   background: transparent;
   color: #aeb4c6 !important;
@@ -3106,12 +3106,12 @@
 }
 
 .gestureRemove:hover {
-  border-color: transparent;
+  border-color: rgba(240, 163, 163, 0.7);
   color: #f0a3a3 !important;
 }
 
 .gestureRestore:hover {
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.7);
   color: #c8d8ff !important;
 }
 
@@ -3147,7 +3147,7 @@
 .gestureForKicker {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   color: #aeb4c6;
 }
 
@@ -3166,8 +3166,8 @@
 .pageTag {
   height: 22px;
   padding: 0 8px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 216, 255, 0.35);
   background: rgba(200, 216, 255, 0.08);
   display: inline-flex;
   align-items: center;
@@ -3178,7 +3178,7 @@
 
 .pageNone {
   font-size: 13px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 /* A removed gesture: says so, with a clear way to add it back. */
@@ -3186,7 +3186,7 @@
   height: 42px;
   box-sizing: border-box;
   padding: 0 6px 0 14px;
-  border: 1px solid transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -3194,7 +3194,7 @@
   gap: 8px;
   min-width: 0;
   font-size: 13px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .gestureRemoved > span {
@@ -3207,13 +3207,13 @@
   flex: none;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(200, 216, 255, 0.6);
+  border-radius: 999px;
   background: rgba(200, 216, 255, 0.1);
   color: #c8d8ff !important;
   font-size: 11px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.12em;
   cursor: pointer;
 }
 
@@ -3243,9 +3243,9 @@
 
 .gestureRemoved {
   height: 42px;
-  border: 1px solid transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
   justify-content: flex-start;
-  color: #8a91a6;
+  color: #9aa0b3;
   font-size: 13px;
 }
 
@@ -3299,13 +3299,13 @@
   height: 24px;
   min-width: 24px;
   padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(191, 216, 255, 0.4);
+  border-radius: 999px;
   background: transparent;
   font: inherit;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.12em;
   color: #c8d8ff;
   cursor: pointer;
 }
@@ -3316,120 +3316,5 @@
 
 .notePagerCount {
   font-size: 12px;
-  color: #8a91a6;
-}
-
-/* ======================================================================================================================
-   Design system v2 (Playform 2 foundations + components): tone separates, lines don't; one accent per screen;
-   sentence case; IBM Plex (Mono for kickers, steps and counts); radius 6 / 10 / 16; flat ground (no grid or glow).
-   ==================================================================================================================== */
-.previewCard,
-.viewer,
-.gdemo {
-  background-color: #0e121d;
-  background-image: none;
-}
-
-.card {
-  border: none;
-  background: #1a2033;
-}
-
-.cardTitle {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.eyebrow,
-.kicker,
-.railLabel {
-  font-family: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 13px !important;
-  font-weight: 400;
-  letter-spacing: normal !important;
-  color: #8a91a6;
-}
-
-/* Primary: the single next step. */
-.primaryBtn,
-.publishBtn,
-.submitBtn {
-  border: none;
-  border-radius: 10px;
-  background: #c8d8ff;
-  color: #131826 !important;
-  font-size: 16px !important;
-  font-weight: 600;
-  letter-spacing: normal !important;
-}
-
-.primaryBtn {
-  height: 56px;
-}
-
-/* Secondary: tonal. */
-.outlineBtn {
-  border: none;
-  border-radius: 10px;
-  background: #232b42;
-  color: #eef1f8 !important;
-  font-size: 15px !important;
-  font-weight: 500;
-  letter-spacing: normal !important;
-}
-
-.outlineBtn:hover {
-  background: #2e3854;
-}
-
-/* Tertiary: text. */
-.outlineBtnDim,
-.backLink {
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #aeb4c6 !important;
-  font-size: 15px !important;
-  font-weight: 500;
-  letter-spacing: normal !important;
-}
-
-.outlineBtnDim:hover {
-  background: #232b42;
-  color: #eef1f8 !important;
-}
-
-/* Small actions (editor only): 40 tall, tonal. */
-.outlineSmall,
-.dashedBtn,
-.smallPill {
-  height: 40px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 10px;
-  background: #232b42;
-  color: #eef1f8 !important;
-  font-size: 14px !important;
-  font-weight: 500;
-  letter-spacing: normal !important;
-}
-
-.outlineSmall:hover:not(:disabled),
-.dashedBtn:hover:not(:disabled),
-.smallPill:hover:not(:disabled) {
-  background: #2e3854;
-}
-
-.smallPill[aria-pressed="true"] {
-  background: #2e3854;
-  box-shadow: 0 0 0 2px #c8d8ff;
-  color: #eef1f8 !important;
-}
-
-/* Destructive: dialogs only. */
-.dangerBtn {
-  border-radius: 10px;
-  font-size: 16px !important;
-  font-weight: 600;
-  letter-spacing: normal !important;
+  color: #9aa0b3;
 }

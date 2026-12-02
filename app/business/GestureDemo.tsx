@@ -123,7 +123,7 @@ export default function GestureDemo(props: {
         <span className={styles.gdemoBtns}>
           <button type="button" className={styles.gdemoBtn} onClick={props.onReplay} aria-label="Replay">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
-            Replay
+            REPLAY
           </button>
           <button type="button" className={styles.gdemoClose} onClick={props.onClose} aria-label="Back to the parts">×</button>
         </span>

@@ -18,7 +18,7 @@
   position: relative;
   flex: none;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #131826;
   user-select: none;
 }
@@ -36,7 +36,7 @@
     radial-gradient(ellipse 70% 75% at 50% 50%, #2d3554 0%, #1f263d 48%, #131826 100%);
   background-size: 40px 40px, 40px 40px, 100% 100%;
   color: #eef0f6;
-  font-family: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
 .frame {
@@ -45,8 +45,8 @@
   top: 26px;
   right: 40px;
   bottom: 52px;
-  border: 1px solid transparent;
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
   pointer-events: none;
 }
 
@@ -56,7 +56,7 @@
   top: 20px;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: normal;
+  letter-spacing: 0.22em;
   color: #d6dae6;
 }
 
@@ -76,9 +76,9 @@
   top: 16px; /* top-left corner; the idle show hides it (Kiosk.tsx) */
   width: 208px;
   height: 117px;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background: #0d111c;
   transition: opacity 300ms ease;
   pointer-events: none;
@@ -112,9 +112,9 @@ video.camVideo {
   background: linear-gradient(to top, rgba(13, 17, 28, 0.9), transparent);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.06em;
   white-space: nowrap;
-  text-transform: none;
+  text-transform: uppercase;
   color: #dce6ff;
 }
 
@@ -133,8 +133,8 @@ video.camVideo {
   bottom: auto;
   width: 456px; /* height follows the camera's shape (set inline) so nothing is cropped */
   transform: translateY(-50%);
-  border-radius: 10px;
-  border-color: transparent;
+  border-radius: 16px;
+  border-color: rgba(191, 216, 255, 0.35);
 }
 
 .stage:has([data-review]) .camTeach {
@@ -152,7 +152,7 @@ video.camVideo {
   right: 10%;
   top: 12%;
   bottom: 22%;
-  border: 2px solid transparent;
+  border: 2px dashed rgba(191, 216, 255, 0.7);
   border-radius: 10px;
 }
 
@@ -163,7 +163,7 @@ video.camVideo {
   bottom: 6px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
   text-align: center;
   color: #dce6ff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
@@ -208,15 +208,15 @@ video.camVideo {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: #1a2033;
+  background: rgba(19, 24, 38, 0.94);
   text-align: center;
 }
 
 .teachEyebrow {
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.22em;
+  color: #a9b0c3;
 }
 
 .teachArrow {
@@ -228,14 +228,14 @@ video.camVideo {
 }
 
 .teachArrow[data-got] {
-  color: #c8d8ff;
-  text-shadow: 0 0 30px #c8d8ff;
+  color: #bfd8ff;
+  text-shadow: 0 0 30px #bfd8ff;
 }
 
 .teachTitle {
   font-size: 28px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .teachSub {
@@ -247,23 +247,23 @@ video.camVideo {
 .teachTable {
   border-collapse: collapse;
   font-size: 14px;
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
 }
 
 .teachTable th,
 .teachTable td {
   padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .teachTable th {
   font-weight: 600;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .teachTable td:first-child {
   text-align: left;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .teachButtons {
@@ -321,7 +321,7 @@ video.camVideo {
   bottom: 6px;
   height: 2px;
   border-radius: 2px;
-  background: #c8d8ff;
+  background: #bfd8ff;
   transform: scaleX(0);
   transform-origin: left;
   pointer-events: none;
@@ -343,7 +343,7 @@ video.camVideo {
 .guideTitle {
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   animation: rise 450ms ease-out both;
 }
 
@@ -363,12 +363,12 @@ video.camVideo {
   width: 18px;
   height: 3px;
   border-radius: 2px;
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.18);
   transition: background 300ms ease;
 }
 
 .attractDots span[data-on] {
-  background: #c8d8ff;
+  background: #bfd8ff;
 }
 
 /* ---- Topic hub ------------------------------------------------------------ */
@@ -379,9 +379,9 @@ video.camVideo {
   top: 22px;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.6);
+  background: rgba(19, 24, 38, 0.6);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -389,7 +389,7 @@ video.camVideo {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   cursor: pointer;
   transition: background 200ms ease;
 }
@@ -412,15 +412,15 @@ video.camVideo {
 .topicsLabel {
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.22em;
+  color: #a9b0c3;
   padding: 0 0 6px 18px;
 }
 
 .topic {
   min-height: 68px;
   padding: 0 18px;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid transparent;
   background: transparent;
   color: #c9cedd;
@@ -434,13 +434,13 @@ video.camVideo {
 }
 
 .topic[data-current] {
-  background: #232b42;
-  border-color: transparent;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(191, 216, 255, 0.55);
   color: #ffffff;
 }
 
 .topic[data-dwelling] {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.04);
   color: #ffffff;
 }
 
@@ -454,7 +454,7 @@ video.camVideo {
   justify-content: center;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.1em;
 }
 
 .topicNum svg {
@@ -477,7 +477,7 @@ video.camVideo {
 .topicLabel {
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .topic[data-current] .topicLabel {
@@ -491,7 +491,7 @@ video.camVideo {
   width: 340px;
   height: 34px;
   border-radius: 50%;
-  background: #1a2033;
+  background: rgba(0, 0, 0, 0.45);
   filter: blur(18px);
 }
 
@@ -532,7 +532,7 @@ video.camVideo {
 .pages {
   margin: 10px 0 0 76px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -543,27 +543,27 @@ video.camVideo {
   min-height: 46px;
   padding: 0 14px;
   border: none;
-  border-left: 2px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 10px 10px 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 12px 12px 0;
   background: transparent;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-align: left;
-  color: #aeb4c6;
+  color: #a9b0c3;
   cursor: pointer;
   transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .page[data-current] {
-  border-left-color: #c8d8ff;
+  border-left-color: #bfd8ff;
   background: rgba(191, 216, 255, 0.08);
   color: #ffffff;
 }
 
 .page[data-dwelling] {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
 }
 
@@ -583,8 +583,8 @@ video.camVideo {
 .panelKicker {
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.22em;
+  color: #a9b0c3;
 }
 
 .panelTitle {
@@ -605,7 +605,7 @@ video.camVideo {
   flex-direction: column;
   gap: 2px;
   padding: 9px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   color: #ffffff;
   transition: color 150ms ease;
 }
@@ -617,7 +617,7 @@ video.camVideo {
 
 .rowB {
   font-size: 14px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .backLink .dwellBar {
@@ -646,7 +646,7 @@ video.camVideo {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #ffffff;
   cursor: pointer;
 }
@@ -654,7 +654,7 @@ video.camVideo {
 .leadCardTitle {
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .leadCardBody {
@@ -669,15 +669,15 @@ video.camVideo {
   right: 0;
   top: 0;
   height: 2px;
-  background: #c8d8ff;
-  box-shadow: 0 0 16px #c8d8ff;
+  background: #bfd8ff;
+  box-shadow: 0 0 16px #bfd8ff;
   animation: scan 1.2s ease-in-out infinite alternate;
 }
 
 .qr {
   width: 84px;
   height: 84px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #f8f3f1;
   color: #131826;
   display: flex;
@@ -685,15 +685,15 @@ video.camVideo {
   justify-content: center;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.1em;
 }
 
 .input {
   min-height: 56px;
   padding: 0 18px;
-  border-radius: 10px;
-  border: 1px solid transparent; /* at least 3:1 against the panel (WCAG 1.4.11) */
-  background: #232b42;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4); /* at least 3:1 against the panel (WCAG 1.4.11) */
+  background: rgba(255, 255, 255, 0.06);
   color: #ffffff;
   font: inherit;
   font-size: 17px;
@@ -707,21 +707,21 @@ video.camVideo {
 }
 
 .input[aria-invalid] {
-  border-color: transparent;
+  border-color: #f5c9d6;
 }
 
 .inputSmall {
   min-height: 48px;
-  border-color: transparent;
-  background: #232b42;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.04);
   font-size: 16px;
 }
 
 .inputLabel {
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.2em;
+  color: #a9b0c3;
 }
 
 /* ---- Hand pointer dwell ---------------------------------------------------- */
@@ -793,9 +793,9 @@ video.camVideo {
   position: relative;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.6);
+  background: rgba(19, 24, 38, 0.6);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -803,7 +803,7 @@ video.camVideo {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   cursor: pointer;
   transition: background 200ms ease;
 }
@@ -836,9 +836,9 @@ video.camVideo {
 .formCard {
   position: relative;
   box-sizing: border-box;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(19, 24, 38, 0.45);
   color: #eef0f6;
   font: inherit;
   text-align: left;
@@ -859,8 +859,8 @@ video.camVideo {
 .badgeCard[data-dwelling],
 .qrCard[data-selected],
 .qrCard[data-dwelling] {
-  border-color: transparent;
-  background: #232b42;
+  border-color: rgba(191, 216, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .badgeCard .dwellBar,
@@ -879,14 +879,14 @@ video.camVideo {
 .badgeTitle {
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .orText {
   text-align: center;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .formCard {
@@ -898,7 +898,7 @@ video.camVideo {
   margin-bottom: 8px;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .textarea {
@@ -911,9 +911,9 @@ video.camVideo {
 .submitBtn {
   min-height: 48px;
   margin-top: 6px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.6);
+  background: rgba(19, 24, 38, 0.6);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -922,7 +922,7 @@ video.camVideo {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   cursor: pointer;
 }
 
@@ -953,7 +953,7 @@ video.camVideo {
 .contactTitle {
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .contactBody {
@@ -993,7 +993,7 @@ video.camVideo {
 .confirmTitle {
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .confirmBody {
@@ -1029,7 +1029,7 @@ video.camVideo {
   position: relative;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.06em;
   line-height: 1.35;
 }
 
@@ -1046,9 +1046,9 @@ video.camVideo {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid transparent;
-  background: #1a2033;
-  color: #aeb4c6;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(19, 24, 38, 0.6);
+  color: #a9b0c3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1070,9 +1070,9 @@ video.camVideo {
   width: 340px;
   box-sizing: border-box;
   padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(13, 17, 28, 0.96);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   font-size: 12px;
   color: #d6dae6;
@@ -1092,11 +1092,11 @@ video.camVideo {
 .tipStatus {
   margin-bottom: 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.12em;
+  color: #a9b0c3;
 }
 
 .shortcutsTip dl {
@@ -1121,8 +1121,8 @@ video.camVideo {
   min-width: 14px;
   padding: 2px 6px;
   border-radius: 5px;
-  border: 1px solid transparent;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
   font: inherit;
   font-size: 11px;
   text-align: center;
@@ -1134,8 +1134,8 @@ video.camVideo {
   top: 80px;
   z-index: 6;
   font-size: 11px;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.1em;
+  color: #a9b0c3;
 }
 
 /* An uploaded model, published from the business portal as pictures. */
@@ -1181,14 +1181,14 @@ video.camVideo {
   bottom: 10px;
   width: 3px;
   border-radius: 2px;
-  background: #c8d8ff;
+  background: #bfd8ff;
   transform: scaleY(0);
   transition: transform 200ms ease;
 }
 
 .row[data-active] {
   padding-left: 14px;
-  color: #c8d8ff;
+  color: #bfd8ff;
 }
 
 .row[data-active]::before {
@@ -1219,14 +1219,14 @@ video.camVideo {
   transform: translateX(-50%);
   height: 28px;
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(242, 194, 122, 0.55);
+  border-radius: 999px;
   background: rgba(242, 194, 122, 0.14);
   display: flex;
   align-items: center;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.18em;
   gap: 10px;
   padding-right: 4px;
   color: #f2c27a;
@@ -1254,7 +1254,7 @@ video.camVideo {
 }
 
 .panelTitle[data-empty] {
-  color: #8a91a6;
+  color: #9aa0b3;
   font-weight: 400;
 }
 
@@ -1269,10 +1269,10 @@ video.camVideo {
 
 .noModel span {
   padding: 14px 22px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
   font-size: 15px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 /* ---- Hold and pinch on the model ---- */
@@ -1307,7 +1307,7 @@ video.camVideo {
   flex-direction: column;
   gap: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .partDetailLead {
@@ -1328,12 +1328,12 @@ video.camVideo {
   flex-direction: column;
   gap: 4px;
   font-size: 16px;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .partDetailLabel {
   font-size: 11px;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #aeb4c6;
 }
 
@@ -1390,7 +1390,7 @@ video.camVideo {
 .loadingSpinner {
   width: 44px;
   height: 44px;
-  border: 3px solid transparent;
+  border: 3px solid rgba(200, 216, 255, 0.2);
   border-top-color: #c8d8ff;
   border-radius: 50%;
   animation: loading-spin 900ms linear infinite;
@@ -1400,12 +1400,12 @@ video.camVideo {
   margin-top: 8px;
   font-size: 18px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
 }
 
 .loadingSub {
   font-size: 15px;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 
@@ -1417,21 +1417,21 @@ video.camVideo {
 
 /* ---- Typing without a physical keyboard: phone QR + on-screen keyboard (left of the details form) ---- */
 .input[data-active] {
-  border-color: transparent;
+  border-color: #c8d8ff;
   box-shadow: 0 0 0 3px rgba(200, 216, 255, 0.25);
 }
 
 .phoneLink {
   position: relative;
   height: 40px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px dashed rgba(200, 216, 255, 0.55);
+  border-radius: 999px;
   background: transparent;
   color: #c8d8ff;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1450,9 +1450,9 @@ video.camVideo {
   height: 592px;
   box-sizing: border-box;
   padding: 16px 18px 18px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: #1a2033;
+  border: 1px solid rgba(200, 216, 255, 0.35);
+  border-radius: 24px;
+  background: #171c2f;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -1465,14 +1465,14 @@ video.camVideo {
   gap: 16px;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .phoneQr {
   flex: none;
   width: 112px;
   height: 112px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #ffffff;
   padding: 6px;
   box-sizing: border-box;
@@ -1490,12 +1490,12 @@ video.camVideo {
   gap: 4px;
   font-size: 15px;
   line-height: 1.35;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .phoneText b {
   font-size: 14px;
-  letter-spacing: normal;
+  letter-spacing: 0.18em;
   color: #eef1f8;
 }
 
@@ -1510,7 +1510,7 @@ video.camVideo {
   align-items: center;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   color: #c8d8ff;
 }
 
@@ -1518,7 +1518,7 @@ video.camVideo {
   position: relative;
   width: 34px;
   height: 34px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
   background: transparent;
   color: #eef1f8;
@@ -1543,7 +1543,7 @@ video.camVideo {
 .suggestEmpty {
   align-self: center;
   font-size: 13px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .keyRows {
@@ -1569,9 +1569,9 @@ video.camVideo {
   min-width: 0;
   min-height: 42px;
   padding: 0 4px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 10px;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.06);
   color: #eef1f8;
   font: inherit;
   font-size: 18px;
@@ -1581,7 +1581,7 @@ video.camVideo {
 }
 
 .key[data-accent] {
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.5);
   color: #c8d8ff;
   font-size: 15px;
 }
@@ -1589,7 +1589,7 @@ video.camVideo {
 .key:hover,
 .key[data-dwelling] {
   background: rgba(200, 216, 255, 0.14);
-  border-color: transparent;
+  border-color: #c8d8ff;
 }
 
 .key:active {
@@ -1632,7 +1632,7 @@ video.camVideo {
 
 /* Phone typing isn't set up on this deployment: the row stays, greyed, so the option is never just missing. */
 .phoneRow[data-off] .phoneQr {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.08);
   width: 72px;
   height: 72px;
 }
@@ -1645,8 +1645,8 @@ video.camVideo {
   width: calc(100% + 16px);
   margin: -4px -8px;
   padding: 3px 7px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: 1px dashed rgba(191, 216, 255, 0.28);
+  border-radius: 8px;
   background: transparent;
   font-family: inherit;
   letter-spacing: inherit;
@@ -1681,7 +1681,7 @@ video.camVideo {
   font-size: 14px;
   font-weight: 400;
   line-height: 1.35;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .editText::placeholder {
@@ -1689,13 +1689,13 @@ video.camVideo {
 }
 
 .editText:hover {
-  border-color: transparent;
+  border-color: rgba(191, 216, 255, 0.55);
 }
 
 .editText:focus {
   outline: none;
   border-style: solid;
-  border-color: transparent;
+  border-color: #bfd8ff;
   background: rgba(191, 216, 255, 0.07);
 }
 
@@ -1724,7 +1724,7 @@ video.camVideo {
 .editRow .editRemove:hover,
 .editRow .editRemove:focus-visible {
   color: #ffffff;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .rows .editAdd,
@@ -1732,13 +1732,13 @@ video.camVideo {
   align-self: flex-start;
   margin-top: 10px;
   padding: 8px 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px dashed rgba(191, 216, 255, 0.5);
+  border-radius: 999px;
   background: transparent;
   font: inherit;
   font-size: 13px;
-  letter-spacing: normal;
-  color: #c8d8ff;
+  letter-spacing: 0.08em;
+  color: #bfd8ff;
   cursor: pointer;
 }
 
@@ -1757,8 +1757,8 @@ video.camVideo {
   transform: translateX(-50%);
   min-height: 48px;
   padding: 0 26px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.7);
   background: rgba(191, 216, 255, 0.1);
   color: #ffffff;
   display: flex;
@@ -1767,7 +1767,7 @@ video.camVideo {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1784,29 +1784,29 @@ video.camVideo {
   min-height: 40px;
   margin-top: 4px;
   padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   background: transparent;
   color: #dfe6f5;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.18em;
   cursor: pointer;
 }
 
 .stage .specsLink:hover,
 .stage .specsLink[data-dwelling] {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 /* Overview: the product's name, then its blocks. */
 .productName {
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #c8d8ff;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #bfd8ff;
 }
 
 .blocks {
@@ -1830,13 +1830,13 @@ video.camVideo {
 /* A selling point: a short accent bar beside it. */
 .block[data-type="feature"] {
   padding-left: 14px;
-  border-left: 2px solid rgba(255, 255, 255, 0.06);
+  border-left: 2px solid rgba(191, 216, 255, 0.55);
 }
 
 .blockDesc {
   font-size: 17px;
   line-height: 1.45;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .blockText {
@@ -1861,13 +1861,13 @@ video.camVideo {
   justify-content: space-between;
   gap: 16px;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-top: -6px;
 }
 
 .blockSpecName {
   font-size: 14px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .blockSpecValue {
@@ -1882,17 +1882,17 @@ video.camVideo {
   margin-top: 4px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.22em;
+  color: #a9b0c3;
 }
 
 /* ---- Editing the Overview's blocks in place (business portal preview only) ---- */
 .productName.editText {
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #c8d8ff;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #bfd8ff;
 }
 
 .blocks .panelTitle.editText {
@@ -1903,7 +1903,7 @@ video.camVideo {
 .blockDesc.editText {
   font-size: 17px;
   line-height: 1.45;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .blockText.editText {
@@ -1920,7 +1920,7 @@ video.camVideo {
 
 .blockSpecName.editText {
   font-size: 14px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .blockSpecValue.editText {
@@ -1946,8 +1946,8 @@ video.camVideo {
   align-items: center;
   gap: 2px;
   padding: 2px 4px 2px 10px;
-  border-radius: 6px;
-  background: #2e3854;
+  border-radius: 8px;
+  background: #2a3350;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
@@ -1960,9 +1960,9 @@ video.camVideo {
   margin-right: 6px;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #aeb4c6;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a9b0c3;
 }
 
 .editBlock .blockTools button {
@@ -1986,7 +1986,7 @@ video.camVideo {
 
 .editBlock .blockTools button:hover:not(:disabled),
 .editBlock .blockTools button:focus-visible {
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .editBlock .blockTools button:disabled {
@@ -2011,8 +2011,8 @@ video.camVideo {
   z-index: 3;
   min-width: 190px;
   padding: 6px;
-  border-radius: 10px;
-  background: #2e3854;
+  border-radius: 12px;
+  background: #2a3350;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -2021,7 +2021,7 @@ video.camVideo {
 .addBlock .addMenu button {
   padding: 9px 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   font: inherit;
   font-size: 14px;
@@ -2041,7 +2041,7 @@ video.camVideo {
   left: 700px;
   right: 60px;
   z-index: 5;
-  border-top: 2px solid rgba(255, 255, 255, 0.06);
+  border-top: 2px dashed #ff9d7a;
   pointer-events: none;
 }
 
@@ -2067,9 +2067,9 @@ video.camVideo {
   height: 60px;
   padding: 6px;
   gap: 6px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.22);
+  background: rgba(19, 24, 38, 0.72);
 }
 
 .hubActions .pillBtn {
@@ -2080,7 +2080,7 @@ video.camVideo {
   gap: 10px;
   border-color: transparent;
   background: transparent;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 .hubActions .pillBtn:hover,
@@ -2179,9 +2179,9 @@ video.camVideo {
   max-height: 40%;
   overflow-y: auto;
   padding: 10px 18px;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(19, 24, 38, 0.92);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -2201,9 +2201,9 @@ video.camVideo {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.55);
 }
 
 .hubTab {
@@ -2212,13 +2212,13 @@ video.camVideo {
   height: 40px;
   padding: 0 22px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
-  color: #aeb4c6;
+  color: #b9c0d3;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   cursor: pointer;
 }
 
@@ -2240,7 +2240,7 @@ video.camVideo {
   max-width: 760px;
   white-space: nowrap;
   font-size: 13px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .hubHint b {
@@ -2250,7 +2250,7 @@ video.camVideo {
 
 .hubHint svg {
   flex: none;
-  color: #c8d8ff;
+  color: #bfd8ff;
 }
 
 /* Back and forward: the same size, on one line, in the same place on every page. */
@@ -2265,14 +2265,14 @@ video.camVideo {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(191, 216, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.6);
   color: #ffffff;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.2em;
   overflow: hidden;
   cursor: pointer;
 }
@@ -2300,7 +2300,7 @@ video.camVideo {
 .partDetailHint {
   margin-top: 6px;
   font-size: 13px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 /* ---- Overview: the product in the middle ---- */
@@ -2339,7 +2339,7 @@ video.camVideo {
 
 .ovHead .blockDesc {
   font-size: 15px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .ovCol {
@@ -2368,7 +2368,7 @@ video.camVideo {
   width: 100%;
   padding: 11px 0;
   border-left: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ovCol > :first-child {
@@ -2388,7 +2388,7 @@ video.camVideo {
 .ovCol .rowB,
 .ovCol .blockSpecValue {
   font-size: 14px;
-  color: #aeb4c6;
+  color: #a9b0c3;
 }
 
 .ovLeft .editBlock textarea,
@@ -2446,7 +2446,7 @@ video.camVideo {
   text-align: center;
   font-size: 26px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
 }
 
 .reachChoices {
@@ -2469,9 +2469,9 @@ video.camVideo {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: #232b42;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.04);
   color: #ffffff;
   font: inherit;
   text-align: left;
@@ -2482,13 +2482,13 @@ video.camVideo {
 .reachCard svg {
   width: 28px;
   height: 28px;
-  color: #c8d8ff;
+  color: #bfd8ff;
 }
 
 .reachCard:hover,
 .reachCard[data-dwelling] {
-  border-color: transparent;
-  background: #232b42;
+  border-color: rgba(191, 216, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 /* Editing the Overview in the business preview: the headline and description stay centred and full width. */
@@ -2509,7 +2509,7 @@ video.camVideo {
   height: 26px;
   padding: 0 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #f2c27a;
   color: #1b2036;
   display: flex;
@@ -2518,7 +2518,7 @@ video.camVideo {
   font: inherit;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.14em;
   cursor: pointer;
 }
 
@@ -2608,9 +2608,9 @@ video.camVideo {
   z-index: 6;
   height: 36px;
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(19, 24, 38, 0.92);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -2621,14 +2621,14 @@ video.camVideo {
 }
 
 .canvasFooterPill:hover {
-  border-color: transparent;
+  border-color: rgba(200, 216, 255, 0.55);
 }
 
 .footerToggle,
 .footerHide {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.08em;
   color: #c8d8ff;
 }
 
@@ -2638,7 +2638,7 @@ video.camVideo {
   flex: none;
   padding: 4px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -2659,18 +2659,18 @@ video.camVideo {
 .footerNew {
   height: 18px;
   padding: 0 7px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #f2c27a;
   color: #1b2036;
   display: inline-flex;
   align-items: center;
   font-size: 10px !important;
   font-weight: 700;
-  letter-spacing: normal;
+  letter-spacing: 0.12em;
 }
 
 .canvasFooterPill[data-changed] {
-  border-color: transparent;
+  border-color: rgba(242, 194, 122, 0.7);
   animation: footerPulse 1.6s ease-in-out 3;
 }
 
@@ -2707,7 +2707,7 @@ video.camVideo {
   margin: 0;
   padding: 14px 0;
   border-left: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   gap: 4px;
 }
 
@@ -2767,8 +2767,8 @@ video.camVideo {
   margin: -4px -8px;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: inherit;
 }
 
@@ -2782,7 +2782,7 @@ video.camVideo {
 
 .navGhost {
   border-style: dashed;
-  border-color: transparent;
+  border-color: rgba(191, 216, 255, 0.35);
   background: transparent;
   color: rgba(255, 255, 255, 0.45);
   pointer-events: none;
@@ -2797,7 +2797,7 @@ video.camVideo {
   z-index: 3;
   margin-top: 4px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #f2c27a;
   color: #1b1f30;
   font-size: 13px;
@@ -2808,7 +2808,7 @@ video.camVideo {
 
 .addBlock .editAdd:disabled {
   border-style: solid;
-  border-color: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.4);
   cursor: default;
 }
@@ -2846,8 +2846,8 @@ video.camVideo {
 .bigEditBackdrop {
   position: fixed;
   z-index: 999;
-  border-radius: 10px;
-  background: #1a2033;
+  border-radius: 12px;
+  background: rgba(8, 11, 20, 0.55);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: bigEditFade 160ms ease-out both;
@@ -2860,7 +2860,7 @@ video.camVideo {
 /* The small box whose text is being typed in the larger one. */
 .editText[data-big-open] {
   border-style: solid;
-  border-color: transparent;
+  border-color: #bfd8ff;
   background: rgba(191, 216, 255, 0.1);
 }
 
@@ -2871,11 +2871,11 @@ video.camVideo {
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(191, 216, 255, 0.5);
+  border-radius: 14px;
+  background: #1b2036;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
-  font-family: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
   color: #eef1f8;
 }
 
@@ -2885,9 +2885,9 @@ video.camVideo {
   gap: 12px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #8a91a6;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9aa0b3;
 }
 
 .bigEditCount {
@@ -2903,9 +2903,9 @@ video.camVideo {
   box-sizing: border-box;
   min-height: 84px;
   padding: 10px 12px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 10px;
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.05);
   font: inherit;
   font-size: 18px;
   line-height: 1.45;
@@ -2915,18 +2915,18 @@ video.camVideo {
 
 .bigEditText:focus {
   outline: none;
-  border-color: transparent;
+  border-color: #bfd8ff;
 }
 
 .bigEditHint {
   font-size: 12px;
-  color: #8a91a6;
+  color: #9aa0b3;
 }
 
 .bigEditTip {
   align-self: flex-start;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #f2c27a;
   font-size: 13px;
   font-weight: 600;
@@ -2951,25 +2951,25 @@ video.camVideo {
   z-index: 7;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(19, 24, 38, 0.92);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: 0.06em;
   color: #dfe6f5;
   cursor: pointer;
 }
 
 .canvas > .fullBtn:hover {
-  background: #2e3854;
+  background: #2a3350;
 }
 
 /* + Add part / spec with no room left above the Next button. */
 .editAdd:disabled {
   border-style: solid;
-  border-color: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.4);
   cursor: default;
 }
@@ -2986,13 +2986,13 @@ video.camVideo {
   height: 30px;
   padding: 0 16px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #c8d8ff;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: #1b2036;
   cursor: pointer;
 }
@@ -3096,8 +3096,8 @@ video.camVideo {
 .attractKicker {
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: normal;
-  color: #c8d8ff;
+  letter-spacing: 0.24em;
+  color: #bfd8ff;
 }
 
 .attractTitle {
@@ -3121,7 +3121,7 @@ video.camVideo {
   max-width: 460px;
   font-size: 21px;
   line-height: 1.4;
-  color: #c3c9da;
+  color: #c9cfdd;
   animation-delay: 380ms;
 }
 
@@ -3139,7 +3139,7 @@ video.camVideo {
   justify-content: space-between;
   gap: 24px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(191, 216, 255, 0.18);
   animation: attract-in 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 
@@ -3152,7 +3152,7 @@ video.camVideo {
 .attractSpec dd {
   margin: 0;
   font-size: 18px;
-  color: #c8d8ff;
+  color: #bfd8ff;
   text-align: right;
 }
 
@@ -3171,13 +3171,13 @@ video.camVideo {
   align-items: center;
   gap: 14px;
   padding: 10px 28px 10px 18px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border-radius: 999px;
+  border: 1px solid rgba(191, 216, 255, 0.5);
+  background: rgba(19, 24, 38, 0.8);
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   white-space: nowrap;
   color: #ffffff;
   pointer-events: none;
@@ -3195,7 +3195,7 @@ video.camVideo {
 }
 
 .attractBeckon[data-raising] {
-  border-color: transparent;
+  border-color: #bfd8ff;
 }
 
 .attractBeckon[data-raising] .beckonFill {
@@ -3219,7 +3219,7 @@ video.camVideo {
 
 .personIcon {
   flex: none;
-  color: #c8d8ff;
+  color: #bfd8ff;
 }
 
 .personArm {
@@ -3280,8 +3280,8 @@ video.camVideo {
   transform: translateX(-50%);
   gap: 4px;
   padding: 4px;
-  border: 1px solid transparent;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 17, 30, 0.55);
 }
 
 .hub .hubTabs .hubTab {
@@ -3290,12 +3290,12 @@ video.camVideo {
   padding: 0 12px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: normal;
-  color: #aeb4c6;
+  letter-spacing: 0.18em;
+  color: #a7aec6;
 }
 
 .hub .hubTabs .hubTab[data-current] {
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
 }
 
@@ -3311,23 +3311,23 @@ video.camVideo {
   gap: 0;
   align-items: center;
   transform: translateX(-50%);
-  border: 1px solid transparent;
-  background: #1a2033;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 17, 30, 0.55);
 }
 
 .stage .hubActions .pillBtn {
   height: 100%;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: normal;
-  border-radius: 10px;
+  letter-spacing: 0.18em;
+  border-radius: 999px;
 }
 
 .stage .hubActions .pillBtn + .pillBtn::before {
   left: 0;
   top: 19px;
   bottom: 19px;
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* The hand instructions sit just above the page tabs, under the Back / Next buttons. */
@@ -3379,8 +3379,8 @@ video.camVideo {
   height: 52px;
   padding: 0 22px;
   gap: 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
   background: none;
   color: #ffffff;
   font-size: 13px;
@@ -3390,7 +3390,7 @@ video.camVideo {
 
 .stage .hubActions .pillBtn:hover,
 .stage .hubActions .pillBtn[data-dwelling] {
-  background: #232b42;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .stage .hubActions .pillBtn svg {
@@ -3405,17 +3405,17 @@ video.camVideo {
 /* The page tabs: a little taller and darker. */
 .hub .hubTabs {
   height: 60px;
-  border-color: transparent;
-  background: #1a2033;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(14, 17, 30, 0.7);
 }
 
 .hub .hubTabs .hubTab {
   height: 50px;
-  color: #c3c9da;
+  color: #c3c9dd;
 }
 
 .hub .hubTabs .hubTab[data-current] {
-  background: #2e3854;
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
@@ -3426,8 +3426,8 @@ video.camVideo {
   box-sizing: border-box;
   padding: 0 18px;
   gap: 10px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 180, 255, 0.4);
   background: rgba(159, 180, 255, 0.12);
   font-size: 15px;
   color: #d4dbf2;
@@ -3458,7 +3458,7 @@ video.camVideo {
 
 .hub .overview .ovHead .blockDesc {
   font-size: 16px;
-  color: #aeb4c6;
+  color: #a7aec6;
 }
 
 .hub .overview .ovCol {
@@ -3492,7 +3492,7 @@ video.camVideo {
 .hub .overview .ovCol .rowB,
 .hub .overview .ovCol .blockSpecValue {
   font-size: 14px;
-  color: #aeb4c6;
+  color: #a7aec6;
 }
 
 /* The hand instructions along the top: one short line, centred on the page (in line with the headline and the
@@ -3576,7 +3576,7 @@ video.camVideo {
   height: 209px;
   box-sizing: border-box;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #ffffff;
 }
 
@@ -3608,7 +3608,7 @@ video.camVideo {
   height: 52px;
   box-sizing: border-box;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #ffffff;
 }
 
@@ -3618,12 +3618,12 @@ video.camVideo {
   gap: 2px;
   font-size: 13px;
   line-height: 1.3;
-  color: #c3c9da;
+  color: #c9cfdd;
 }
 
 .phoneInlineText b {
   font-size: 12px;
-  letter-spacing: normal;
+  letter-spacing: 0.16em;
   color: #c8d8ff;
 }
 
@@ -3653,249 +3653,4 @@ video.camVideo {
   place-items: center;
   padding: 0;
   line-height: 0;
-}
-
-/* ======================================================================================================================
-   Design system v2 (Playform 2 foundations + components)
-   Tone separates, lines don't: surfaces step up in lightness (sunken #0E121D · base #131826 · 1 #1A2033 · 2 #232B42 ·
-   3 #2E3854), no strokes except the 2 px accent focus ring. One accent per screen: periwinkle fills the single next
-   step; everything else is tonal or plain text. Sentence case; IBM Plex Mono only for small quiet kickers.
-   Radius: 6 chips · 10 buttons / fields · 16 cards. Flat ground: no grid or glow behind the model.
-   ==================================================================================================================== */
-.stage {
-  background-color: #131826;
-  background-image: none;
-  color: #eef1f8;
-}
-
-.frame {
-  display: none;
-}
-
-/* Kickers: the one small, quiet label style. */
-.stage .eyebrow,
-.stage .panelKicker,
-.stage .partDetailLabel {
-  font-family: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 13px;
-  font-weight: 400;
-  color: #8a91a6;
-}
-
-/* Camera view and model well: the sunken surface. */
-.stage .cam {
-  border: none;
-  background: #0e121d;
-}
-
-/* Primary: the one next step on a screen (Explore the parts, Key specs, Submit). */
-.stage .navForward,
-.stage .exploreBtn,
-.stage .submitBtn {
-  height: 56px;
-  padding: 0 28px;
-  border: none;
-  border-radius: 10px;
-  background: #c8d8ff;
-  color: #131826;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: normal;
-}
-
-.stage .navForward:hover,
-.stage .navForward[data-dwelling],
-.stage .exploreBtn:hover,
-.stage .exploreBtn[data-dwelling],
-.stage .submitBtn:hover,
-.stage .submitBtn[data-dwelling] {
-  background: #dbe5ff;
-}
-
-/* Tertiary: Back is plain text. */
-.stage .navBack,
-.stage .backLink {
-  height: 56px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #aeb4c6;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: normal;
-  justify-content: flex-start;
-}
-
-.stage .navBack:hover,
-.stage .navBack[data-dwelling] {
-  background: #232b42;
-  color: #eef1f8;
-}
-
-/* Secondary: tonal (the follow-up buttons, pill buttons on the follow-up screens). */
-.stage .pillBtn,
-.stage .hubActions .pillBtn {
-  height: 52px;
-  padding: 0 20px;
-  border: none;
-  border-radius: 10px;
-  background: #232b42;
-  color: #eef1f8;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: normal;
-}
-
-.stage .pillBtn:hover,
-.stage .pillBtn[data-dwelling],
-.stage .hubActions .pillBtn:hover,
-.stage .hubActions .pillBtn[data-dwelling] {
-  background: #2e3854;
-}
-
-/* Page tabs: a tonal track, the current tab one step lighter. */
-.hub .hubTabs {
-  height: 56px;
-  padding: 4px;
-  gap: 4px;
-  border: none;
-  border-radius: 12px;
-  background: #1a2033;
-}
-
-.hub .hubTabs .hubTab {
-  height: 48px;
-  border-radius: 9px;
-  color: #aeb4c6;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: normal;
-}
-
-.hub .hubTabs .hubTab[data-current] {
-  background: #2e3854;
-  color: #eef1f8;
-}
-
-/* Hand hint: accent tint, no outline. */
-.hub .hubHint {
-  height: 44px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 10px;
-  background: rgba(200, 216, 255, 0.12);
-  color: #c8d8ff;
-  font-size: 15px;
-}
-
-.hub .hubHint b {
-  font-weight: 500;
-  color: #c8d8ff;
-}
-
-/* Cards: surface 1, 16 radius, no stroke. */
-.stage .reachCard,
-.stage .badgeCard,
-.stage .qrCard,
-.stage .formCard {
-  border: none;
-  border-radius: 16px;
-  background: #1a2033;
-}
-
-.stage .reachCard:hover,
-.stage .reachCard[data-dwelling],
-.stage .badgeCard[data-dwelling],
-.stage .qrCard[data-dwelling] {
-  background: #232b42;
-}
-
-.stage .reachCard .leadCardTitle,
-.stage .badgeTitle,
-.stage .formHeading,
-.stage .contactTitle,
-.stage .reachTitle {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: normal;
-  color: #eef1f8;
-}
-
-/* Fields: surface 2; the focus ring is the only stroke. */
-.stage .leadCardTitle,
-.stage .inputLabel {
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: normal;
-  color: #aeb4c6;
-}
-
-.stage .input {
-  border: none;
-  border-radius: 10px;
-  background: #232b42;
-  color: #eef1f8;
-}
-
-.stage .input::placeholder {
-  color: #8a91a6;
-}
-
-.stage .input[data-active],
-.stage .input:focus-visible {
-  outline: none;
-  background: #2e3854;
-  box-shadow: 0 0 0 2px #c8d8ff;
-}
-
-/* Keyboard: a dialog-like surface 3 panel, keys tonal. */
-.stage .typingPanel {
-  border: none;
-  border-radius: 16px;
-  background: #2e3854;
-  box-shadow: 0 24px 48px rgba(5, 8, 16, 0.5);
-}
-
-.stage .key {
-  border: none;
-  border-radius: 10px;
-  background: #232b42;
-}
-
-.stage .key[data-accent] {
-  background: #1a2033;
-  color: #c8d8ff;
-}
-
-.stage .key:hover,
-.stage .key[data-dwelling] {
-  background: #3a4566;
-}
-
-/* Icon buttons: 44 round, tonal. */
-.stage .typingClose {
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 22px;
-  background: #232b42;
-}
-
-/* QR codes keep their white quiet zone, with the 6-step radius. */
-.stage .contactQr {
-  border-radius: 16px;
-}
-
-/* The invitation on the idle show and the preview tag: tonal, not outlined pills. */
-.stage .previewTag {
-  border: none;
-  border-radius: 10px;
-  background: rgba(242, 194, 122, 0.14);
-}
-
-.stage .qrCard .leadCardTitle {
-  font-size: 22px;
-  font-weight: 600;
-  color: #eef1f8;
 }

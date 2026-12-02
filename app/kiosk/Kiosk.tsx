@@ -18,7 +18,7 @@ import { kioskBooth, loadBuiltinDemo, matchPart, loadPreviewDemo, loadPublishedD
 const EMPTY_PREVIEW: PublishedDemo = { version: 1, preview: true, publishedAt: "", productName: "", sections: [], mappings: [] };
 import TeachSwipes, { type TeachResult, type TeachSink } from "./TeachSwipes";
 
-const ACCENT = "#C8D8FF";
+const ACCENT = "#BFD8FF";
 const STAGE_W = 1280;
 const STAGE_H = 720;
 
@@ -858,8 +858,8 @@ export default function Kiosk() {
         pinchStep(s.pinch[1], hand.other.landmarks, hand.other.palmX, hand.other.palmY, hand.aspect, now, s.x, s.y, s.zoomed, false, fire);
       } else if (now - s.otherSeen > OTHER_LOST_MS) s.pinch[1] = newPinch();
       if (dbg.on) {
-        const o = hand.other ? `2ND HAND: ZOOM · SPREAD ${s.pinch[1].spread.toFixed(1)}` : hand.otherIgnored ? `2ND HAND IGNORED (${hand.otherIgnored === "far" ? "Too far apart" : "Size differs"})` : "2nd hand: none";
-        const text = `POINT · ${dbg.stats} · SPREAD ${s.pinch[0].spread.toFixed(1)} · ${o}${s.zoomed ? " · Zoomed" : ""}`;
+        const o = hand.other ? `2ND HAND: ZOOM · SPREAD ${s.pinch[1].spread.toFixed(1)}` : hand.otherIgnored ? `2ND HAND IGNORED (${hand.otherIgnored === "far" ? "TOO FAR APART" : "SIZE DIFFERS"})` : "2ND HAND: NONE";
+        const text = `POINT · ${dbg.stats} · SPREAD ${s.pinch[0].spread.toFixed(1)} · ${o}${s.zoomed ? " · ZOOMED" : ""}`;
         if (text !== dbg.text) {
           dbg.text = text;
           setDebug(text);
@@ -1174,31 +1174,31 @@ export default function Kiosk() {
   const tip = camOk && handVisible && edge ? EDGE_TIPS[edge] : null;
   const guide = !present
     ? {
-        title: camOk ? "Raise a hand to start" : "Touch a topic to start",
+        title: camOk ? "RAISE A HAND TO START" : "TOUCH A TOPIC TO START",
         sub: "Pick what you want to know, in any order",
       }
     : !camOk
-      ? { title: "Touch a button", sub: "The tabs below open the other pages" }
+      ? { title: "TOUCH A BUTTON", sub: "The tabs below open the other pages" }
       : swipeMode
-        ? { title: "Swipe left to explore", sub: "Right goes back · up or down through parts" }
-        : { title: "Hover on a button to press it", sub: "The tabs below open the other pages" };
+        ? { title: "SWIPE LEFT TO EXPLORE", sub: "Right goes back · up or down through parts" }
+        : { title: "HOVER ON A BUTTON TO PRESS IT", sub: "The tabs below open the other pages" };
 
   // In Explore the parts (Parts, Key specs), tell visitors the rows respond.
   const partTopic = present && PART_TOPICS.has(TOPICS[topic].id);
   const rowGuide = !partTopic
     ? guide
     : !camOk
-      ? { title: "Spread two fingers on a piece to zoom", sub: TOPICS[topic].id === "how" ? "Pinch them together, or scroll down, to zoom back out · or tap a row to see its piece" : "Pinch them together, or scroll down, to zoom back out" }
+      ? { title: "SPREAD TWO FINGERS ON A PIECE TO ZOOM", sub: TOPICS[topic].id === "how" ? "Pinch them together, or scroll down, to zoom back out · or tap a row to see its piece" : "Pinch them together, or scroll down, to zoom back out" }
       : swipeMode
-        ? { title: handVisible ? "Swipe up or down through parts" : "Raise a hand, then swipe", sub: "Swipe right to go back" }
-        : { title: "Spread fingers on a piece to zoom", sub: TOPICS[topic].id === "how" ? "Pinch them together to zoom back out · or hold a hand over a row to see its piece" : "Pinch them together to zoom back out" };
+        ? { title: handVisible ? "SWIPE UP OR DOWN THROUGH PARTS" : "RAISE A HAND, THEN SWIPE", sub: "Swipe right to go back" }
+        : { title: "SPREAD FINGERS ON A PIECE TO ZOOM", sub: TOPICS[topic].id === "how" ? "Pinch them together to zoom back out · or hold a hand over a row to see its piece" : "Pinch them together to zoom back out" };
   // On a part: tell the visitor about the pinch, and how to get back out of a zoom.
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "Pinch and hold to zoom out", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH AND HOLD TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
-        ? { title: "Spread fingers to zoom in", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
+        ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
   const hubGuide = pinchGuide ?? rowGuide;
   // The camera view carries the hand instruction (in place of a separate pill): one short line, or a nudge when the
@@ -1220,7 +1220,7 @@ export default function Kiosk() {
             PREVIEW · NOT PUBLISHED
             <button type="button" className={styles.previewExit} onClick={exitPreview} title="Close this preview and go back to editing">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-              Exit preview
+              EXIT PREVIEW
             </button>
           </div>
         )}
@@ -1228,7 +1228,7 @@ export default function Kiosk() {
         {loading && (
           <div className={styles.loadingScreen} role="status" aria-live="polite">
             <span className={styles.loadingSpinner} aria-hidden="true" />
-            <span className={styles.loadingTitle}>Loading the demo</span>
+            <span className={styles.loadingTitle}>LOADING THE DEMO</span>
             <span className={styles.loadingSub}>{demoLoaded ? "Bringing in the 3D model…" : "One moment…"}</span>
           </div>
         )}
@@ -1312,7 +1312,7 @@ export default function Kiosk() {
           {teaching && (
             <>
               <div className={styles.camGuide} />
-              <div className={styles.camGuideLabel}>Keep your hand inside the box</div>
+              <div className={styles.camGuideLabel}>KEEP YOUR HAND INSIDE THE BOX</div>
             </>
           )}
         </div>
@@ -1333,7 +1333,7 @@ export default function Kiosk() {
             <svg width="64" height="64" viewBox="-32 -32 64 64">
               <circle r="9" fill={ACCENT} />
               <circle r="22" fill="none" stroke={ACCENT} strokeWidth="3" className={styles.cursorRing} />
-              <circle r="22" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" strokeDasharray="138.3" className={styles.cursorDwell} />
+              <circle r="22" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeDasharray="138.3" className={styles.cursorDwell} />
             </svg>
           </div>
         </>
