@@ -80,7 +80,7 @@ const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
-const REVIEW_TOP = 108; // just under the title, so the preview can span to the progress bar's right edge
+const REVIEW_TOP = 76; // just under the progress bar and the top-right buttons, so the preview can span to the progress bar's right edge
 const MAX_STAGE_W = 1640;
 const PAGE_X = 80; // side margin on every setup step
 const PAGE_BOTTOM = 24; // the footer buttons end here on every step
@@ -1193,8 +1193,6 @@ export default function BusinessPage() {
           <div className={styles.reviewCanvas} style={{ top: reviewTop(brandW), left: stageW - PAGE_X - brandW }}>
             {livePreview("what", brandW, () => go({ name: "a-edit", id: "overview" }), undefined, {
               measure: false,
-              footerSummary: <span className={styles.footerNote}>About this screen</span>,
-              footer: <p className={styles.footerNote}>Your design system on the Overview. Every page, the follow-up screens and the idle show use it too: open them from the pages list, or press Preview.</p>,
             })}
           </div>
           <Foot
@@ -1255,56 +1253,40 @@ export default function BusinessPage() {
             bigEdit: true,
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
-            // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
-            footerSummary: view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
+          })}
+          {/* What this page still needs: just under the preview, not over it. */}
+          {(view === "overview" || view === "how" || view === "specs") && status !== "good" && (
+            <div className={styles.previewNotes} role="status">
               <span className={styles.footerStatus}>
                 <StatusLabel status={status} />
                 {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
               </span>
-            ),
-            // What the notes say: when it changes, the folded pill flags it (NEW) until it's opened.
-            footerKey: status === "good" ? "good" : [status, ...notes, ...aiNotes.map((x) => x.id)].join("|"),
-            footer:
-              view === "idle" ? (
-                <p className={styles.footerNote}>What the kiosk plays when nobody is there: Overview, Parts and Key specs, 5 s each, from the same content you edit.</p>
-              ) : followUp ? (
-                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
-              ) : (
+            {(() => {
+              // Every note, then one at a time: Next shows the next one without checking this one off.
+              const items: ReactNode[] = [
+                ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
+                ...aiNotes.map((x) => (
+                  <p key={x.id} className={styles.footerNote}>
+                    <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
+                    <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
+                  </p>
+                )),
+              ];
+              if (items.length <= 1) return items;
+              const at = ((noteAt % items.length) + items.length) % items.length;
+              return (
                 <>
-                  <span className={styles.footerStatus}>
-                    <StatusLabel status={status} />
-                    {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
-                  </span>
-                  <div className={styles.footerNotes}>
-                    {(() => {
-                      // Every note, then one at a time: Next shows the next one without checking this one off.
-                      const items: ReactNode[] = [
-                        ...notes.map((t) => <p key={t} className={styles.footerNote}>{t}</p>),
-                        ...aiNotes.map((x) => (
-                          <p key={x.id} className={styles.footerNote}>
-                            <b>From the AI ({x.label}):</b> {x.reviewNote || "check this against your product doc."}{" "}
-                            <button type="button" className={styles.textLink} onClick={() => updateSection(x.id, (y) => ({ ...y, needsReview: false }))}>Mark as checked</button>
-                          </p>
-                        )),
-                      ];
-                      if (items.length <= 1) return items;
-                      const at = ((noteAt % items.length) + items.length) % items.length;
-                      return (
-                        <>
-                          {items[at]}
-                          <div className={styles.notePager}>
-                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
-                            <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
-                            <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
-                          </div>
-                        </>
-                      );
-                    })()}
-                    {status === "good" && <p className={styles.footerNote}>{view === "overview" ? "Ready. Click any text to change it; hover a point for its tools; + Add a point adds another." : "Ready. Click any text to change it."}</p>}
+                  {items[at]}
+                  <div className={styles.notePager}>
+                    <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at - 1)} aria-label="Previous note">‹</button>
+                    <span className={styles.notePagerCount}>{at + 1} of {items.length}</span>
+                    <button type="button" className={styles.notePagerBtn} onClick={() => setNoteAt(at + 1)} aria-label="Next note">›</button>
                   </div>
                 </>
-              ),
-          })}
+              );
+            })()}
+            </div>
+          )}
           {busy && (
             <div className={styles.previewBusy}>
               <span className={styles.spinner} />

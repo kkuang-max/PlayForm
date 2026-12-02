@@ -1,14 +1,17 @@
 "use client";
 
-// Design system: the business uploads its own design system (JSON design tokens or a CSS file of variables) and the
-// kiosk takes on its colours, font and corners, in the preview beside this panel, in Try it and on the published kiosk.
-// What was read can be changed here by hand; Reset goes back to Playform's look.
+// Design system: the business uploads its own design system and the kiosk takes on its colours, font and corners, in
+// the preview beside this panel, in Try it and on the published kiosk. Clean JSON tokens and CSS variables are read
+// right here; anything else (a PDF brand guide, a screenshot, other token formats), or a file that doesn't name its
+// colours clearly, is read by the AI (/api/read-design-system). What was read can be changed by hand; Reset goes back
+// to Playform's look.
 
 import { useState } from "react";
 import { DEFAULT_THEME, parseDesignSystem, safeTheme, THEME_FIELDS, toHex, type Corners, type KioskTheme } from "@/lib/theme";
 import styles from "./business.module.css";
 
-const ACCEPT = ".json,.css,.tokens,.txt,application/json,text/css";
+const ACCEPT = ".json,.css,.scss,.less,.tokens,.txt,.md,.svg,.html,.pdf,.png,.jpg,.jpeg,.webp,application/json,text/css,application/pdf,image/*";
+const TEXT_FILE = /\.(json|css|scss|less|tokens|txt|md|svg|html?)$/i;
 const FONTS = ["Inter", "Roboto", "Open Sans", "Lato", "Montserrat", "Poppins", "Source Sans 3", "IBM Plex Sans", "Work Sans", "DM Sans", "Manrope", "Nunito Sans", "Space Grotesk", "Plus Jakarta Sans", "Raleway", "Rubik", "Outfit", "Barlow"];
 const CORNERS: { id: Corners; label: string }[] = [
   { id: "round", label: "Round" },
@@ -18,42 +21,63 @@ const CORNERS: { id: Corners; label: string }[] = [
 
 export default function BrandPanel(props: { theme: KioskTheme | undefined; onChange: (theme: KioskTheme | undefined) => void; onBack: () => void; footer?: React.ReactNode }) {
   const theme = { ...DEFAULT_THEME, ...props.theme };
-  const [read, setRead] = useState<{ file: string; found: string[]; colours: number } | null>(null);
+  const [read, setRead] = useState<{ file: string; text: string; detail: string } | null>(null);
   const [error, setError] = useState("");
+  const [reading, setReading] = useState("");
   const fixes = props.theme ? safeTheme(props.theme).fixes : [];
   const set = (patch: Partial<KioskTheme>) => props.onChange({ ...theme, ...patch });
 
   const onFile = async (files: FileList | null) => {
     const f = files?.[0];
-    if (!f) return;
+    if (!f || reading) return;
     setError("");
-    if (f.size > 2_000_000) { setError("That file is over 2 MB. Upload the tokens or variables file itself."); return; }
-    const text = await f.text();
-    const parsed = parseDesignSystem(f.name, text);
-    if (!parsed.found.length) {
-      setRead(null);
-      setError(parsed.colours ? `Found ${parsed.colours} colours in ${f.name}, but none named like primary, background, surface or text. Pick them below.` : `Couldn't find any colours in ${f.name}. Upload JSON design tokens or a CSS file with variables (--primary: #…).`);
-      return;
+    setRead(null);
+    if (f.size > 4_000_000) { setError("That file is over 4 MB. Upload the tokens file, a smaller PDF or one image."); return; }
+    // Clean tokens / variables: read here, instantly (accent, background and text all named clearly).
+    if (TEXT_FILE.test(f.name)) {
+      const parsed = parseDesignSystem(f.name, await f.text());
+      const t = parsed.theme;
+      if (t.accent && t.background && t.text) {
+        setRead({ file: f.name, text: `${parsed.found.length} settings found`, detail: parsed.found.join("\n") });
+        props.onChange({ ...DEFAULT_THEME, ...t, source: f.name });
+        return;
+      }
     }
-    setRead({ file: f.name, found: parsed.found, colours: parsed.colours });
-    props.onChange({ ...DEFAULT_THEME, ...parsed.theme, source: f.name });
+    // Anything else: the AI reads it.
+    setReading(f.name);
+    try {
+      const form = new FormData();
+      form.append("file", f);
+      const res = await fetch("/api/read-design-system", { method: "POST", body: form });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error ?? "Couldn't read that file. Try again, or pick the colours below.");
+        return;
+      }
+      setRead({ file: f.name, text: "read by AI", detail: json.notes ?? "" });
+      props.onChange({ ...DEFAULT_THEME, ...json.theme, source: f.name });
+    } catch {
+      setError("Couldn't reach the AI. Check the connection and try again, or pick the colours below.");
+    } finally {
+      setReading("");
+    }
   };
 
   return (
     <aside className={styles.brandPanel} aria-label="Design system">
+      <div className={styles.brandScroll}>
       <button type="button" className={styles.brandBack} onClick={props.onBack}>← Back to pages</button>
       <h2 className={styles.brandTitle}>Design system</h2>
-      <p className={styles.brandLead}>Your colours, font and corners on the kiosk: here, in Preview and once published.</p>
 
-      <label className={styles.brandUpload}>
-        <span>{props.theme?.source ? `Replace ${props.theme.source}` : "Upload design system"}</span>
-        <small>JSON design tokens or CSS variables</small>
-        <input type="file" accept={ACCEPT} className={styles.hiddenInput} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
+      <label className={styles.brandUpload} data-busy={reading ? "" : undefined}>
+        <span>{reading ? `Reading ${reading}…` : props.theme?.source ? `Replace ${props.theme.source}` : "Upload design system"}</span>
+        <small>{reading ? "The AI is picking out your colours, font and corners" : "Tokens, CSS, a PDF brand guide or a screenshot"}</small>
+        <input type="file" accept={ACCEPT} disabled={!!reading} className={styles.hiddenInput} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
       </label>
       {error && <p className={styles.brandError} role="alert">{error}</p>}
       {read && (
-        <p className={styles.brandRead} role="status" title={read.found.join("\n")}>
-          Read {read.file}: {read.found.length} setting{read.found.length === 1 ? "" : "s"} found. Change any of them below.
+        <p className={styles.brandRead} role="status" title={read.detail}>
+          Read {read.file} ({read.text}). Change anything below.
         </p>
       )}
 
@@ -97,6 +121,8 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       <button type="button" className={styles.textLink} disabled={!props.theme} onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
         Reset to Playform’s look
       </button>
+      </div>
+      {/* Preview and Publish stay in view: only the settings above them scroll. */}
       {props.footer && <div className={styles.brandFoot}>{props.footer}</div>}
     </aside>
   );
