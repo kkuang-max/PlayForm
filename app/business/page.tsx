@@ -80,7 +80,7 @@ const STAGE_H = 720;
 // Review: the kiosk preview sits beside the left sidebar, from just under the top bar. In a window wider than 16:9 the
 // artboard widens (up to MAX_STAGE_W) so the preview, which keeps the kiosk's 16:9 shape, can reach the bottom.
 const REVIEW_LEFT = 278; // 80 px page margin + the sidebar
-const REVIEW_TOP = 108; // just under the title, so the preview can span to the progress bar's right edge
+const REVIEW_TOP = 76; // just under the progress bar and the top-right buttons, so the preview can span to the progress bar's right edge
 const MAX_STAGE_W = 1640;
 const PAGE_X = 80; // side margin on every setup step
 const PAGE_BOTTOM = 24; // the footer buttons end here on every step
