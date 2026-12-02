@@ -12,6 +12,8 @@ export type KioskTheme = {
   muted: string; // secondary text
   font?: string; // a font family name (loaded from Google Fonts when it isn't a system font)
   corners?: Corners;
+  /** The grid behind the model (on unless turned off). */
+  grid?: boolean;
   /** The file it was read from, to show in the portal. */
   source?: string;
 };
@@ -110,6 +112,7 @@ export function themeVars(theme: KioskTheme | undefined): Record<string, string>
     "--k-accent": t.accent,
     "--k-on-accent": contrast("#ffffff", t.accent) >= contrast("#111111", t.accent) ? "#ffffff" : "#111827",
   };
+  if (t.grid === false) vars["--k-grid"] = "0%";
   if (t.font) vars["--k-font"] = `"${t.font.replace(/"/g, "")}"`;
   if (t.corners === "soft") Object.assign(vars, { "--k-round": "0.5", "--k-pill": "12px" });
   if (t.corners === "square") Object.assign(vars, { "--k-round": "0.12", "--k-pill": "4px" });

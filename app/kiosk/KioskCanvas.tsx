@@ -185,8 +185,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         <BigEditContext.Provider value={!!bigEdit}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
-            <div aria-hidden="true" className={styles.frame} />
-            {probe && <OverviewProbe demo={demo} />}
+                {probe && <OverviewProbe demo={demo} />}
             {panelSection && <PanelProbe title={panelSection.title} rows={panelSection.rows} kicker={`EXPLORE THE PARTS · ${(PAGE_LABEL[id] ?? id).toUpperCase()}`} />}
             {screen === "team" && <Team key="team" {...follow} />}
             {screen === "brochure" && <Brochure key="brochure" {...follow} />}

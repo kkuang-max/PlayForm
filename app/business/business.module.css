@@ -3628,3 +3628,133 @@
   border-style: solid;
   background: rgba(200, 216, 255, 0.06);
 }
+
+/* Design system: reading a file with the AI — a spinner and a moving bar in the upload box, the settings dimmed. */
+.brandUpload[data-busy] {
+  gap: 6px;
+  padding: 16px 12px 18px;
+  overflow: hidden;
+  border-color: #c8d8ff;
+}
+
+.brandSpinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(200, 216, 255, 0.2);
+  border-top-color: #c8d8ff;
+  animation: spin 0.9s linear infinite;
+}
+
+.brandProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #c8d8ff, transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: brand-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes brand-progress {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+.brandRows[data-busy] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.brandScroll > * {
+  flex: none;
+}
+
+/* Design system as its own step: the panel fills the editor-sized sidebar (184 px), in the sidebar's own look. */
+.reviewRail > .brandPanel {
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+}
+
+.reviewRail .brandScroll {
+  gap: 10px;
+  padding: 0 4px 8px 0;
+}
+
+.reviewRail .brandScroll .railLabel {
+  margin: 0;
+}
+
+.reviewRail .brandUpload {
+  padding: 12px 8px;
+  border-radius: 10px;
+}
+
+.reviewRail .brandUpload span {
+  font-size: 13px;
+}
+
+.reviewRail .brandUpload small {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.reviewRail .brandRead,
+.reviewRail .brandError {
+  font-size: 12px;
+}
+
+.reviewRail .brandRows {
+  gap: 4px;
+}
+
+.reviewRail .brandRow {
+  grid-template-columns: 24px 1fr 70px;
+  gap: 8px;
+}
+
+.reviewRail .brandRow input[type="color"] {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.reviewRail .brandRowText {
+  font-size: 13px;
+  color: #dfe3ee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reviewRail .brandHex {
+  width: 70px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 11px !important;
+}
+
+.reviewRail .brandField input {
+  height: 32px;
+}
+
+.reviewRail .brandCorners {
+  gap: 4px;
+}
+
+.reviewRail .brandCorners button {
+  height: 30px;
+  font-size: 11px;
+}
+
+.reviewRail .brandRow {
+  grid-template-columns: 24px 1fr 64px;
+  gap: 6px;
+}
+
+.reviewRail .brandHex {
+  width: 64px;
+}

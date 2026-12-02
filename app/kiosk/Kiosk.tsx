@@ -1317,7 +1317,6 @@ export default function Kiosk() {
     <KioskA11yContext.Provider value={a11y}>
     <main className={styles.viewport}>
       <div className={styles.stage} style={{ transform: `scale(${scale})`, ...themeVars(theme) }}>
-        <div aria-hidden="true" className={styles.frame} />
         {preview && (
           <div className={styles.previewTag}>
             PREVIEW · NOT PUBLISHED

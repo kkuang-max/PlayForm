@@ -19,7 +19,7 @@ const CORNERS: { id: Corners; label: string }[] = [
   { id: "square", label: "Square" },
 ];
 
-export default function BrandPanel(props: { theme: KioskTheme | undefined; onChange: (theme: KioskTheme | undefined) => void; onBack: () => void; footer?: React.ReactNode }) {
+export default function BrandPanel(props: { theme: KioskTheme | undefined; onChange: (theme: KioskTheme | undefined) => void; onBack?: () => void; footer?: React.ReactNode; onReading?: (file: string) => void }) {
   const theme = { ...DEFAULT_THEME, ...props.theme };
   const [read, setRead] = useState<{ file: string; text: string; detail: string } | null>(null);
   const [error, setError] = useState("");
@@ -45,6 +45,7 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
     }
     // Anything else: the AI reads it.
     setReading(f.name);
+    props.onReading?.(f.name);
     try {
       const form = new FormData();
       form.append("file", f);
@@ -60,35 +61,35 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       setError("Couldn't reach the AI. Check the connection and try again, or pick the colours below.");
     } finally {
       setReading("");
+      props.onReading?.("");
     }
   };
 
   return (
     <aside className={styles.brandPanel} aria-label="Design system">
       <div className={styles.brandScroll}>
-      <button type="button" className={styles.brandBack} onClick={props.onBack}>← Back to pages</button>
-      <h2 className={styles.brandTitle}>Design system</h2>
-
+      <h2 className={styles.railLabel}>DESIGN SYSTEM</h2>
       <label className={styles.brandUpload} data-busy={reading ? "" : undefined}>
-        <span>{reading ? `Reading ${reading}…` : props.theme?.source ? `Replace ${props.theme.source}` : "Upload design system"}</span>
-        <small>{reading ? "The AI is picking out your colours, font and corners" : "Tokens, CSS, a PDF brand guide or a screenshot"}</small>
-        <input type="file" accept={ACCEPT} disabled={!!reading} className={styles.hiddenInput} onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
+        {reading && <span className={styles.brandSpinner} aria-hidden="true" />}
+        <span>{reading ? `Reading ${reading}…` : props.theme?.source ? "Replace file" : "Upload"}</span>
+        <small>{reading ? "The AI is picking out your colours, font and corners." : props.theme?.source ?? "Tokens, CSS, a PDF brand guide or a screenshot"}</small>
+        {reading && <span className={styles.brandProgress} aria-hidden="true" />}
+        <input type="file" accept={ACCEPT} disabled={!!reading} className={styles.hiddenInput} aria-label="Upload your design system" onChange={(e) => { onFile(e.target.files); e.target.value = ""; }} />
       </label>
       {error && <p className={styles.brandError} role="alert">{error}</p>}
       {read && (
         <p className={styles.brandRead} role="status" title={read.detail}>
-          Read {read.file} ({read.text}). Change anything below.
+          Read {read.text === "read by AI" ? "by AI" : `${read.text}`}. Change anything below.
         </p>
       )}
 
-      <div className={styles.brandRows}>
+      <span className={styles.railDivider} />
+      <h2 className={styles.railLabel}>COLOURS</h2>
+      <div className={styles.brandRows} data-busy={reading ? "" : undefined}>
         {THEME_FIELDS.map((f) => (
           <label key={f.key} className={styles.brandRow} title={f.hint}>
-            <input type="color" value={theme[f.key]} onChange={(e) => set({ [f.key]: e.target.value })} aria-label={`${f.label} colour`} />
-            <span className={styles.brandRowText}>
-              <b>{f.label}</b>
-              <span>{f.hint}</span>
-            </span>
+            <input type="color" value={theme[f.key]} onChange={(e) => set({ [f.key]: e.target.value })} aria-label={`${f.label} colour (${f.hint.toLowerCase()})`} />
+            <span className={styles.brandRowText}>{f.label}</span>
             <input
               className={styles.brandHex}
               defaultValue={theme[f.key]}
@@ -101,18 +102,27 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
         ))}
       </div>
 
+      <span className={styles.railDivider} />
       <label className={styles.brandField}>
-        <b>Font</b>
+        <span className={styles.railLabel}>FONT</span>
         <input list="brand-fonts" defaultValue={theme.font ?? ""} key={theme.font ?? ""} placeholder="Playform’s own (Inter)" onBlur={(e) => set({ font: e.target.value.trim() || undefined })} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
         <datalist id="brand-fonts">{FONTS.map((f) => <option key={f} value={f} />)}</datalist>
       </label>
 
       <div className={styles.brandField} role="group" aria-label="Corners">
-        <b>Corners</b>
+        <span className={styles.railLabel}>CORNERS</span>
         <div className={styles.brandCorners}>
           {CORNERS.map((c) => (
             <button key={c.id} type="button" aria-pressed={(theme.corners ?? "round") === c.id} onClick={() => set({ corners: c.id })} data-corner={c.id}>{c.label}</button>
           ))}
+        </div>
+      </div>
+
+      <div className={styles.brandField} role="group" aria-label="Background grid">
+        <span className={styles.railLabel}>BACKGROUND GRID</span>
+        <div className={styles.brandCorners}>
+          <button type="button" aria-pressed={theme.grid !== false} onClick={() => set({ grid: true })}>On</button>
+          <button type="button" aria-pressed={theme.grid === false} onClick={() => set({ grid: false })}>Off</button>
         </div>
       </div>
 
@@ -123,7 +133,7 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
       </button>
       </div>
       {/* Preview and Publish stay in view: only the settings above them scroll. */}
-      {props.footer && <div className={styles.brandFoot}>{props.footer}</div>}
+      {props.footer}
     </aside>
   );
 }

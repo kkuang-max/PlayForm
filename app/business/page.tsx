@@ -57,6 +57,7 @@ type BusinessConfig = {
 type Screen =
   | { name: "a-upload" }
   | { name: "a-edit"; id: string }
+  | { name: "a-design" }
   | { name: "i-list" }
   | { name: "account" };
 
@@ -151,7 +152,7 @@ const UploadIcon = ({ w = 26, h = 32, sw = 1.6 }: { w?: number; h?: number; sw?:
 /** Setup progress, top left: a breadcrumb of every step in small caps, level with the top-right buttons. The current
  *  step is white and bold, in full; the others use short names: earlier ones in grey, later ones dimmer. Any step that
  *  can be reached is a link to it (later ones stay locked until a 3D model is uploaded). */
-const CRUMB: Record<string, string> = { "Upload files": "Upload", "Edit your demo": "Edit", "Gestures for parts & specs": "Gestures" };
+const CRUMB: Record<string, string> = { "Upload files": "Upload", "Edit your demo": "Edit", "Design system": "Design", "Gestures for parts & specs": "Gestures" };
 function Progress({ steps, current, onJump, reachable = steps.length - 1, lockedNote }: { steps: string[]; current: number; onJump: (i: number) => void; reachable?: number; lockedNote?: string }) {
   return (
     <>
@@ -848,6 +849,7 @@ export default function BusinessPage() {
     }
   };
 
+  const [brandReading, setBrandReading] = useState(""); // Design system: the file the AI is reading
   const go = (s: Screen) => { setEditingPreview(false); setScreen(s); };
 
   // ---- Live kiosk preview: the visitor kiosk's own topic screen, drawn from this draft as it is edited ----
@@ -1028,11 +1030,11 @@ export default function BusinessPage() {
   };
 
   // Progress steps for the current flow.
-  const autoStep = screen.name === "a-upload" ? 0 : screen.name === "a-edit" ? 1 : 2;
-  const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : { name: "i-list" });
+  const autoStep = screen.name === "a-upload" ? 0 : screen.name === "a-edit" ? 1 : screen.name === "a-design" ? 2 : 3;
+  const jumpAuto = (i: number) => go(i === 0 ? { name: "a-upload" } : i === 1 ? { name: "a-edit", id: config.sections[0].id } : i === 2 ? { name: "a-design" } : { name: "i-list" });
   // Nothing past the upload step until there is a 3D model: the parts, gestures and kiosk all come from it.
-  const stepper = <Progress steps={["Upload files", "Edit your demo", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} reachable={model ? 2 : 0} lockedNote="Upload a 3D model first" />;
-  const backFromGestures = () => go({ name: "a-edit", id: config.sections[0].id });
+  const stepper = <Progress steps={["Upload files", "Edit your demo", "Design system", GESTURE_STEP]} current={autoStep} onJump={jumpAuto} reachable={model ? 3 : 0} lockedNote="Upload a 3D model first" />;
+  const backFromGestures = () => go({ name: "a-design" });
 
   // ---- Screens ----------------------------------------------------------------
   let body: ReactNode = null;
@@ -1152,7 +1154,6 @@ export default function BusinessPage() {
       { id: "brochure", label: "Digital brochure" },
       { id: "contact", label: "Contact form" },
     ];
-    const LOOK_NAV: NavItem[] = [{ id: "brand", label: "Design system" }];
     const reviewW = reviewWidth(stageW);
     // "Explore the parts" is lit for both of its pages; its sub-items only for their own.
     const navOn = (n: NavItem) => (n.sub ? view === n.id : n.id === "how" ? view === "how" || view === "specs" : view === n.id);
@@ -1173,35 +1174,6 @@ export default function BusinessPage() {
     const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
     const notes = [...problems.map((p) => p.text), ...(overNote ? [overNote] : [])];
     const toCheck = notes.length + aiNotes.length;
-    if (view === "brand") {
-      // Design system: a wider panel on the left (colour pickers need the room), the kiosk preview beside it.
-      const PANEL_W = 340;
-      const brandW = Math.min(stageW - PAGE_X * 2 - PANEL_W - 24, reviewW);
-      body = (
-        <>
-          <div style={{ position: "absolute", left: PAGE_X, top: reviewTop(brandW), width: PANEL_W, bottom: REVIEW_BOTTOM - 4 }}>
-            <BrandPanel
-              theme={config.theme}
-              onChange={(theme) => save({ ...config, theme })}
-              onBack={() => go({ name: "a-edit", id: "overview" })}
-              footer={<>
-                <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab" aria-label="Preview">PREVIEW ↗</button>
-                <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
-              </>}
-            />
-          </div>
-          <div className={styles.reviewCanvas} style={{ top: reviewTop(brandW), left: stageW - PAGE_X - brandW }}>
-            {livePreview("what", brandW, () => go({ name: "a-edit", id: "overview" }), undefined, {
-              measure: false,
-            })}
-          </div>
-          <Foot
-            back={{ label: "BACK", onClick: () => go({ name: "a-edit", id: "overview" }) }}
-            next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">NEXT: GESTURES <Arrow /></button>}
-          />
-        </>
-      );
-    } else
     body = (
       <>
         {/* The business sidebar, like a document outline: the pages visitors can see, then (below the line) the
@@ -1213,9 +1185,6 @@ export default function BusinessPage() {
             <span className={styles.railDivider} />
             <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
             {FOLLOW_NAV.map(navButton)}
-            <span className={styles.railDivider} />
-            <h2 className={styles.railLabel}>LOOK &amp; FEEL</h2>
-            {LOOK_NAV.map(navButton)}
           </nav>
 
           <div className={styles.railBody}>
@@ -1297,6 +1266,47 @@ export default function BusinessPage() {
         </div>
         <Foot
           back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
+          next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "a-design" })} title="Next step: your colours, font and corners">NEXT: DESIGN SYSTEM <Arrow /></button>}
+        />
+      </>
+    );
+  }
+
+  if (screen.name === "a-design") {
+    // Design system: the business's colours, font and corners. The same layout as Edit your demo: the settings in the
+    // sidebar, the kiosk beside it, drawn in the new look.
+    const reviewW = reviewWidth(stageW);
+    const SAVE_TEXT = { local: "Draft saved in this browser", saving: "Saving draft…", saved: "Draft saved to your account", error: "Couldn’t save to your account: kept in this browser" };
+    body = (
+      <>
+        <aside className={styles.reviewRail} style={{ top: reviewTop(reviewW), width: reviewLeft(stageW, reviewW) - PAGE_X - 18, height: Math.round((reviewW * STAGE_H) / STAGE_W) }} aria-label="Design system">
+          <BrandPanel
+            theme={config.theme}
+            onChange={(theme) => save({ ...config, theme })}
+            onReading={setBrandReading}
+            footer={
+              <div className={styles.railFoot}>
+                <span className={styles.saveState} data-state={saveState}>{SAVE_TEXT[userId ? saveState : "local"]}</span>
+                <div className={styles.railFootButtons}>
+                  <button type="button" className={styles.outlineSmall} onClick={tryIt} title="Open the full kiosk on this draft in a new tab" aria-label="Preview">PREVIEW ↗</button>
+                  <button type="button" className={styles.publishBtn} disabled={publishing} onClick={finish}>{publishing ? "PUBLISHING…" : "PUBLISH"}</button>
+                </div>
+              </div>
+            }
+          />
+        </aside>
+        <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
+          {livePreview("what", reviewW, () => go({ name: "a-edit", id: "overview" }), undefined, { measure: false })}
+          {brandReading && (
+            <div className={styles.previewBusy} role="status">
+              <span className={styles.spinner} />
+              <b>Reading {brandReading}…</b>
+              <span>The AI is picking out your colours, font and corners. The kiosk changes to your look as soon as it’s done.</span>
+            </div>
+          )}
+        </div>
+        <Foot
+          back={{ label: "BACK", onClick: () => go({ name: "a-edit", id: config.sections[0].id }) }}
           next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "i-list" })} title="Next step: set what hover and pinch show on each part">NEXT: GESTURES <Arrow /></button>}
         />
       </>
