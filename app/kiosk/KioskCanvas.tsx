@@ -16,6 +16,7 @@ import { BigEditContext, Brochure, Contact, DemoContext, Hub, ModelFileContext, 
 import { newSession, type Session } from "@/lib/session";
 import { attractScenes } from "@/lib/attract";
 import styles from "./kiosk.module.css";
+import { loadThemeFont, safeTheme, themeVars } from "@/lib/theme";
 import { focusQuietly } from "../a11y/focus";
 
 const STAGE_W = 1280;
@@ -118,6 +119,10 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
   };
   const shownWidth = fsWidth ?? width;
   const scale = shownWidth / STAGE_W;
+  // The business's design system (portal: Design system), drawn here exactly as on the kiosk.
+  const theme = demo.theme;
+  const accent = theme ? safeTheme(theme).theme.accent : ACCENT;
+  useEffect(() => { loadThemeFont(theme?.font); }, [theme?.font]);
   // The follow-up screens' form, kept only in this preview.
   const [session, setSession] = useState<Session>(newSession);
   const follow = {
@@ -125,7 +130,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
     onChange: (patch: Partial<Session>) => setSession((s) => ({ ...s, ...patch })),
     onSent: () => { /* a preview: nothing is sent or saved */ },
     onBack: () => onBack?.(),
-    accent: ACCENT,
+    accent,
   };
 
   // Does the text fit? Measured after every render (typing changes it), in stage px, so the scaling doesn't matter.
@@ -176,7 +181,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
       onBlur={(e) => { if (!fsRef.current?.contains(e.relatedTarget as Node)) setHeld(false); }}
     >
     <div className={`${styles.canvas} ${className ?? ""}`} style={{ width: shownWidth, height: STAGE_H * scale }}>
-      <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+      <div ref={stageRef} data-stage="" className={styles.stage} style={{ transform: `scale(${scale})`, transformOrigin: "0 0", ...themeVars(theme) }}>
         <BigEditContext.Provider value={!!bigEdit}>
         <DemoContext.Provider value={demo}>
           <ModelFileContext.Provider value={modelFile}>
@@ -194,7 +199,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
               hold={STILL}
               onRow={(i) => setRow({ topic: id, i })}
               explode={interactive ? 1 : 0}
-              accent={ACCENT}
+              accent={accent}
               guide={attract ? IDLE_GUIDE : interactive ? PART_GUIDE : GUIDE}
               attract={!!attract}
               attractScene={scene}

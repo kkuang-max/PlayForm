@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const owner = await boothBusiness(str(body.booth, 40));
   if (!owner) return Response.json({ error: "unknown booth" }, { status: 404 });
   const kind = ["brochure", "team", "contact"].includes(body.kind as string) ? (body.kind as string) : "contact";
-  const method = ["badge", "phone", "email"].includes(body.method as string) ? (body.method as string) : "email";
+  const method = ["phone", "email"].includes(body.method as string) ? (body.method as string) : "email";
   const db = adminClient();
   const { data: biz } = await db.from("businesses").select("lead_retention_days").eq("id", owner.business).single();
   const days = biz?.lead_retention_days ?? 30;

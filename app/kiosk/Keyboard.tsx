@@ -2,8 +2,8 @@
 
 // Typing on a kiosk with no physical keyboard. When a visitor picks a field on a details form, this panel opens on
 // the left of the screen:
-//   • Type on your phone: a QR code opens the same form on their phone (/type/<code>); what they send there comes back
-//     to the kiosk, which sends it on. Always shown; it says so when the site can't pass the details through.
+//   • (Typing on your phone: PhoneQr, a QR code that opens the same form on their phone (/type/<code>), is shown on the
+//     screen itself, not in this panel; what they send there comes back to the kiosk, which sends it on.)
 //   • An on-screen keyboard: keys are pressed by holding a hand over them (like every kiosk button), a tap or a click.
 //     It has email shortcuts, suggestions, and a number pad for phone numbers.
 
@@ -89,7 +89,6 @@ export function TypingPanel(props: {
   onNext: () => void;
   onClose: () => void;
   name: string; // what they typed as their name (for email suggestions)
-  phoneUrl: string | null; // null: typing on a phone isn't available here (the row says so)
   /** Screen readers: type with the device's own keyboard instead (a hidden button; see Screens.tsx). */
   onDeviceKeyboard?: () => void;
 }) {
@@ -101,16 +100,9 @@ export function TypingPanel(props: {
     else announce(v || "empty", { force: true });
   };
   const [pad, setPad] = useState<"auto" | "on" | "off">("auto"); // number pad: auto = on for a phone number
-  const [qr, setQr] = useState("");
   const numeric = pad === "on" || (pad === "auto" && kind === "contact" && /^[+\d(]/.test(value));
   const email = kind === "email" || (kind === "contact" && !numeric);
   const suggestions = useMemo(() => suggestionsFor(kind, value, props.name), [kind, value, props.name]);
-
-  useEffect(() => {
-    let live = true;
-    if (props.phoneUrl) QRCode.toString(props.phoneUrl, { type: "svg", margin: 1, color: { dark: "#131826", light: "#ffffff" } }).then((s) => live && setQr(s));
-    return () => { live = false; };
-  }, [props.phoneUrl]);
 
   const add = (ch: string) => onChange(typeChar(kind, value, ch));
   const back = () => {
@@ -121,28 +113,17 @@ export function TypingPanel(props: {
   return (
     // Not a dialog: focus stays in the field, and the panel is a set of keys for it.
     <div className={styles.typingPanel} role="group" aria-label={`On-screen keyboard for ${props.label}`}>
-      <div className={styles.phoneRow} data-off={props.phoneUrl ? undefined : ""}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <span className={styles.phoneQr}>{props.phoneUrl && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="QR code that opens this form on your phone" />}</span>
-        {props.phoneUrl && <span className="sr-only">Address: {props.phoneUrl}</span>}
-        <span className={styles.phoneText}>
-          <b>TYPE ON YOUR PHONE</b>
-          {props.phoneUrl ? (
-            <span>Scan to fill this in on your own phone. It sends from there, and the screen updates.</span>
-          ) : (
-            <span>Not available on this kiosk right now.</span>
-          )}
-          <small>Or use the keyboard below.</small>
-        </span>
-      </div>
-      <div className={styles.typingHead}>
+      {/* Suggestions, with Close at the end of the same row (the field's name is in the panel's label for screen readers). */}
+      <div className={styles.suggestBar}>
         {props.onDeviceKeyboard && <button type="button" className="sr-only" onClick={props.onDeviceKeyboard}>Use this device’s keyboard instead</button>}
-        <span>{props.label.toUpperCase()}</span>
-        <button type="button" className={styles.typingClose} data-dwell={KEY_MS} data-dwell-key="" onClick={props.onClose} aria-label="Close the keyboard">×<span className={styles.keyFill} aria-hidden="true" /></button>
-      </div>
-      <div className={styles.suggestRow}>
-        {suggestions.map((s) => <Key key={s.label} label={s.label} onPress={() => onChange(s.value)} />)}
-        {!suggestions.length && <span className={styles.suggestEmpty}>{email ? "Suggestions appear as you type" : numeric ? "Phone number" : "Suggestions appear as you type"}</span>}
+        <div className={styles.suggestRow}>
+          {suggestions.map((s) => <Key key={s.label} label={s.label} onPress={() => onChange(s.value)} />)}
+          {!suggestions.length && <span className={styles.suggestEmpty}>{email ? "Suggestions appear as you type" : numeric ? "Phone number" : "Suggestions appear as you type"}</span>}
+        </div>
+        <button type="button" className={styles.typingClose} data-dwell={KEY_MS} data-dwell-key="" onClick={props.onClose} aria-label="Close the keyboard">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          <span className={styles.keyFill} aria-hidden="true" />
+        </button>
       </div>
       {numeric ? (
         <div className={styles.numPad}>
@@ -181,5 +162,22 @@ export function TypingPanel(props: {
         </div>
       )}
     </div>
+  );
+}
+
+/** The QR code that opens this form on the visitor's phone, shown on the screen (not hidden in the keyboard). */
+export function PhoneQr(props: { url: string | null; className?: string; alt?: string }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (props.url) QRCode.toString(props.url, { type: "svg", margin: 1, color: { dark: "#131826", light: "#ffffff" } }).then((s) => live && setQr(s));
+    return () => { live = false; };
+  }, [props.url]);
+  return (
+    <span className={props.className} data-off={props.url ? undefined : ""}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {props.url && qr && <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt={props.alt ?? "QR code that opens this form on your phone"} />}
+      {props.url && <span className="sr-only">Address: {props.url}</span>}
+    </span>
   );
 }

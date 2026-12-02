@@ -321,7 +321,7 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
         <div className={styles.leadsList}>
           {leads.map((l) => (
             <div key={l.id} className={styles.leadRow} title={l.questions ?? undefined}>
-              <span className={styles.oneLine}><b>{l.name || (l.method === "badge" ? "Badge scan" : "—")}</b>{l.company ? ` · ${l.company}` : ""}</span>
+              <span className={styles.oneLine}><b>{l.name || "—"}</b>{l.company ? ` · ${l.company}` : ""}</span>
               <span className={styles.oneLine}><span className="sr-only">Contact: </span>{l.email || l.phone || "—"}</span>
               <span className={styles.oneLine}><span className="sr-only">Wants: </span>{KIND[l.kind] ?? l.kind}{l.explored?.length ? ` · ${l.explored.join(", ")}` : ""}</span>
               <span className={styles.oneLine}><span className="sr-only">When: </span>{when(l.created_at)}<small>Deleted in {days(l.expires_at)} d</small></span>
@@ -330,7 +330,7 @@ export function BoothsAndLeads({ user, onBack, onNotice }: { user: User; onBack:
               <button
                 type="button"
                 className={styles.remove}
-                aria-label={`Delete lead from ${l.name || l.email || l.phone || "badge scan"}, ${when(l.created_at)}`}
+                aria-label={`Delete lead from ${l.name || l.email || l.phone || "a visitor"}, ${when(l.created_at)}`}
                 onClick={async () => { await removeLead(l); announce("Lead deleted."); }}
               >
                 ×

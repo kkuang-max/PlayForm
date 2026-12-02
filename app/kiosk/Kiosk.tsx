@@ -1,5 +1,6 @@
 "use client";
 
+import { loadThemeFont, safeTheme, themeVars } from "@/lib/theme";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PART_TOPICS, STORY, TOPICS, topicIndex } from "@/lib/product";
 import { attractScenes, type AttractScene } from "@/lib/attract";
@@ -86,8 +87,12 @@ const ACTION_QUIET_MS = 1000;
 const PINCH_MAX_SPEED = 1.5; // palm speed (camera frames per second) above which the hand is moving, not pinching
 const PINCH_MAX_TURN = 1.45; // hand size changing by more than this within the window: turning or moving away
 const PINCH_OPEN_AT = 0.75; // fingers clearly apart (in hand sizes) to count as spread
-const PINCH_SHUT_AT = 0.7; // fingers together (in hand sizes) to count as pinched in
-const PINCH_HOLD_MS = 100; // ...and kept together this long, with the hand still in view
+const PINCH_SHUT_AT = 0.4; // thumb and index tips close together (in hand sizes): a real pinch, not relaxed fingers
+// Zoom-out debounce: the fingers must stay together this long, with the hand still and in view, before it counts. A
+// quick close, or fingers relaxing after a spread (resting the hand), doesn't zoom out; reopening starts it over.
+const PINCH_HOLD_MS = 600;
+// Once together, small flickers in the tracking don't break the hold: they only count as apart again past this.
+const PINCH_SHUT_RELEASE = 0.55;
 // The other hand never points, so it can't zoom by accident while aiming: a smaller spread is enough.
 const PINCH_OPEN_OTHER = 0.3;
 const PINCH_OPEN_AT_OTHER = 0.6;
@@ -224,10 +229,10 @@ function pinchStep(
     return;
   }
   // Pinched in: the fingers came together and stayed together, with the hand steady and in view.
-  if (t.spread < PINCH_SHUT_AT && (t.shutSince || closed > PINCH_CLOSE)) {
-    if (!t.shutSince) t.shutSince = now;
+  if (t.shutSince) {
+    if (t.spread >= PINCH_SHUT_RELEASE) t.shutSince = 0; // opened again: not a pinch in
     else if (now - t.shutSince >= PINCH_HOLD_MS) fire(false, px, py);
-  } else t.shutSince = 0;
+  } else if (t.spread < PINCH_SHUT_AT && closed > PINCH_CLOSE) t.shutSince = now; // just came together: start the hold
 }
 
 const KEY_DIRS: Record<string, SwipeDir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -1289,7 +1294,7 @@ export default function Kiosk() {
   const pinchGuide = !partTopic
     ? null
     : hold.zoomed
-      ? { title: "PINCH FINGERS TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
+      ? { title: "PINCH AND HOLD TO ZOOM OUT", sub: camOk ? "Thumb and finger, on either hand" : "Pinch two fingers together, or scroll down" }
       : hold.holding
         ? { title: "SPREAD FINGERS TO ZOOM IN", sub: camOk ? "Thumb and finger apart, on this hand or your other one" : "Spread two fingers near a part, or scroll up" }
         : null;
@@ -1300,13 +1305,18 @@ export default function Kiosk() {
   const camHint = tip ?? (screen === "hub" ? hubGuide.title : guide.title);
   const camHintText = camHint.charAt(0) + camHint.slice(1).toLowerCase();
 
+  // The business's design system, if it uploaded one (portal: Design system): colours, font and corners.
+  const theme = demo?.theme;
+  const accent = theme ? safeTheme(theme).theme.accent : ACCENT;
+  useEffect(() => { loadThemeFont(theme?.font); }, [theme?.font]);
+
   const s = view;
   return (
     <DemoContext.Provider value={demo ?? (preview ? EMPTY_PREVIEW : null)}>
     <ModelFileContext.Provider value={liveFile}>
     <KioskA11yContext.Provider value={a11y}>
     <main className={styles.viewport}>
-      <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
+      <div className={styles.stage} style={{ transform: `scale(${scale})`, ...themeVars(theme) }}>
         <div aria-hidden="true" className={styles.frame} />
         {preview && (
           <div className={styles.previewTag}>
@@ -1347,7 +1357,7 @@ export default function Kiosk() {
               if (part) zoomOnPart(part);
             }}
             explode={explode}
-            accent={ACCENT}
+            accent={accent}
             guide={{ ...hubGuide, sub: tip ?? hubGuide.sub, tip: !!tip }}
             hintInCamera={camShown}
             attract={!present}
@@ -1364,13 +1374,13 @@ export default function Kiosk() {
           <ReachOut onNow={() => go("staff")} onLater={() => go("contact")} onBack={() => go("hub")} />
         )}
         {screen === "staff" && (
-          <Team session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={ACCENT} />
+          <Team session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={accent} />
         )}
         {screen === "brochure" && (
-          <Brochure session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={ACCENT} />
+          <Brochure session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} accent={accent} />
         )}
         {screen === "contact" && (
-          <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={ACCENT} />
+          <Contact session={s} onChange={updateSession} onSent={onSent} onBack={() => go("hub")} onBrochure={() => go("brochure")} accent={accent} />
         )}
 
         {/* Screen readers only, near the end of a keyboard / screen reader visit (not drawn). */}
@@ -1399,8 +1409,8 @@ export default function Kiosk() {
           <canvas ref={camCanvasRef} width={320} height={180} className={styles.camVideo} />
           {!teaching && (
             <div className={styles.camLabel}>
-              <span className={styles.camDot} style={{ background: ACCENT }} />
-              <span key={camHintText} className={styles.camHint} style={tip ? { color: ACCENT } : undefined}>{camHintText}</span>
+              <span className={styles.camDot} style={{ background: accent }} />
+              <span key={camHintText} className={styles.camHint} style={tip ? { color: accent } : undefined}>{camHintText}</span>
             </div>
           )}
           {teaching && (
@@ -1421,12 +1431,12 @@ export default function Kiosk() {
       {camOk && (
         <>
           <svg className={styles.trail} aria-hidden="true">
-            <polyline ref={trailRef} fill="none" stroke={ACCENT} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline ref={trailRef} fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div ref={cursorRef} className={styles.cursor} aria-hidden="true">
             <svg width="64" height="64" viewBox="-32 -32 64 64">
-              <circle r="9" fill={ACCENT} />
-              <circle r="22" fill="none" stroke={ACCENT} strokeWidth="3" className={styles.cursorRing} />
+              <circle r="9" fill={accent} />
+              <circle r="22" fill="none" stroke={accent} strokeWidth="3" className={styles.cursorRing} />
               <circle r="22" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeDasharray="138.3" className={styles.cursorDwell} />
             </svg>
           </div>

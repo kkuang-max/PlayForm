@@ -3,7 +3,7 @@
 
 import { TOPICS } from "./product";
 
-export type LeadMethod = "badge" | "phone" | "email";
+export type LeadMethod = "phone" | "email";
 /** Why the visitor left their details: the brochure, a team member now, or a follow-up later. */
 export type LeadKind = "brochure" | "team" | "contact";
 
