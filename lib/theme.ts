@@ -107,6 +107,13 @@ export function themeVars(theme: KioskTheme | undefined): Record<string, string>
     // The glow behind the model: a little lighter (dark themes) or darker (light themes) than the background.
     "--k-glow": mixHex(t.background, dark ? "#ffffff" : "#000000", dark ? 0.12 : 0.05),
     "--k-surface": t.surface,
+    // The kiosk's other panel shades follow the surface: a little lighter for raised keys, darker for overlays.
+    "--k-panel": t.surface,
+    "--k-panel-2": t.surface,
+    "--k-raised": mixHex(t.surface, t.text, 0.1),
+    "--k-shade-1": mixHex(t.surface, "#000000", dark ? 0.2 : 0.04),
+    "--k-shade-2": mixHex(t.surface, "#000000", dark ? 0.25 : 0.06),
+    "--k-shade-3": mixHex(t.surface, "#000000", dark ? 0.45 : 0.3),
     "--k-text": t.text,
     "--k-muted": t.muted,
     "--k-accent": t.accent,

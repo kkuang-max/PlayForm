@@ -23,6 +23,33 @@
   user-select: none;
 }
 
+/* Playform's own colours for what's drawn outside the kiosk's stage: the editor's notes pill and full-screen frame,
+   the large typing box and the brochure link box (portalled to the page), and the kiosk's letterbox. These never take
+   on a business's design system (only the stage does). */
+.viewport,
+.canvas,
+.canvasFull,
+.bigEdit,
+.bigEditBackdrop,
+.bigEditCatch,
+.fitTip {
+  --k-bg: #131826;
+  --k-glow: #2d3554;
+  --k-surface: #131826;
+  --k-text: #eef1f8;
+  --k-muted: #a9b0c3;
+  --k-accent: #bfd8ff;
+  --k-on-accent: #1b2036;
+  --k-round: 1;
+  --k-pill: 999px;
+  --k-panel: #171c2f;
+  --k-panel-2: #1b2036;
+  --k-raised: #2a3350;
+  --k-shade-1: #0e111e;
+  --k-shade-2: #0d111c;
+  --k-shade-3: #080b14;
+}
+
 /* The theme: the kiosk's colours, font and corners as variables. These are Playform's own; a business's design
    system (portal: Design system) overrides them on the stage (lib/theme.ts). */
 .stage {
@@ -35,6 +62,12 @@
   --k-on-accent: #1b2036;
   --k-round: 1;
   --k-pill: 999px;
+  --k-panel: #171c2f;
+  --k-panel-2: #1b2036;
+  --k-raised: #2a3350;
+  --k-shade-1: #0e111e;
+  --k-shade-2: #0d111c;
+  --k-shade-3: #080b14;
   --k-grid: 4.5%; /* the grid lines; 0% turns the grid off (portal: Design system) */
   flex: none;
   width: 1280px;
@@ -90,7 +123,7 @@
   border-radius: calc(12px * var(--k-round, 1));
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
-  background: var(--k-surface);
+  background: var(--k-shade-2);
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -120,7 +153,7 @@ video.camVideo {
   justify-content: center;
   gap: 6px;
   padding: 14px 6px 5px;
-  background: linear-gradient(to top, color-mix(in srgb, var(--k-surface) 90%, transparent), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-shade-2) 90%, transparent), transparent);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -1010,7 +1043,7 @@ video.camVideo {
   padding: 14px 16px;
   border-radius: calc(14px * var(--k-round, 1));
   border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
-  background: color-mix(in srgb, var(--k-surface) 96%, transparent);
+  background: color-mix(in srgb, var(--k-shade-2) 96%, transparent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   font-size: 12px;
   color: var(--k-text);
@@ -1390,7 +1423,7 @@ video.camVideo {
   padding: 16px 18px 18px;
   border: 1px solid color-mix(in srgb, var(--k-accent) 35%, transparent);
   border-radius: calc(24px * var(--k-round, 1));
-  background: var(--k-surface);
+  background: var(--k-panel);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -1885,7 +1918,7 @@ video.camVideo {
   gap: 2px;
   padding: 2px 4px 2px 10px;
   border-radius: calc(8px * var(--k-round, 1));
-  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
+  background: var(--k-raised);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
@@ -1950,7 +1983,7 @@ video.camVideo {
   min-width: 190px;
   padding: 6px;
   border-radius: calc(12px * var(--k-round, 1));
-  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
+  background: var(--k-raised);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
@@ -2141,7 +2174,7 @@ video.camVideo {
   padding: 4px;
   border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
   border-radius: var(--k-pill, 999px);
-  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--k-shade-3) 55%, transparent);
 }
 
 .hubTab {
@@ -2811,7 +2844,7 @@ video.camVideo {
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--k-accent) 50%, transparent);
   border-radius: calc(14px * var(--k-round, 1));
-  background: var(--k-surface);
+  background: var(--k-panel-2);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
   font-family: var(--k-font, var(--font-inter)), "Inter", system-ui, sans-serif;
   color: var(--k-text);
@@ -2901,7 +2934,7 @@ video.camVideo {
 }
 
 .canvas > .fullBtn:hover {
-  background: color-mix(in srgb, var(--k-surface), var(--k-text) 10%);
+  background: var(--k-raised);
 }
 
 /* + Add part / spec with no room left above the Next button. */
@@ -3219,7 +3252,7 @@ video.camVideo {
   gap: 4px;
   padding: 4px;
   border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
-  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 55%, transparent);
 }
 
 .hub .hubTabs .hubTab {
@@ -3250,7 +3283,7 @@ video.camVideo {
   align-items: center;
   transform: translateX(-50%);
   border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
-  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 55%, transparent);
 }
 
 .stage .hubActions .pillBtn {
@@ -3344,7 +3377,7 @@ video.camVideo {
 .hub .hubTabs {
   height: 60px;
   border-color: color-mix(in srgb, var(--k-text) 16%, transparent);
-  background: color-mix(in srgb, var(--k-surface) 70%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 70%, transparent);
 }
 
 .hub .hubTabs .hubTab {
@@ -3469,7 +3502,7 @@ video.camVideo {
   white-space: normal;
   line-height: 1.25;
   color: var(--k-text);
-  background: linear-gradient(to top, color-mix(in srgb, var(--k-surface) 95%, transparent) 55%, transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-shade-2) 95%, transparent) 55%, transparent);
 }
 
 .camHint {
@@ -3652,3 +3685,165 @@ video.camVideo {
   gap: 12px;
 }
 
+
+/* ---- Portal preview: link the business's brochure to the brochure screen's QR code ---- */
+.qrTileEdit {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 190px;
+  cursor: pointer;
+}
+
+.qrTileEditCode {
+  position: relative;
+  display: block;
+  width: 190px;
+  height: 190px;
+  border-radius: calc(12px * var(--k-round, 1));
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.qrTileEditCode .contactQr {
+  margin-top: 0;
+  width: 190px;
+  height: 190px;
+}
+
+.qrTileEdit:hover .qrTileEditCode,
+.qrTileEdit:focus-visible .qrTileEditCode {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 3px var(--k-accent), 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.qrTileEdit:focus-visible {
+  outline: none;
+}
+
+/* Not linked yet: a soft ring that breathes around the code, so it's the obvious next thing to click. */
+.qrTileEdit[data-unlinked] .qrTileEditCode {
+  animation: qr-link-pulse 1.8s ease-in-out infinite;
+}
+
+.qrTileEdit[data-unlinked]:hover .qrTileEditCode {
+  animation: none;
+}
+
+@keyframes qr-link-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-accent) 70%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--k-accent) 0%, transparent); }
+}
+
+.qrTileBadge {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: var(--k-pill, 999px);
+  background: var(--k-accent);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--k-on-accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease;
+}
+
+.qrTileEdit:hover .qrTileBadge {
+  transform: translateX(-50%) scale(1.05);
+}
+
+.qrTileEdit:not([data-unlinked]) .qrTileBadge {
+  background: color-mix(in srgb, var(--k-surface), var(--k-text) 12%);
+  color: var(--k-text);
+  font-weight: 600;
+}
+
+.qrTileCaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--k-muted);
+  overflow-wrap: anywhere;
+}
+
+.qrTileCaption b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--k-text);
+}
+
+/* The link box: the large typing box's look, with a one-line link field. */
+.linkEdit {
+  animation: link-edit-in 180ms ease-out both;
+}
+
+@keyframes link-edit-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+.linkEditInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--k-accent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
+  font: inherit;
+  font-size: 16px;
+  color: var(--k-text);
+}
+
+.linkEditInput:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-accent) 30%, transparent);
+}
+
+.linkEditUpload {
+  position: relative;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--k-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkEditUpload[data-busy] {
+  cursor: progress;
+  text-decoration: none;
+}
+
+.linkEditCancel {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k-muted);
+  cursor: pointer;
+}
+
+.qrTileEditCode .contactQr {
+  display: block;
+  margin: 0;
+}
+
+.qrTileEditCode .contactQr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
