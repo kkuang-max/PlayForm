@@ -128,9 +128,11 @@ export default function BrandPanel(props: { theme: KioskTheme | undefined; onCha
 
       {fixes.length > 0 && <p className={styles.brandRead}>So everything stays readable: {fixes.join(" ")}</p>}
 
-      <button type="button" className={styles.textLink} disabled={!props.theme} onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
-        Reset to Playform’s look
-      </button>
+      <div className={styles.reviewTools}>
+        <button type="button" className={styles.outlineSmall} disabled={!props.theme} title="Back to Playform’s own colours, font and corners" onClick={() => { setRead(null); setError(""); props.onChange(undefined); }}>
+          RESET TO DEFAULT
+        </button>
+      </div>
       </div>
       {/* Preview and Publish stay in view: only the settings above them scroll. */}
       {props.footer}

@@ -888,6 +888,12 @@ export function Hub(props: {
           <span aria-hidden="true">←</span> {back.label}
         </HandButton>
       )}
+      {/* The portal's preview: where Back and Next sit on the kiosk, drawn as markers (not buttons). */}
+      {props.editorPreview && back && (
+        <div className={`${styles.navBtn} ${styles.navBack} ${styles.navGhost}`} aria-hidden="true" data-editor-only="">
+          <span>←</span> {back.label}
+        </div>
+      )}
       {props.editorPreview && forward && (
         <div className={`${styles.navBtn} ${styles.navForward} ${styles.navGhost}`} aria-hidden="true" data-editor-only="">
           {forward.label} <span>→</span>
