@@ -3858,3 +3858,17 @@
 .reviewRail .brandField {
   gap: 8px;
 }
+
+/* Top bar, left of Account: Restart, then Kiosk insights, in one row (each button sizes to its label). */
+.topActions {
+  position: absolute;
+  right: 215px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.topActions > .insightsBtn,
+.topActions > .restartBtn {
+  position: static;
+}
