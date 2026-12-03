@@ -1,0 +1,257 @@
+/* The editor's Visitor insights page, in Playform's own look (navy, pale-blue accent, caps labels). */
+.insights {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #131826;
+  color: #eef1f8;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.source {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  color: #aeb4c6;
+}
+
+.source[data-sample] {
+  border-color: rgba(242, 194, 122, 0.55);
+  background: rgba(242, 194, 122, 0.14);
+  color: #f2c27a;
+}
+
+.loading {
+  margin: auto;
+  color: #aeb4c6;
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kpis div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #1b2036;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.kpis b {
+  font-size: 26px;
+  font-weight: 700;
+  color: #c8d8ff;
+}
+
+.kpis span {
+  font-size: 12px;
+  color: #aeb4c6;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #1b2036;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.14);
+  color: #c8d8ff;
+  letter-spacing: 0;
+}
+
+.hint {
+  margin: -4px 0 4px;
+  font-size: 12px;
+  color: #9aa0b3;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 130px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.barLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #eef1f8;
+}
+
+.barLabel i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #c8d8ff;
+}
+
+.track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #c8d8ff;
+}
+
+.barValue {
+  text-align: right;
+  font-size: 12px;
+  color: #c9cfdd;
+}
+
+.empty {
+  margin: 0;
+  font-size: 13px;
+  color: #9aa0b3;
+}
+
+.leads {
+  display: flex;
+  flex-direction: column;
+}
+
+.leadHead,
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 2fr) 80px;
+  gap: 12px;
+  align-items: center;
+}
+
+.leadHead {
+  padding: 0 0 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9aa0b3;
+}
+
+.lead {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.who b {
+  font-weight: 600;
+}
+
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #aeb4c6;
+}
+
+.kind {
+  color: #c9cfdd;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A part they looked at: pale blue. A page they spent longest on: outlined. */
+.tags em {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(200, 216, 255, 0.14);
+  color: #c8d8ff;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tags em[data-page] {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #c9cfdd;
+}
+
+.when {
+  font-size: 12px;
+  color: #9aa0b3;
+  text-align: right;
+}

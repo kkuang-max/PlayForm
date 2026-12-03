@@ -31,6 +31,8 @@ export type PublishedDemo = {
   /** The business's own brochure: where the kiosk's "Open it on your phone" QR code (via /brochure) sends visitors.
    *  Without it, /brochure shows the published demo as a page. */
   brochure?: { url: string; name?: string };
+  /** The business's own wording for the Contact form (lib/contactText.ts); without it, Playform's. */
+  contactText?: Partial<import("./contactText").ContactText>;
   /** An uploaded 3D model, as pictures: the whole model and each mapped part lit up in it. */
   model?: {
     fileName: string;
