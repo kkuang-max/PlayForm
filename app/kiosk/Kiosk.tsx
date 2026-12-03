@@ -277,6 +277,16 @@ export default function Kiosk() {
   const [demoLoaded, setDemoLoaded] = useState(false);
   const [modelGaveUp, setModelGaveUp] = useState(""); // file key the kiosk stopped waiting for (failed or too slow)
 
+  // The open demo (no booth): the visit is saved in this browser every few seconds while it goes on, so the editor's
+  // Kiosk insights shows it straight away (a booth's kiosk sends it once, when the visitor leaves).
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!session.current.start || demoRef.current?.preview || demoRef.current?.booth || kioskBooth()) return;
+      saveVisit(session.current, null);
+    }, 4000);
+    return () => clearInterval(t);
+  }, []);
+
   // A kiosk closed or reloaded mid-visit still records the visit.
   useEffect(() => {
     const bye = () => { if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth()); };

@@ -61,9 +61,19 @@ export default function Insights({ width, height, userId, partNames }: { width: 
 
   useEffect(() => {
     let live = true;
+    let account: { visits: Visit[]; leads: Lead[] } = { visits: [], leads: [] };
+    // This browser's kiosk (the open demo) plus the account's booths, newest leads first.
+    const show = () => {
+      const visits: Visit[] = [...local<Visit>(VISITS_KEY), ...account.visits];
+      const leads: Lead[] = [...local<Lead>(LEADS_KEY).map((l) => ({ ...l, explored: l.explored ?? [] })), ...account.leads];
+      if (live) setReal({ visits, leads: leads.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) });
+    };
+    // Live: a kiosk open in another tab of this browser updates it as the visitor goes (and every few seconds anyway).
+    window.addEventListener("storage", show);
+    const tick = setInterval(show, 4000);
     (async () => {
-      const visits: Visit[] = local<Visit>(VISITS_KEY);
-      const leads: Lead[] = local<Lead>(LEADS_KEY).map((l) => ({ ...l, explored: l.explored ?? [] }));
+      const visits: Visit[] = [];
+      const leads: Lead[] = [];
       if (userId && supabaseEnabled) {
         const sb = supabase();
         const [v, l] = await Promise.all([
@@ -73,9 +83,15 @@ export default function Insights({ width, height, userId, partNames }: { width: 
         visits.push(...((v.data ?? []) as Visit[]));
         leads.push(...((l.data ?? []) as (Omit<Lead, "at"> & { created_at: string })[]).map((x) => ({ ...x, at: x.created_at, explored: x.explored ?? [] })));
       }
-      if (live) setReal({ visits, leads: leads.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) });
-    })().catch(() => { if (live) setReal({ visits: [], leads: [] }); });
-    return () => { live = false; };
+      account = { visits, leads };
+      show();
+    })().catch(show);
+    show();
+    return () => {
+      live = false;
+      window.removeEventListener("storage", show);
+      clearInterval(tick);
+    };
   }, [userId]);
 
   const isSample = !!real && real.visits.length === 0 && real.leads.length === 0;
