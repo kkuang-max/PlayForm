@@ -1,8 +1,9 @@
 "use client";
 
 // The digital brochure on a visitor's phone: the kiosk's "Open it on your phone" QR code lands here. First the product
-// itself, large and live in 3D, turning slowly: the visitor drags sideways to turn it, taps a part to learn what it
-// does, and can take it apart into its pieces. Below it, everything the kiosk tells them, as a page to read and keep:
+// itself, large and live in 3D, turning slowly: the visitor turns it any way round with a finger (top and bottom too),
+// spreads two fingers to pull it apart into its pieces (pinching puts it back), and taps a part to see it on its own
+// and learn what it does. Below it, everything the kiosk tells them, as a page to read and keep:
 // the Overview, the parts and the key specs. A booth's kiosk adds ?booth=… so the phone shows that business's published
 // demo, like the kiosk. When the business connected its own brochure (portal: Digital brochure), the phone goes
 // straight there instead.
@@ -93,11 +94,12 @@ export default function BrochurePage() {
               name={file.name}
               data={file.data}
               part={picked}
-              mode={apart ? "Explode apart" : "Slow turn"}
+              mode="Slow turn"
               accent={accent}
               onFail={() => setModelFailed(true)}
               touch
               onPick={pick}
+              onApart={setApart}
               size={600}
               className={styles.model}
             />
@@ -105,14 +107,11 @@ export default function BrochurePage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img className={styles.still} src={demo.model.whole} alt={`${demo.productName}, the 3D model`} />
           ) : null}
-          {live && !touched && <span className={styles.hint}>Drag to turn · Tap a part</span>}
+          {live && <span className={styles.hint} data-quiet={touched ? "" : undefined}>{apart ? "Pinch to put it back together" : "Drag to turn · Spread two fingers to pull apart"}</span>}
         </div>
-        {live && (
+        {live && picked && (
           <div className={styles.controls}>
-            <button type="button" className={styles.primary} onClick={() => { setApart((v) => !v); setTouched(true); }}>
-              {apart ? "Put it back together" : "Take it apart"}
-            </button>
-            {picked && <button type="button" className={styles.secondary} onClick={() => setPicked(null)}>Show the whole thing</button>}
+            <button type="button" className={styles.secondary} onClick={() => setPicked(null)}>Show the whole thing</button>
           </div>
         )}
         {live && (
@@ -125,7 +124,7 @@ export default function BrochurePage() {
                 {pickedSpec && <p className={styles.partSpec}>{pickedSpec}</p>}
               </>
             ) : (
-              <p className={styles.partEmpty}>Tap any part of the model to see what it does.</p>
+              <p className={styles.partEmpty}>Tap any part of the model to see it on its own and what it does.</p>
             )}
           </div>
         )}

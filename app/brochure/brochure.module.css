@@ -78,7 +78,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: pan-y; /* sideways drags turn the model; up and down still scroll the page */
+  touch-action: none; /* every drag and pinch on the model is the model's; the page scrolls from around it */
   opacity: 0;
   transition: opacity 500ms ease;
 }
@@ -110,6 +110,12 @@
   color: var(--text);
   pointer-events: none;
   animation: hint-pulse 2.4s ease-in-out infinite;
+}
+
+/* Once the visitor has touched the model, the hint stays but steps back. */
+.hint[data-quiet] {
+  animation: none;
+  opacity: 0.7;
 }
 
 @keyframes hint-pulse {
