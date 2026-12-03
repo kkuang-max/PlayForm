@@ -136,8 +136,10 @@ export function saveVisit(s: Session, booth: string | null) {
   if (!booth) {
     // The open demo (no booth): kept in this browser, so the editor's Insights here can show it.
     try {
-      const visits = JSON.parse(localStorage.getItem(VISITS_KEY) ?? "[]");
-      visits.push({ started_at: new Date(s.start).toISOString(), ended_at: new Date().toISOString(), topic_ms: topicMs, zoomed_parts: s.zoomed, left_lead: s.contacted || !!s.sent, asked_for_team: !!s.staffAsked });
+      // One entry per visit, updated while it goes on (the kiosk saves it every few seconds, so Insights is live).
+      const started = new Date(s.start).toISOString();
+      const visits = (JSON.parse(localStorage.getItem(VISITS_KEY) ?? "[]") as { started_at: string }[]).filter((v) => v.started_at !== started);
+      visits.push({ started_at: started, ended_at: new Date().toISOString(), topic_ms: topicMs, zoomed_parts: s.zoomed, left_lead: s.contacted || !!s.sent, asked_for_team: !!s.staffAsked });
       localStorage.setItem(VISITS_KEY, JSON.stringify(visits.slice(-500)));
     } catch {
       /* storage blocked */
