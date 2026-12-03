@@ -3872,3 +3872,21 @@
 .topActions > .restartBtn {
   position: static;
 }
+
+/* The editor's open notes: the note and its "‹ 1 of 2 ›" pager on one row, the note wrapping rather than being cut. */
+.footerNotes:has(> .notePager) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.footerNotes:has(> .notePager) > .footerNote {
+  flex: 1;
+  min-width: 0;
+}
+
+.footerNotes > .notePager {
+  flex: none;
+  margin-top: 0;
+}
