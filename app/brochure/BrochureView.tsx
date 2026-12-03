@@ -93,7 +93,7 @@ export default function BrochureView({ demo, file, layout, embedded = false }: {
             // eslint-disable-next-line @next/next/no-img-element
             <img className={styles.still} src={demo.model.whole} alt={`${demo.productName}, the 3D model`} />
           ) : null}
-          {live && <span className={styles.hint} data-quiet={touched ? "" : undefined}>{apart ? "Pinch to put it back together" : "Drag to turn · Spread two fingers to pull apart"}</span>}
+          {live && <span className={styles.hint} data-quiet={touched ? "" : undefined}>{apart ? "Pinch to put it back" : layout === "wide" ? "Drag to turn · Scroll to pull apart" : "Drag to turn · Spread to pull apart"}</span>}
         </div>
         {live && picked && (
           <div className={styles.controls}>

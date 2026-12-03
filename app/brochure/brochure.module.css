@@ -142,9 +142,13 @@
   border: 1px solid var(--line-accent);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  white-space: nowrap;
+  /* Fits any phone: wraps rather than running off the edges. */
+  max-width: calc(100% - 28px);
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.4;
   color: var(--text);
   pointer-events: none;
   animation: hint-pulse 2.4s ease-in-out infinite;
