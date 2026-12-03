@@ -3,17 +3,16 @@
 // The editor's Digital brochure page: what the kiosk's brochure QR code opens, and what visitors will see there.
 // Along the top, the choice: the PlayForm brochure (built from this demo: the live 3D model, then the Overview, parts
 // and key specs) or the business's own (a link or a PDF). Below, the PlayForm brochure as visitors see it, live and
-// side by side on a laptop and on a phone (turn the model, pull it apart, tap a part, scroll), drawn from this draft
-// as it is edited; or, with their own brochure, where the code sends visitors.
+// on a laptop or a phone (a toggle; one at a time, large enough to read), drawn from this draft: its text is editable
+// in place (the same content as the kiosk's pages); or, with their own brochure, where the code sends visitors.
 
 import { useRef, useState } from "react";
-import BrochureView from "@/app/brochure/BrochureView";
+import BrochureView, { type BrochureEdit } from "@/app/brochure/BrochureView";
 import type { PublishedDemo } from "@/lib/published";
 import styles from "./BrochureStudio.module.css";
 
 const HEAD = 64; // the choice along the top
-const LABEL = 26; // "Laptop" / "Phone" over each frame
-const GAP = 24;
+const PAD = 18; // around the device
 const LAPTOP = { w: 1280, h: 800 };
 const PHONE = { w: 390, h: 780 };
 
@@ -30,28 +29,20 @@ export default function BrochureStudio(props: {
   onRemove: () => void;
   /** Show the kiosk's own brochure screen (the QR code visitors scan) instead. */
   onKioskScreen: () => void;
+  /** The brochure's text, editable in place. */
+  edit?: BrochureEdit;
 }) {
+  const [device, setDevice] = useState<"laptop" | "phone">("laptop");
   const [wantOwn, setWantOwn] = useState(false);
   const [link, setLink] = useState("");
   const pdf = useRef<HTMLInputElement>(null);
   const usingOwn = !!props.own || wantOwn;
 
-  // The two frames, scaled to fit side by side under the choice.
-  const room = props.height - HEAD - LABEL - GAP;
-  const phoneScale = room / PHONE.h;
-  const phoneW = PHONE.w * phoneScale;
-  const laptopScale = Math.min((props.width - phoneW - GAP * 3) / LAPTOP.w, room / LAPTOP.h);
-
-  const frame = (kind: "laptop" | "phone", size: { w: number; h: number }, scale: number) => (
-    <figure className={styles.figure}>
-      <figcaption className={styles.label}>{kind === "laptop" ? "Laptop" : "Phone"}</figcaption>
-      <div className={styles.device} data-kind={kind} style={{ width: size.w * scale, height: size.h * scale }}>
-        <div className={styles.screen} style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
-          <BrochureView demo={props.demo} file={props.file} layout={kind === "laptop" ? "wide" : "phone"} embedded />
-        </div>
-      </div>
-    </figure>
-  );
+  // The chosen device, as large as fits under the choice.
+  const roomW = props.width - PAD * 2;
+  const roomH = props.height - HEAD - PAD * 2;
+  const size = device === "laptop" ? LAPTOP : PHONE;
+  const scale = Math.min(roomW / size.w, roomH / size.h);
 
   const submit = () => {
     const url = link.trim();
@@ -72,6 +63,12 @@ export default function BrochureStudio(props: {
             Your own <span>a link or a PDF</span>
           </button>
         </div>
+        {!usingOwn && (
+          <div className={styles.devices} role="radiogroup" aria-label="Preview on">
+            <button type="button" role="radio" aria-checked={device === "laptop"} onClick={() => setDevice("laptop")}>Laptop</button>
+            <button type="button" role="radio" aria-checked={device === "phone"} onClick={() => setDevice("phone")}>Phone</button>
+          </div>
+        )}
         <button type="button" className={styles.ghost} onClick={props.onKioskScreen}>Kiosk screen</button>
       </header>
 
@@ -93,9 +90,12 @@ export default function BrochureStudio(props: {
           <p className={styles.note}>It opens on visitors’ phones once you publish. Choose PlayForm brochure to go back to the one built from your demo.</p>
         </div>
       ) : (
-        <div className={styles.frames} style={{ gap: GAP }}>
-          {frame("laptop", LAPTOP, laptopScale)}
-          {frame("phone", PHONE, phoneScale)}
+        <div className={styles.frames} style={{ padding: PAD }}>
+          <div className={styles.device} data-kind={device} style={{ width: size.w * scale, height: size.h * scale }}>
+            <div className={styles.screen} style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
+              <BrochureView key={device} demo={props.demo} file={props.file} layout={device === "laptop" ? "wide" : "phone"} embedded edit={props.edit} />
+            </div>
+          </div>
         </div>
       )}
     </div>

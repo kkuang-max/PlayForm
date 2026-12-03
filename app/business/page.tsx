@@ -1255,6 +1255,17 @@ export default function BusinessPage() {
               onUpload={uploadBrochure}
               onRemove={() => { save({ ...config, brochure: undefined }); setNotice("The QR code opens the PlayForm brochure once you publish."); }}
               onKioskScreen={() => setBrochureKiosk(true)}
+              // The brochure's text is the kiosk's own content: editing it here changes both.
+              edit={(() => {
+                const overview = hubEditFor("what").blocks;
+                return {
+                  onName: (v: string) => overview?.onName(v),
+                  onBlockText: (id: string, v: string) => overview?.onText(id, v),
+                  onBlockDetail: (id: string, v: string) => overview?.onDetail(id, v),
+                  onPart: hubEditFor("how").onRow,
+                  onSpec: hubEditFor("specs").onRow,
+                };
+              })()}
             />
           </div>
         ) : (

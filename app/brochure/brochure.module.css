@@ -67,6 +67,41 @@
   padding: 0 0 56px;
 }
 
+/* The business editor: text boxes that look like the brochure text they replace, outlined so they read as editable. */
+.edit {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 6px;
+  resize: none;
+  overflow: hidden;
+  border: 1px dashed rgba(200, 216, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  line-height: inherit;
+}
+
+.edit:hover {
+  border-color: rgba(200, 216, 255, 0.7);
+}
+
+.edit:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(200, 216, 255, 0.08);
+}
+
+.edit::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
 .note {
   padding: 40px 20px;
   color: var(--soft);
