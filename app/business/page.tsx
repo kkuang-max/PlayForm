@@ -14,6 +14,7 @@ import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import GestureDemo, { type DemoGesture } from "./GestureDemo";
 import BrandPanel from "./BrandPanel";
+import BrochureStudio from "./BrochureStudio";
 import type { KioskTheme } from "@/lib/theme";
 import styles from "./business.module.css";
 import { announce } from "../a11y/announce";
@@ -857,6 +858,8 @@ export default function BusinessPage() {
   const [brandReading, setBrandReading] = useState(""); // Design system: the file the AI is reading
   // Digital brochure: the business's own brochure for the kiosk's QR code (a link, or a PDF uploaded here).
   const [brochureBusy, setBrochureBusy] = useState(false);
+  // Digital brochure page: the kiosk's own brochure screen (the QR code) instead of the brochure visitors open.
+  const [brochureKiosk, setBrochureKiosk] = useState(false);
   const connectBrochureLink = (url: string) => {
     save({ ...config, brochure: { url } });
     setNotice("Brochure linked. The QR code opens it once you publish.");
@@ -1173,7 +1176,8 @@ export default function BusinessPage() {
     ];
     const FOLLOW_NAV: NavItem[] = [
       { id: "team", label: "Talk to our team" },
-      { id: "brochure", label: "Digital brochure", status: config.brochure ? undefined : "attention" },
+      // The PlayForm brochure (built from the demo) is ready without anything linked.
+      { id: "brochure", label: "Digital brochure", status: undefined },
       { id: "contact", label: "Contact form" },
     ];
     const reviewW = reviewWidth(stageW);
@@ -1237,6 +1241,34 @@ export default function BusinessPage() {
 
         {/* The visitor kiosk itself, drawn from this draft: click any text to edit it. Along the bottom, where visitors
             see the follow-up bar, what this page still needs. */}
+        {followUp === "brochure" && !brochureKiosk ? (
+          // Digital brochure: what the QR code opens, and the PlayForm brochure on a laptop and a phone, live.
+          <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW), borderRadius: 12 }}>
+            <BrochureStudio
+              width={reviewW}
+              height={Math.round((reviewW * STAGE_H) / STAGE_W)}
+              demo={liveDemo}
+              file={liveFile}
+              own={config.brochure}
+              busy={brochureBusy}
+              onLink={connectBrochureLink}
+              onUpload={uploadBrochure}
+              onRemove={() => { save({ ...config, brochure: undefined }); setNotice("The QR code opens the PlayForm brochure once you publish."); }}
+              onKioskScreen={() => setBrochureKiosk(true)}
+              // The brochure's text is the kiosk's own content: editing it here changes both.
+              edit={(() => {
+                const overview = hubEditFor("what").blocks;
+                return {
+                  onName: (v: string) => overview?.onName(v),
+                  onBlockText: (id: string, v: string) => overview?.onText(id, v),
+                  onBlockDetail: (id: string, v: string) => overview?.onDetail(id, v),
+                  onPart: hubEditFor("how").onRow,
+                  onSpec: hubEditFor("specs").onRow,
+                };
+              })()}
+            />
+          </div>
+        ) : (
         <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
@@ -1245,7 +1277,7 @@ export default function BusinessPage() {
             screen: followUp ?? "hub",
             onBack: () => go({ name: "a-edit", id: "overview" }),
             // Folds into this after a few seconds (open again with a click), so it doesn't cover the boxes.
-            footerSummary: followUp === "brochure" && !config.brochure ? <span className={styles.footerStatus}><StatusLabel status="attention" /></span> : view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
+            footerSummary: view === "idle" || followUp ? <span className={styles.footerNote}>About this screen</span> : (
               <span className={styles.footerStatus}>
                 <StatusLabel status={status} />
                 {toCheck > 1 && <span className={styles.checksCount}>{toCheck}<span className="sr-only"> notes to check</span></span>}
@@ -1260,10 +1292,13 @@ export default function BusinessPage() {
                 config.brochure ? (
                   <p className={styles.footerNote}>
                     The QR code opens <a className={styles.textLink} href={config.brochure.url} target="_blank" rel="noopener noreferrer">{config.brochure.name ?? config.brochure.url.replace(/^https?:\/\//, "")}</a>. Click it to change the link.{" "}
-                    <button type="button" className={styles.textLink} onClick={() => save({ ...config, brochure: undefined })}>Remove</button>
+                    <button type="button" className={styles.textLink} onClick={() => save({ ...config, brochure: undefined })}>Remove</button>{" "}
+                    <button type="button" className={styles.textLink} onClick={() => setBrochureKiosk(false)}>Back to the brochure</button>
                   </p>
                 ) : (
-                  <p className={styles.footerNote}>Click the QR code to link your own brochure: visitors’ phones open it when they scan the code.</p>
+                  <p className={styles.footerNote}>The kiosk screen visitors scan. The code opens the PlayForm brochure built from your demo.{" "}
+                    <button type="button" className={styles.textLink} onClick={() => setBrochureKiosk(false)}>See the brochure on a laptop and a phone</button>
+                  </p>
                 )
               ) : followUp ? (
                 <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
@@ -1311,6 +1346,7 @@ export default function BusinessPage() {
             </div>
           )}
         </div>
+        )}
         <Foot
           back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
           next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "a-design" })} title="Next step: your colours, font and corners">NEXT: DESIGN SYSTEM <Arrow /></button>}
