@@ -29,6 +29,12 @@
   white-space: nowrap;
 }
 
+.ownNote {
+  font-size: 13px;
+  color: #c9cfdd;
+  white-space: nowrap;
+}
+
 .choice {
   display: flex;
   gap: 8px;
