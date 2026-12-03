@@ -65,7 +65,9 @@ type Screen =
   | { name: "a-edit"; id: string }
   | { name: "a-design" }
   | { name: "i-list" }
-  | { name: "account" };
+  | { name: "account" }
+  /** Kiosk insights: what visitors did at the kiosk (top right, beside Open kiosk). */
+  | { name: "insights"; from: Screen };
 
 /** The last setup step: what each gesture does on the parts (Explore the parts: Parts and Key specs). */
 const GESTURE_STEP = "Gestures for parts & specs";
@@ -1182,7 +1184,6 @@ export default function BusinessPage() {
       { id: "brochure", label: "Digital brochure", status: config.brochure ? undefined : "attention" },
       { id: "contact", label: "Contact form" },
     ];
-    const INSIGHTS_NAV: NavItem[] = [{ id: "insights", label: "Visitor insights" }];
     const reviewW = reviewWidth(stageW);
     // "Explore the parts" is lit for both of its pages; its sub-items only for their own.
     const navOn = (n: NavItem) => (n.sub ? view === n.id : n.id === "how" ? view === "how" || view === "specs" : view === n.id);
@@ -1214,9 +1215,6 @@ export default function BusinessPage() {
             <span className={styles.railDivider} />
             <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
             {FOLLOW_NAV.map(navButton)}
-            <span className={styles.railDivider} />
-            <h2 className={styles.railLabel}>INSIGHTS</h2>
-            {INSIGHTS_NAV.map(navButton)}
           </nav>
 
           <div className={styles.railBody}>
@@ -1247,17 +1245,6 @@ export default function BusinessPage() {
 
         {/* The visitor kiosk itself, drawn from this draft: click any text to edit it. Along the bottom, where visitors
             see the follow-up bar, what this page still needs. */}
-        {view === "insights" ? (
-          // Visitor insights: what visitors did at the kiosk, and every lead tagged with what interested them.
-          <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW), borderRadius: 12 }}>
-            <Insights
-              width={reviewW}
-              height={Math.round((reviewW * STAGE_H) / STAGE_W)}
-              userId={userId}
-              partNames={(config.sections.find((x) => x.id === "how")?.rows ?? []).map((r) => r.a.trim()).filter(Boolean)}
-            />
-          </div>
-        ) : (
         <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
@@ -1287,7 +1274,7 @@ export default function BusinessPage() {
                   <p className={styles.footerNote}>Click the QR code to link your own brochure: visitors’ phones open it when they scan the code.</p>
                 )
               ) : followUp === "contact" ? (
-                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Click any title or label to change its wording. To see what visitors were interested in, open Visitor insights.</p>
+                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Click any title or label to change its wording. To see what visitors were interested in, open Kiosk insights (top right).</p>
               ) : followUp ? (
                 <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
               ) : (
@@ -1334,7 +1321,6 @@ export default function BusinessPage() {
             </div>
           )}
         </div>
-        )}
         <Foot
           back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
           next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "a-design" })} title="Next step: your colours, font and corners">NEXT: DESIGN SYSTEM <Arrow /></button>}
@@ -1526,6 +1512,23 @@ export default function BusinessPage() {
     );
   }
 
+  if (screen.name === "insights") {
+    // Kiosk insights: a page of its own (not a step of setting up the demo), with a way back to where they were.
+    body = (
+      <>
+        <div className={styles.insightsPage} style={{ left: PAGE_X, top: 76 }}>
+          <Insights
+            width={stageW - PAGE_X * 2}
+            height={STAGE_H - 76 - 84}
+            userId={userId}
+            partNames={(config.sections.find((x) => x.id === "how")?.rows ?? []).map((r) => r.a.trim()).filter(Boolean)}
+          />
+        </div>
+        <Foot back={{ label: "BACK TO YOUR DEMO", onClick: () => go(screen.from) }} />
+      </>
+    );
+  }
+
   if (screen.name === "account" && user) {
     body = <BoothsAndLeads user={user} onBack={() => go({ name: "a-upload" })} onNotice={setNotice} />;
   }
@@ -1555,12 +1558,23 @@ export default function BusinessPage() {
           </button>
         ))}
         {!gate && (<>
+        <button
+          type="button"
+          className={styles.insightsBtn}
+          aria-current={screen.name === "insights" ? "page" : undefined}
+          title="What visitors did at your kiosk: pages, parts and leads"
+          onClick={() => (screen.name === "insights" ? go(screen.from) : go({ name: "insights", from: screen }))}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>
+          KIOSK INSIGHTS
+        </button>
         <button type="button" className={styles.restartBtn} onClick={() => setConfirmRestart(true)}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
           RESTART
         </button>
         </>)}
-        {!gate && screen.name !== "account" && <div className={styles.progressAt}>{stepper}</div>}
+        {!gate && screen.name !== "account" && screen.name !== "insights" && <div className={styles.progressAt}>{stepper}</div>}
+        {screen.name === "insights" && <div className={styles.eyebrow}>KIOSK INSIGHTS</div>}
         {body}
         <div ref={setCellLayer} className={styles.cellLayer} />
         {notice && <div className={styles.toast}>{notice}</div>}
