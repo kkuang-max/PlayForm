@@ -29,6 +29,44 @@
   font-family: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
+/* Inside the business editor's preview frames: fill the frame, not the window. */
+.page[data-embedded] {
+  height: 100%;
+}
+
+/* A laptop: the model large on the left, held in place while the reading scrolls on the right. */
+.page[data-layout="wide"] .frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 48px 0;
+  align-items: start;
+}
+
+.page[data-layout="wide"] .hero {
+  position: sticky;
+  top: 36px;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 36px;
+}
+
+.page[data-layout="wide"] .heroHead h1 {
+  font-size: 30px;
+}
+
+.page[data-layout="wide"] .viewer {
+  aspect-ratio: 4 / 3;
+}
+
+.page[data-layout="wide"] .doc {
+  max-width: none;
+  margin: 0;
+  padding: 0 0 56px;
+}
+
 .note {
   padding: 40px 20px;
   color: var(--soft);
