@@ -2587,8 +2587,9 @@ video.camVideo {
 /* The editor's footer, folded: a small pill in the corner (click to open it again). */
 /* Under the preview (the editor): the open notes stay short, scrolling if there are more. */
 .canvasFooter[data-below] {
-  max-height: 48px;
-  padding: 6px 16px;
+  max-height: none;
+  overflow: visible;
+  padding: 8px 16px;
 }
 
 /* Smaller notes there, so most fit on one line across the preview's width. */

@@ -46,7 +46,7 @@ export function useAccount(): { user: User | null; ready: boolean } {
   return { user, ready };
 }
 
-// ---- Account menu (top right): Open kiosk, Booths & leads, Sign out ---------------------------------------------------
+// ---- Account menu (top right): Open kiosk, Sign out ---------------------------------------------------
 export const KioskIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
 );
@@ -81,10 +81,6 @@ export function AccountMenu({ email, current, onKiosk, onBooths, onSignOut }: { 
         <div id="account-menu" className={styles.menu} onBlur={(e) => { if (e.relatedTarget && !ref.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
           <span className={styles.menuEmail}>{email}</span>
           <button type="button" onClick={pick(onKiosk)}><KioskIcon /> Open kiosk</button>
-          <button type="button" onClick={pick(onBooths)}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V9l8-6 8 6v12" /><path d="M9 21v-6h6v6" /></svg>
-            Booths &amp; leads
-          </button>
           <span className={styles.menuRule} />
           <button type="button" onClick={pick(onSignOut)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>

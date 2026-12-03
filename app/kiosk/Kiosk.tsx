@@ -277,6 +277,16 @@ export default function Kiosk() {
   const [demoLoaded, setDemoLoaded] = useState(false);
   const [modelGaveUp, setModelGaveUp] = useState(""); // file key the kiosk stopped waiting for (failed or too slow)
 
+  // The open demo (no booth): the visit is saved in this browser every few seconds while it goes on, so the editor's
+  // Kiosk insights shows it straight away (a booth's kiosk sends it once, when the visitor leaves).
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!session.current.start || demoRef.current?.preview || demoRef.current?.booth || kioskBooth()) return;
+      saveVisit(session.current, null);
+    }, 4000);
+    return () => clearInterval(t);
+  }, []);
+
   // A kiosk closed or reloaded mid-visit still records the visit.
   useEffect(() => {
     const bye = () => { if (!demoRef.current?.preview) saveVisit(session.current, demoRef.current?.booth ?? kioskBooth()); };
@@ -1207,10 +1217,14 @@ export default function Kiosk() {
       // (The idle show's own zoom doesn't count: the show carries on to the next part.)
       if (s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) {
         s.lastCycle = now;
+        // Insights: time zoomed in on a part counts as looking at it.
+        if (s.zoomPart && idle < PRESENT_MS) session.current.partMs[s.zoomPart] = (session.current.partMs[s.zoomPart] ?? 0) + dt;
       } else if (s.present) {
         if (s.screen === "hub") {
           const id = TOPICS[s.topic].id;
           session.current.time[id] = (session.current.time[id] ?? 0) + dt;
+          // Insights: the part the visitor is pointing at.
+          if (s.modelPart) session.current.partMs[s.modelPart] = (session.current.partMs[s.modelPart] ?? 0) + dt;
         }
         const limit = s.assistive ? AT_PRESENT_MS : PRESENT_MS;
         if (s.assistive && !s.warned && idle > limit - AT_WARN_MS) {
