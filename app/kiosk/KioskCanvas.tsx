@@ -228,7 +228,7 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </BrochureEditContext.Provider>
         </BigEditContext.Provider>
       </div>
-      {footer && (
+      {footer && fsWidth && (
         <FoldingFooter summary={footerSummary} scale={scale} changeKey={footerKey}>
           {footer}
         </FoldingFooter>
@@ -239,14 +239,24 @@ export default function KioskCanvas({ demo, modelFile, topicId, screen = "hub", 
         </button>
       )}
     </div>
+    {/* (Outside the preview's box, which clips: in the open space under it.) */}
+    {footer && !fsWidth && (
+      <FoldingFooter summary={footerSummary} scale={scale} changeKey={footerKey} below>
+        {footer}
+      </FoldingFooter>
+    )}
     </div>
   );
 }
 
-/** The editor's notes over the preview: folded into a small pill (its status) in the bottom-left corner, so it never
- *  covers the boxes; Show opens the details, Hide folds them again. When what it says changes (another note, a new status), the
+/** The editor's notes, in the open space under the preview, across its width (over its bottom-left corner only in full screen, where
+ *  there is no space under it), so they never cover the kiosk: folded into a small pill (its status); Show opens the
+ *  details, Hide folds them again. When what it says changes (another note, a new status), the
  *  pill says so (a pulsing dot and "New") until it's opened. */
-function FoldingFooter({ children, summary, scale, changeKey }: { children: ReactNode; summary?: ReactNode; scale: number; changeKey?: string }) {
+function FoldingFooter({ children, summary, scale, changeKey, below = false }: { children: ReactNode; summary?: ReactNode; scale: number; changeKey?: string; below?: boolean }) {
+  // Under the preview: just below its bottom edge, from its left edge (opened, across its full width, kept short so it
+  // stays clear of the editor's Next button below). In full screen: over its bottom-left corner.
+  const place = below ? { left: 0, top: "calc(100% + 10px)" } : { left: 40 * scale, bottom: 14 * scale };
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(changeKey); // the notes last shown open
   const changed = changeKey !== seen && !open;
@@ -268,7 +278,7 @@ function FoldingFooter({ children, summary, scale, changeKey }: { children: Reac
         type="button"
         className={styles.canvasFooterPill}
         data-changed={changed ? "" : undefined}
-        style={{ left: 40 * scale, bottom: 14 * scale }}
+        style={place}
         onClick={(e) => { refocus.current = e.detail === 0; setOpen(true); setSeen(changeKey); }}
         aria-expanded="false"
         aria-controls={panelId}
@@ -281,7 +291,7 @@ function FoldingFooter({ children, summary, scale, changeKey }: { children: Reac
     );
   }
   return (
-    <div id={panelId} className={styles.canvasFooter} style={{ left: 40 * scale, right: 40 * scale, bottom: 14 * scale, minHeight: 60 * scale }}>
+    <div id={panelId} className={styles.canvasFooter} data-below={below ? "" : undefined} style={below ? { ...place, right: 0 } : { ...place, right: 40 * scale, minHeight: 60 * scale }}>
       {children}
       {summary && (
         <button ref={hide} type="button" className={styles.footerHide} onClick={(e) => { refocus.current = e.detail === 0; setOpen(false); setSeen(changeKey); }} aria-expanded="true" aria-controls={panelId} aria-label="Hide" title="Hide the details">Hide ▾</button>

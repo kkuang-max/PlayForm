@@ -17,9 +17,23 @@ export const liveNearest = new WeakMap<HTMLCanvasElement, (x: number, y: number)
  *  model has turned to show it (so the page can zoom while the model turns, instead of after). */
 export const liveBox = new WeakMap<HTMLCanvasElement, (part: string, settled?: boolean) => { l: number; t: number; r: number; b: number } | null>();
 
-type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number };
+type Props = {
+  name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number;
+  /** On a phone (the digital brochure): one finger turns the model any way round, top and bottom included; two fingers
+   *  spreading pull it apart, pinching puts it back (the mouse wheel too); a tap picks the part under the finger
+   *  (onPick; null for empty space). After a touch the model holds where it was left for a moment, then turns slowly on
+   *  its own again; apart, it holds still. `mode` only matters on the kiosk. */
+  touch?: boolean;
+  onPick?: (part: string | null) => void;
+  /** Touch: told when the model is pulled more than half apart, and when it goes back together. */
+  onApart?: (apart: boolean) => void;
+  /** The drawing's size in CSS px (default the kiosk's 460) and its class (default the kiosk's). */
+  size?: number;
+  className?: string;
+};
 
-const SIZE = 460; // CSS px, the same box as the sample earbud
+const KIOSK_SIZE = 460; // CSS px, the same box as the sample earbud
+const HOLD_AFTER_DRAG_MS = 3500; // touch: after a drag, the model stays where it was left this long
 const SWAY_S = 14; // one sway cycle, as the sample earbud
 const EASE = 3.5; // how fast explode / camera moves settle (per second)
 /** Parts and Key specs: each part moves out from the middle by this many times its own distance from it (plus a little),
@@ -28,7 +42,14 @@ const EASE = 3.5; // how fast explode / camera moves settle (per second)
 const SPREAD = 1.6;
 const SPREAD_MIN = 0.35; // at least this share of the model's radius, so pieces near the middle still move
 
-export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1 }: Props) {
+export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1, touch = false, onPick, onApart, size, className }: Props) {
+  const SIZE = size ?? KIOSK_SIZE;
+  const pickRef = useRef(onPick);
+  const apartRef = useRef(onApart);
+  useEffect(() => {
+    pickRef.current = onPick;
+    apartRef.current = onApart;
+  });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const target = useRef({ part, mode, paused, glow, frozen, zoomScale });
   const [ready, setReady] = useState(false);
@@ -179,6 +200,63 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       let shownRatio = 0;
       let swayClock = performance.now() / 1000;
       let last = performance.now();
+      // Touch (phone): one finger turns the model any way round (sideways about the screen's up, up and down about its
+      // side, so the top and bottom show too); two fingers spreading pull it apart, pinching puts it back together (the
+      // mouse wheel does the same); a tap picks the part under the finger.
+      const down = new Map<number, { x: number; y: number }>();
+      let moved = 0;
+      let twoFingers = false; // this touch had two fingers at some point: not a tap
+      let pinchFrom = 0; // finger spread when the pinch began
+      let explodeFrom = 0; // how far apart it was then
+      let touchExplode = 0; // 0 together … 1 fully apart
+      let heldUntil = 0;
+      const camRight = new THREE.Vector3();
+      const camUp = new THREE.Vector3();
+      const spreadOf = () => {
+        const [a, b] = [...down.values()];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      const turnBy = (dx: number, dy: number) => {
+        camera.matrixWorld.extractBasis(camRight, camUp, new THREE.Vector3());
+        pivot.rotateOnWorldAxis(camUp, dx * 0.012);
+        pivot.rotateOnWorldAxis(camRight, dy * 0.012);
+      };
+      const onDown = (e: PointerEvent) => {
+        canvas.setPointerCapture?.(e.pointerId);
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (down.size === 1) { moved = 0; twoFingers = false; }
+        if (down.size === 2) { twoFingers = true; pinchFrom = spreadOf(); explodeFrom = touchExplode; }
+      };
+      const onMove = (e: PointerEvent) => {
+        const was = down.get(e.pointerId);
+        if (!was) return;
+        const dx = e.clientX - was.x, dy = e.clientY - was.y;
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        moved += Math.abs(dx) + Math.abs(dy);
+        heldUntil = performance.now() + HOLD_AFTER_DRAG_MS;
+        if (down.size === 1 && !twoFingers) turnBy(dx, dy);
+        else if (down.size === 2 && pinchFrom > 0) touchExplode = Math.min(Math.max(explodeFrom + (spreadOf() / pinchFrom - 1) * 1.4, 0), 1);
+      };
+      const onUp = (e: PointerEvent) => {
+        if (!down.has(e.pointerId)) return;
+        down.delete(e.pointerId);
+        if (down.size === 1) pinchFrom = 0; // one finger left: it doesn't turn until the next touch
+        if (down.size === 0 && !twoFingers && moved < 10) pickRef.current?.(livePickers.get(canvas)?.(e.clientX, e.clientY) ?? null);
+      };
+      const onCancel = (e: PointerEvent) => { down.delete(e.pointerId); };
+      const onWheel = (e: WheelEvent) => {
+        e.preventDefault();
+        touchExplode = Math.min(Math.max(touchExplode - e.deltaY * 0.002, 0), 1);
+        heldUntil = performance.now() + HOLD_AFTER_DRAG_MS;
+      };
+      if (touch) {
+        canvas.addEventListener("pointerdown", onDown);
+        canvas.addEventListener("pointermove", onMove);
+        canvas.addEventListener("pointerup", onUp);
+        canvas.addEventListener("pointercancel", onCancel);
+        canvas.addEventListener("wheel", onWheel, { passive: false });
+      }
+      let toldApart = false;
       // The OS's Reduce Motion setting: the model holds still (as when a hand holds it), checked every frame.
       const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       const tick = (now: number) => {
@@ -213,10 +291,19 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         turnTo = null;
 
         // Explode (set by the topic; pointing at a part never moves anything)
-        const wantExplode = how === "Explode apart" ? 1 : 0;
-        explode += (wantExplode - explode) * k;
+        const wantExplode = touch ? touchExplode : how === "Explode apart" ? 1 : 0;
+        explode += (wantExplode - explode) * (touch ? 1 - Math.exp(-dt * 10) : k);
+        if (touch && touchExplode > 0.5 !== toldApart) { toldApart = touchExplode > 0.5; apartRef.current?.(toldApart); }
         for (const p of info) p.node.position.copy(p.home).addScaledVector(p.away, explode);
 
+        // Touch: the visitor turns it; on its own it turns slowly (whole) or holds still (apart).
+        if (touch) {
+          // On its own it turns slowly about the screen's up (only while together and left alone).
+          if (!down.size && performance.now() > heldUntil && touchExplode < 0.05 && !hold && !reduceMotion.matches) {
+            camera.matrixWorld.extractBasis(camRight, camUp, new THREE.Vector3());
+            pivot.rotateOnWorldAxis(camUp, dt * ((Math.PI * 2) / 24));
+          }
+        } else {
         // Turn: slow full turn, or a gentle sway like the sample earbud
         // Holding over the model stops it turning; it picks up again from where it stopped.
         const still = hold || reduceMotion.matches;
@@ -235,12 +322,14 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
           pivot.rotation.y = sway - gap; // the same way round, counted within a turn of the sway
         }
         if (!hold) pivot.rotation.y += gap * (how === "Slow turn" ? 1 : k);
+        }
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.
         // Apart, it frames the whole spread: centred on it and far enough back to fit it, in the same picture area.
         const spreadDist = (spreadRadius / Math.sin(THREE.MathUtils.degToRad(15))) * 0.78;
-        let wantLook = spreadCenter.clone().multiplyScalar(explode);
+        // (Touch: the model may be turned any way, so the spread's centre turns with it.)
+        let wantLook = (touch ? spreadCenter.clone().applyQuaternion(pivot.quaternion) : spreadCenter.clone()).multiplyScalar(explode);
         let wantPos = wantLook.clone().add(viewDir.clone().multiplyScalar(dist + (spreadDist - dist) * explode));
         if (how === "Zoom in" && focus) {
           const c = focus.center.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), pivot.rotation.y);
@@ -308,6 +397,11 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       setReady(true);
 
       cleanup = () => {
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerup", onUp);
+        canvas.removeEventListener("pointercancel", onCancel);
+        canvas.removeEventListener("wheel", onWheel);
         livePickers.delete(canvas);
         liveNearest.delete(canvas);
         liveBox.delete(canvas);
@@ -325,7 +419,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       cancelAnimationFrame(raf);
       cleanup();
     };
-  }, [name, data, accent]);
+  }, [name, data, accent, touch, SIZE]);
 
-  return <canvas ref={canvasRef} className={styles.liveModel} data-ready={ready ? "" : undefined} data-live-model="" width={SIZE} height={SIZE} aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={className ?? styles.liveModel} data-ready={ready ? "" : undefined} data-live-model="" width={SIZE} height={SIZE} aria-hidden="true" />;
 }
