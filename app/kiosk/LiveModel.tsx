@@ -17,9 +17,20 @@ export const liveNearest = new WeakMap<HTMLCanvasElement, (x: number, y: number)
  *  model has turned to show it (so the page can zoom while the model turns, instead of after). */
 export const liveBox = new WeakMap<HTMLCanvasElement, (part: string, settled?: boolean) => { l: number; t: number; r: number; b: number } | null>();
 
-type Props = { name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number };
+type Props = {
+  name: string; data: ArrayBuffer; part: string | null; mode: string; accent: string; onFail: () => void; paused?: boolean; glow?: string | null; frozen?: boolean; zoomScale?: number;
+  /** On a phone (the digital brochure): a sideways drag turns the model (scrolling up and down still scrolls the page),
+   *  a tap picks the part under the finger (onPick; null for empty space). After a drag the model holds where it was
+   *  left for a moment, then its slow turn carries on; apart, it holds still. */
+  touch?: boolean;
+  onPick?: (part: string | null) => void;
+  /** The drawing's size in CSS px (default the kiosk's 460) and its class (default the kiosk's). */
+  size?: number;
+  className?: string;
+};
 
-const SIZE = 460; // CSS px, the same box as the sample earbud
+const KIOSK_SIZE = 460; // CSS px, the same box as the sample earbud
+const HOLD_AFTER_DRAG_MS = 3500; // touch: after a drag, the model stays where it was left this long
 const SWAY_S = 14; // one sway cycle, as the sample earbud
 const EASE = 3.5; // how fast explode / camera moves settle (per second)
 /** Parts and Key specs: each part moves out from the middle by this many times its own distance from it (plus a little),
@@ -28,7 +39,12 @@ const EASE = 3.5; // how fast explode / camera moves settle (per second)
 const SPREAD = 1.6;
 const SPREAD_MIN = 0.35; // at least this share of the model's radius, so pieces near the middle still move
 
-export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1 }: Props) {
+export default function LiveModel({ name, data, part, mode, accent, onFail, paused = false, glow = null, frozen = false, zoomScale = 1, touch = false, onPick, size, className }: Props) {
+  const SIZE = size ?? KIOSK_SIZE;
+  const pickRef = useRef(onPick);
+  useEffect(() => {
+    pickRef.current = onPick;
+  });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const target = useRef({ part, mode, paused, glow, frozen, zoomScale });
   const [ready, setReady] = useState(false);
@@ -179,6 +195,37 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       let shownRatio = 0;
       let swayClock = performance.now() / 1000;
       let last = performance.now();
+      // Touch (phone): drag sideways to turn; tap to pick a part.
+      let dragging = false;
+      let dragX = 0, dragY = 0, dragMoved = 0;
+      let heldUntil = 0;
+      const onDown = (e: PointerEvent) => {
+        dragging = true;
+        dragX = e.clientX;
+        dragY = e.clientY;
+        dragMoved = 0;
+      };
+      const onMove = (e: PointerEvent) => {
+        if (!dragging) return;
+        const dx = e.clientX - dragX;
+        dragMoved += Math.abs(dx) + Math.abs(e.clientY - dragY);
+        dragX = e.clientX;
+        dragY = e.clientY;
+        pivot.rotation.y += dx * 0.012;
+        heldUntil = performance.now() + HOLD_AFTER_DRAG_MS;
+      };
+      const onUp = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        if (dragMoved < 10) pickRef.current?.(livePickers.get(canvas)?.(e.clientX, e.clientY) ?? null);
+      };
+      const onCancel = () => { dragging = false; };
+      if (touch) {
+        canvas.addEventListener("pointerdown", onDown);
+        canvas.addEventListener("pointermove", onMove);
+        canvas.addEventListener("pointerup", onUp);
+        canvas.addEventListener("pointercancel", onCancel);
+      }
       // The OS's Reduce Motion setting: the model holds still (as when a hand holds it), checked every frame.
       const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       const tick = (now: number) => {
@@ -217,6 +264,10 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
         explode += (wantExplode - explode) * k;
         for (const p of info) p.node.position.copy(p.home).addScaledVector(p.away, explode);
 
+        // Touch: the visitor turns it; on its own it turns slowly (whole) or holds still (apart).
+        if (touch) {
+          if (!dragging && performance.now() > heldUntil && how === "Slow turn" && !hold && !reduceMotion.matches) pivot.rotation.y += dt * ((Math.PI * 2) / 24);
+        } else {
         // Turn: slow full turn, or a gentle sway like the sample earbud
         // Holding over the model stops it turning; it picks up again from where it stopped.
         const still = hold || reduceMotion.matches;
@@ -235,6 +286,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
           pivot.rotation.y = sway - gap; // the same way round, counted within a turn of the sway
         }
         if (!hold) pivot.rotation.y += gap * (how === "Slow turn" ? 1 : k);
+        }
 
         // Camera: whole model, or close on the part for Zoom in
         // Parts spread apart take more room: pull back so the whole exploded model stays in view.
@@ -308,6 +360,10 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       setReady(true);
 
       cleanup = () => {
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerup", onUp);
+        canvas.removeEventListener("pointercancel", onCancel);
         livePickers.delete(canvas);
         liveNearest.delete(canvas);
         liveBox.delete(canvas);
@@ -325,7 +381,7 @@ export default function LiveModel({ name, data, part, mode, accent, onFail, paus
       cancelAnimationFrame(raf);
       cleanup();
     };
-  }, [name, data, accent]);
+  }, [name, data, accent, touch, SIZE]);
 
-  return <canvas ref={canvasRef} className={styles.liveModel} data-ready={ready ? "" : undefined} data-live-model="" width={SIZE} height={SIZE} aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={className ?? styles.liveModel} data-ready={ready ? "" : undefined} data-live-model="" width={SIZE} height={SIZE} aria-hidden="true" />;
 }
