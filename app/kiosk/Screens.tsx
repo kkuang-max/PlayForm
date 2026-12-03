@@ -3,6 +3,7 @@
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { MODEL, PAGE_LABEL, PART_TOPICS, PRODUCT, TOPICS, topicIndex, viewOf, type PartId } from "@/lib/product";
 import type { AttractScene } from "@/lib/attract";
+import { contactText, DEFAULT_CONTACT_TEXT, type ContactText } from "@/lib/contactText";
 import { demoSpec } from "@/lib/demoFill";
 import { blocksFromSections, kindOf, overviewBlocks, type Block, type BlockType } from "@/lib/overview";
 import { SAMPLE_GESTURE_TEXT, SAMPLE_PART_NAMES, type GestureText } from "@/lib/gestureText";
@@ -160,6 +161,8 @@ export const BigEditContext = createContext(false);
 /** The portal's preview only: the business links its own brochure to the brochure screen's QR code (click the code). */
 export type BrochureEdit = { url?: string; name?: string; busy?: boolean; onConnect: (url: string) => void; onUpload?: (file: File) => void };
 export const BrochureEditContext = createContext<BrochureEdit | null>(null);
+/** The editor's Contact form page: the wording is editable in place (key, new text). */
+export const ContactEditContext = createContext<((key: keyof ContactText, value: string) => void) | null>(null);
 
 // When the mouse (or a finger) last pressed anything: a box focused right after that was clicked, not tabbed to.
 let lastPointerAt = -1e9;
@@ -1124,9 +1127,20 @@ function DetailsForm(props: {
   /** The screen shows the phone QR code itself (Leave contact info): the form leaves out its own and passes the
    *  address up. Otherwise the form shows a small QR row of its own, always visible. */
   onPhoneUrl?: (url: string | null) => void;
+  /** The Contact form's wording (the business's own, or Playform's): its labels, editable in the editor. */
+  text?: ContactText;
 }) {
   const s = props.session;
   const { assistive } = useContext(KioskA11yContext);
+  const editCtx = useContext(ContactEditContext);
+  const edit = props.text ? editCtx : null;
+  // A field's label: the business's wording on the Contact form (editable there in the editor), else the default.
+  const label = (key: "name" | "contact" | "company" | "questions", id: string, className: string, fallback: string) => {
+    const v = props.text ? props.text[key] : fallback;
+    return edit
+      ? <EditText key={key} className={className} value={v} placeholder={DEFAULT_CONTACT_TEXT[key]} label={`${key[0].toUpperCase()}${key.slice(1)} label`} max={60} onChange={(x) => edit(key, x)} />
+      : <label htmlFor={id} className={className}>{v}</label>;
+  };
   const [emailError, setEmailError] = useState(false);
   // Screen readers: the field's error, said when it happens and tied to the field (the button's text says it on screen).
   const errorText = props.anyContact ? "Check the email or phone number, for example name@example.com or 555-123-4567." : "Check the email address, for example name@example.com.";
@@ -1219,10 +1233,10 @@ function DetailsForm(props: {
 
   return (
     <form className={`${styles.formCard} ${props.className ?? ""}`} onSubmit={submit} noValidate aria-label={props.heading ? titleCase(props.heading) : "Your details"}>
-      {props.heading && <h2 className={styles.formHeading}>{props.heading}</h2>}
-      <label htmlFor="lead-name" className={styles.leadCardTitle}>TYPE YOUR NAME</label>
+      {props.heading && (edit && props.text ? <EditText className={styles.formHeading} value={props.heading} placeholder={DEFAULT_CONTACT_TEXT.heading} label="Form heading" max={40} onChange={(v) => edit("heading", v)} /> : <h2 className={styles.formHeading}>{props.heading}</h2>)}
+      {label("name", "lead-name", styles.leadCardTitle, "TYPE YOUR NAME")}
       <input id="lead-name" type="text" placeholder="first name, last name" autoComplete="off" className={styles.input} value={s.name} onChange={(e) => props.onChange({ name: e.target.value })} {...pick("name")} />
-      <label htmlFor="lead-email" className={styles.leadCardTitle}>{props.anyContact ? "MODE OF CONTACT" : "TYPE YOUR EMAIL"}</label>
+      {label("contact", "lead-email", styles.leadCardTitle, props.anyContact ? "MODE OF CONTACT" : "TYPE YOUR EMAIL")}
       <input
         id="lead-email"
         type="text"
@@ -1237,11 +1251,11 @@ function DetailsForm(props: {
         {...pick("email")}
       />
       {emailError && <span id="lead-email-error" className="sr-only">{errorText}</span>}
-      <label htmlFor="lead-company" className={styles.inputLabel}>COMPANY (OPTIONAL)</label>
+      {label("company", "lead-company", styles.inputLabel, "COMPANY (OPTIONAL)")}
       <input id="lead-company" type="text" placeholder="company" autoComplete="off" className={`${styles.input} ${styles.inputSmall}`} value={s.company} onChange={(e) => props.onChange({ company: e.target.value })} {...pick("company")} />
       {props.questions && (
         <>
-          <label htmlFor="lead-questions" className={styles.inputLabel}>LET US KNOW IF YOU HAVE ANY SPECIFIC QUESTIONS</label>
+          {label("questions", "lead-questions", styles.inputLabel, "LET US KNOW IF YOU HAVE ANY SPECIFIC QUESTIONS")}
           <textarea id="lead-questions" placeholder="Type here" className={`${styles.input} ${styles.textarea}`} value={s.questions} onChange={(e) => props.onChange({ questions: e.target.value })} {...pick("questions")} />
         </>
       )}
@@ -1439,6 +1453,8 @@ export function Brochure(props: SendProps & { accent: string }) {
 export function Contact(props: SendProps & { accent: string; onBrochure: () => void }) {
   const productName = useProductName();
   const demo = useContext(DemoContext);
+  const text = contactText(demo?.contactText);
+  const contactEdit = useContext(ContactEditContext);
   const [done, setDone] = useState(false);
   const [phoneUrl, setPhoneUrl] = useState<string | null>(null);
   if (done) {
@@ -1463,11 +1479,17 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
       {/* The phone QR code is right there on the screen (not hidden in the keyboard); the keyboard covers this side
           while it's open. */}
       <div className={styles.contactIntro}>
-        <h2 className={styles.contactTitle}>CONNECT WITH OUR TEAM</h2>
-        <span className={styles.contactBody}>
-          Share your contact information, and a team member will follow up with you.{" "}
-          {phoneUrl && <b>Scan QR code to type on your phone.</b>}
-        </span>
+        {contactEdit ? (
+          <EditText className={styles.contactTitle} value={text.title} placeholder={DEFAULT_CONTACT_TEXT.title} label="Contact form title" max={40} onChange={(v) => contactEdit("title", v)} />
+        ) : <h2 className={styles.contactTitle}>{text.title}</h2>}
+        {contactEdit ? (
+          <EditText className={styles.contactBody} value={text.intro} placeholder={DEFAULT_CONTACT_TEXT.intro} label="Contact form intro" max={140} onChange={(v) => contactEdit("intro", v)} />
+        ) : (
+          <span className={styles.contactBody}>
+            {text.intro}{" "}
+            {phoneUrl && <b>Scan QR code to type on your phone.</b>}
+          </span>
+        )}
         <PhoneQr url={phoneUrl} className={styles.contactQr} />
       </div>
       {/* The page's name is for screen readers only (it isn't shown); the form card is centred top to bottom. */}
@@ -1478,9 +1500,10 @@ export function Contact(props: SendProps & { accent: string; onBrochure: () => v
           session={props.session}
           onChange={props.onChange}
           onSubmit={() => sent("email")}
-          heading="OR TYPE IT HERE"
+          heading={text.heading}
           anyContact
           questions
+          text={text}
           onPhoneUrl={setPhoneUrl}
         />
       </div>

@@ -14,7 +14,9 @@ import type { HubEdit } from "../kiosk/Screens";
 import { blocksFromSections, newBlockId, overviewProblems, type Block, type BlockType } from "@/lib/overview";
 import GestureDemo, { type DemoGesture } from "./GestureDemo";
 import BrandPanel from "./BrandPanel";
+import Insights from "./Insights";
 import type { KioskTheme } from "@/lib/theme";
+import type { ContactText } from "@/lib/contactText";
 import styles from "./business.module.css";
 import { announce } from "../a11y/announce";
 
@@ -55,6 +57,8 @@ type BusinessConfig = {
   theme?: KioskTheme;
   /** Its own brochure (a link, or a PDF uploaded here): what the kiosk's brochure QR code opens on visitors' phones. */
   brochure?: { url: string; name?: string };
+  /** Its own wording for the kiosk's Contact form (lib/contactText.ts), edited in place on the Contact form page. */
+  contactText?: Partial<ContactText>;
 };
 type Screen =
   | { name: "a-upload" }
@@ -135,6 +139,7 @@ const draftContent = (config: BusinessConfig) => ({
   },
   theme: config.theme,
   brochure: config.brochure,
+  contactText: config.contactText,
 });
 
 /** Publishing from a Vercel preview link would change the live kiosk (they share storage), so it is turned off there. */
@@ -901,6 +906,7 @@ export default function BusinessPage() {
   const livePreview = (topicId: string, width: number, onPick: (id: string) => void, edit?: HubEdit, opts: { attract?: boolean; measure?: boolean; screen?: CanvasScreen; onBack?: () => void; footer?: ReactNode; footerSummary?: ReactNode; footerKey?: string; bigEdit?: boolean } = {}) => (
     <KioskCanvas
       brochureEdit={{ url: config.brochure?.url, name: config.brochure?.name, busy: brochureBusy, onConnect: connectBrochureLink, onUpload: uploadBrochure }}
+      contactEdit={opts.screen === "contact" && screen.name === "a-edit" ? (key, value) => save({ ...config, contactText: { ...config.contactText, [key]: value } }) : undefined}
       bigEdit={opts.bigEdit}
       demo={liveDemo}
       modelFile={liveFile}
@@ -1176,6 +1182,7 @@ export default function BusinessPage() {
       { id: "brochure", label: "Digital brochure", status: config.brochure ? undefined : "attention" },
       { id: "contact", label: "Contact form" },
     ];
+    const INSIGHTS_NAV: NavItem[] = [{ id: "insights", label: "Visitor insights" }];
     const reviewW = reviewWidth(stageW);
     // "Explore the parts" is lit for both of its pages; its sub-items only for their own.
     const navOn = (n: NavItem) => (n.sub ? view === n.id : n.id === "how" ? view === "how" || view === "specs" : view === n.id);
@@ -1207,6 +1214,9 @@ export default function BusinessPage() {
             <span className={styles.railDivider} />
             <h2 className={styles.railLabel}>VISITOR FOLLOW-UP</h2>
             {FOLLOW_NAV.map(navButton)}
+            <span className={styles.railDivider} />
+            <h2 className={styles.railLabel}>INSIGHTS</h2>
+            {INSIGHTS_NAV.map(navButton)}
           </nav>
 
           <div className={styles.railBody}>
@@ -1237,6 +1247,17 @@ export default function BusinessPage() {
 
         {/* The visitor kiosk itself, drawn from this draft: click any text to edit it. Along the bottom, where visitors
             see the follow-up bar, what this page still needs. */}
+        {view === "insights" ? (
+          // Visitor insights: what visitors did at the kiosk, and every lead tagged with what interested them.
+          <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW), borderRadius: 12 }}>
+            <Insights
+              width={reviewW}
+              height={Math.round((reviewW * STAGE_H) / STAGE_W)}
+              userId={userId}
+              partNames={(config.sections.find((x) => x.id === "how")?.rows ?? []).map((r) => r.a.trim()).filter(Boolean)}
+            />
+          </div>
+        ) : (
         <div className={styles.reviewCanvas} style={{ top: reviewTop(reviewW), left: reviewLeft(stageW, reviewW) }}>
           {livePreview(topicId, reviewW, editTopic, view === "idle" || followUp ? undefined : edit, {
             attract: view === "idle",
@@ -1265,6 +1286,8 @@ export default function BusinessPage() {
                 ) : (
                   <p className={styles.footerNote}>Click the QR code to link your own brochure: visitors’ phones open it when they scan the code.</p>
                 )
+              ) : followUp === "contact" ? (
+                <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Click any title or label to change its wording. To see what visitors were interested in, open Visitor insights.</p>
               ) : followUp ? (
                 <p className={styles.footerNote}>What visitors see after pressing {ACTION_SCREENS[followUp]}. Try it here: nothing is sent or saved. Its wording isn’t editable yet.</p>
               ) : (
@@ -1311,6 +1334,7 @@ export default function BusinessPage() {
             </div>
           )}
         </div>
+        )}
         <Foot
           back={{ label: "BACK", onClick: () => go({ name: "a-upload" }) }}
           next={<button type="button" className={styles.outlineBtn} onClick={() => go({ name: "a-design" })} title="Next step: your colours, font and corners">NEXT: DESIGN SYSTEM <Arrow /></button>}

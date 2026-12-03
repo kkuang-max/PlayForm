@@ -1207,10 +1207,14 @@ export default function Kiosk() {
       // (The idle show's own zoom doesn't count: the show carries on to the next part.)
       if (s.zoomed && !s.showZoom && idle < ZOOM_ABANDON_MS) {
         s.lastCycle = now;
+        // Insights: time zoomed in on a part counts as looking at it.
+        if (s.zoomPart && idle < PRESENT_MS) session.current.partMs[s.zoomPart] = (session.current.partMs[s.zoomPart] ?? 0) + dt;
       } else if (s.present) {
         if (s.screen === "hub") {
           const id = TOPICS[s.topic].id;
           session.current.time[id] = (session.current.time[id] ?? 0) + dt;
+          // Insights: the part the visitor is pointing at.
+          if (s.modelPart) session.current.partMs[s.modelPart] = (session.current.partMs[s.modelPart] ?? 0) + dt;
         }
         const limit = s.assistive ? AT_PRESENT_MS : PRESENT_MS;
         if (s.assistive && !s.warned && idle > limit - AT_WARN_MS) {

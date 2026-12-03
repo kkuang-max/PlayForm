@@ -1,7 +1,7 @@
 // What one visitor did at the kiosk. Shared with staff when they ask for a team member, and
 // included with the brochure when they leave their details. Cleared when they walk away.
 
-import { TOPICS } from "./product";
+import { PAGE_LABEL, TOPICS } from "./product";
 
 export type LeadMethod = "phone" | "email";
 /** Why the visitor left their details: the brochure, a team member now, or a follow-up later. */
@@ -22,6 +22,7 @@ export type Session = {
   staff: number; // which team member is coming (index into STAFF)
   staffAccepted: boolean;
   zoomed: string[]; // parts the visitor zoomed in on
+  partMs: Record<string, number>; // ms spent pointing at (or zoomed in on) each part of the model
 };
 
 export const newSession = (): Session => ({
@@ -39,7 +40,36 @@ export const newSession = (): Session => ({
   staff: 0,
   staffAccepted: false,
   zoomed: [],
+  partMs: {},
 });
+
+// ---- Insights: what a visitor was most interested in -----------------------------------------------------------
+const PART_MIN_MS = 1500; // pointing at a part this long counts as looking at it
+const ZOOM_BONUS_MS = 8000; // zooming in on a part counts as this much extra looking
+
+/** Time per kiosk page (Overview, Parts, Key specs), most first. */
+export const pageTimes = (topicMs: Record<string, number>) => {
+  const by: Record<string, number> = {};
+  for (const [id, ms] of Object.entries(topicMs)) {
+    if (id.startsWith("part:")) continue;
+    const page = PAGE_LABEL[id] ?? id;
+    by[page] = (by[page] ?? 0) + ms;
+  }
+  return Object.entries(by).sort((a, b) => b[1] - a[1]);
+};
+
+/** How much a visitor looked at each part (pointing time, plus a bonus for zooming in), most first. */
+export const partInterest = (partMs: Record<string, number>, zoomed: string[]) => {
+  const by: Record<string, number> = { ...partMs };
+  for (const p of zoomed) by[p] = (by[p] ?? 0) + ZOOM_BONUS_MS;
+  return Object.entries(by).filter(([, ms]) => ms >= PART_MIN_MS).sort((a, b) => b[1] - a[1]);
+};
+
+/** The tags on a lead: the pages the visitor spent longest on (up to 2) and the parts they looked at most (up to 3). */
+export const interestTags = (s: Pick<Session, "time" | "partMs" | "zoomed">) => [
+  ...pageTimes(s.time).filter(([, ms]) => ms >= READ_MS).slice(0, 2).map(([p]) => p),
+  ...partInterest(s.partMs, s.zoomed).slice(0, 3).map(([p]) => p),
+];
 
 // A topic counts as explored once it was opened on purpose or read for a few seconds.
 const READ_MS = 3000;
@@ -66,7 +96,8 @@ export const minutesAt = (s: Session, now: number) => {
 
 // Leads: a booth's kiosk sends them to the business's account (deleted after the business's retention period). A kiosk
 // with no booth (the open demo) keeps them in this browser only.
-const LEADS_KEY = "playform.leads";
+export const LEADS_KEY = "playform.leads";
+export const VISITS_KEY = "playform.visits";
 export function saveLead(s: Session, method: LeadMethod, kind: LeadKind = "brochure", booth: string | null = null) {
   const contact = method === "email" ? s.email.trim() : "";
   const lead = {
@@ -79,7 +110,9 @@ export function saveLead(s: Session, method: LeadMethod, kind: LeadKind = "broch
     phone: contact && !contact.includes("@") ? contact : null,
     questions: s.questions || null,
     company: s.company || null,
-    explored: exploredTopics(s).map((t) => t.short),
+    // What they were most interested in: their longest pages and the parts they looked at most (Insights shows these
+    // as tags on the lead). Without any, the topics they opened.
+    explored: interestTags(s).length ? interestTags(s) : exploredTopics(s).map((t) => t.short),
   };
   if (booth) {
     fetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...lead, booth }), keepalive: true }).catch(() => {});
@@ -96,11 +129,25 @@ export function saveLead(s: Session, method: LeadMethod, kind: LeadKind = "broch
 
 /** A booth's kiosk records what each visitor did (no names or contact details) when they leave. */
 export function saveVisit(s: Session, booth: string | null) {
-  if (!booth || !s.start) return;
+  if (!s.start) return;
+  // Time on each part goes in with the pages' times, as "part:<name>" (no new database column needed).
+  const topicMs: Record<string, number> = { ...s.time };
+  for (const [p, ms] of Object.entries(s.partMs)) if (ms >= PART_MIN_MS) topicMs[`part:${p}`.slice(0, 40)] = ms;
+  if (!booth) {
+    // The open demo (no booth): kept in this browser, so the editor's Insights here can show it.
+    try {
+      const visits = JSON.parse(localStorage.getItem(VISITS_KEY) ?? "[]");
+      visits.push({ started_at: new Date(s.start).toISOString(), ended_at: new Date().toISOString(), topic_ms: topicMs, zoomed_parts: s.zoomed, left_lead: s.contacted || !!s.sent, asked_for_team: !!s.staffAsked });
+      localStorage.setItem(VISITS_KEY, JSON.stringify(visits.slice(-500)));
+    } catch {
+      /* storage blocked */
+    }
+    return;
+  }
   const body = JSON.stringify({
     booth,
     startedAt: s.start,
-    topicMs: s.time,
+    topicMs,
     topics: s.picked,
     zoomedParts: s.zoomed,
     leftLead: s.contacted || !!s.sent,
