@@ -7,26 +7,80 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #131826;
+  background: var(--k-bg);
   cursor: default;
   user-select: none;
   touch-action: none;
 }
 
+/* KioskCanvas: the topic screen scaled into a box (the business portal's live preview). */
+.canvas {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: var(--k-bg);
+  user-select: none;
+}
+
+/* Playform's own colours for what's drawn outside the kiosk's stage: the editor's notes pill and full-screen frame,
+   the large typing box and the brochure link box (portalled to the page), and the kiosk's letterbox. These never take
+   on a business's design system (only the stage does). */
+.viewport,
+.canvas,
+.canvasFull,
+.bigEdit,
+.bigEditBackdrop,
+.bigEditCatch,
+.fitTip {
+  --k-bg: #131826;
+  --k-glow: #2d3554;
+  --k-surface: #131826;
+  --k-text: #eef1f8;
+  --k-muted: #a9b0c3;
+  --k-accent: #bfd8ff;
+  --k-on-accent: #1b2036;
+  --k-round: 1;
+  --k-pill: 999px;
+  --k-panel: #171c2f;
+  --k-panel-2: #1b2036;
+  --k-raised: #2a3350;
+  --k-shade-1: #0e111e;
+  --k-shade-2: #0d111c;
+  --k-shade-3: #080b14;
+}
+
+/* The theme: the kiosk's colours, font and corners as variables. These are Playform's own; a business's design
+   system (portal: Design system) overrides them on the stage (lib/theme.ts). */
 .stage {
+  --k-bg: #131826;
+  --k-glow: #2d3554;
+  --k-surface: #131826;
+  --k-text: #eef1f8;
+  --k-muted: #a9b0c3;
+  --k-accent: #bfd8ff;
+  --k-on-accent: #1b2036;
+  --k-round: 1;
+  --k-pill: 999px;
+  --k-panel: #171c2f;
+  --k-panel-2: #1b2036;
+  --k-raised: #2a3350;
+  --k-shade-1: #0e111e;
+  --k-shade-2: #0d111c;
+  --k-shade-3: #080b14;
+  --k-grid: 4.5%; /* the grid lines; 0% turns the grid off (portal: Design system) */
   flex: none;
   width: 1280px;
   height: 720px;
   position: relative;
   overflow: hidden;
-  background-color: #131826;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    radial-gradient(ellipse 70% 75% at 50% 50%, #2d3554 0%, #1f263d 48%, #131826 100%);
+  background-color: var(--k-bg);
+  background-image: linear-gradient(color-mix(in srgb, var(--k-text) var(--k-grid, 4.5%), transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--k-text) var(--k-grid, 4.5%), transparent) 1px, transparent 1px),
+    radial-gradient(ellipse 70% 75% at 50% 50%, var(--k-glow) 0%, color-mix(in srgb, var(--k-glow), var(--k-bg) 55%) 48%, var(--k-bg) 100%);
   background-size: 40px 40px, 40px 40px, 100% 100%;
-  color: #eef0f6;
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  color: var(--k-text);
+  font-family: var(--k-font, var(--font-inter)), "Inter", system-ui, sans-serif;
 }
 
 .frame {
@@ -35,8 +89,8 @@
   top: 26px;
   right: 40px;
   bottom: 52px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 100px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  border-radius: calc(100px * var(--k-round, 1));
   pointer-events: none;
 }
 
@@ -47,7 +101,7 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #d6dae6;
+  color: var(--k-text);
 }
 
 .slice {
@@ -58,17 +112,18 @@
   pointer-events: none;
 }
 
+/* The camera view, bottom left: what the kiosk sees, and the fingertip it follows. */
 .cam {
   position: absolute;
-  z-index: 5;
-  right: 72px;
-  top: 112px;
-  width: 176px;
-  height: 99px;
-  border-radius: 12px;
+  z-index: 7;
+  left: 32px;
+  top: 16px; /* top-left corner; the idle show hides it (Kiosk.tsx) */
+  width: 208px;
+  height: 117px;
+  border-radius: calc(12px * var(--k-round, 1));
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0d111c;
+  border: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
+  background: var(--k-shade-2);
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -82,21 +137,48 @@
   transform: scaleX(-1);
 }
 
+/* Dim and soft, so the hand's outline stands out more than faces. */
 video.camVideo {
-  opacity: 0.55;
-  filter: grayscale(1);
+  opacity: 0.5;
+  filter: grayscale(1) blur(1.5px) brightness(0.85);
+}
+
+.camLabel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 6px 5px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-shade-2) 90%, transparent), transparent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--k-accent);
+}
+
+.camDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
 }
 
 /* Teach mode: a large live view beside the prompts (hidden on the review screen). */
 .camTeach {
   z-index: 11;
+  left: auto;
   right: 56px;
   top: 50%;
   bottom: auto;
   width: 456px; /* height follows the camera's shape (set inline) so nothing is cropped */
   transform: translateY(-50%);
-  border-radius: 16px;
-  border-color: rgba(191, 216, 255, 0.35);
+  border-radius: calc(16px * var(--k-round, 1));
+  border-color: color-mix(in srgb, var(--k-accent) 35%, transparent);
 }
 
 .stage:has([data-review]) .camTeach {
@@ -114,8 +196,8 @@ video.camVideo {
   right: 10%;
   top: 12%;
   bottom: 22%;
-  border: 2px dashed rgba(191, 216, 255, 0.7);
-  border-radius: 10px;
+  border: 2px dashed color-mix(in srgb, var(--k-accent) 70%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
 }
 
 .camGuideLabel {
@@ -127,7 +209,7 @@ video.camVideo {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-align: center;
-  color: #dce6ff;
+  color: var(--k-accent);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
@@ -170,7 +252,7 @@ video.camVideo {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: rgba(19, 24, 38, 0.94);
+  background: color-mix(in srgb, var(--k-surface) 94%, transparent);
   text-align: center;
 }
 
@@ -178,19 +260,19 @@ video.camVideo {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachArrow {
   font-size: 140px;
   line-height: 1;
-  color: #dce6ff;
+  color: var(--k-accent);
   animation: rise 400ms ease-out both;
   transition: color 200ms ease, text-shadow 200ms ease;
 }
 
 .teachArrow[data-got] {
-  color: #bfd8ff;
+  color: var(--k-accent);
   text-shadow: 0 0 30px #bfd8ff;
 }
 
@@ -203,7 +285,7 @@ video.camVideo {
 .teachSub {
   max-width: 720px;
   font-size: 16px;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .teachTable {
@@ -215,17 +297,17 @@ video.camVideo {
 .teachTable th,
 .teachTable td {
   padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
 }
 
 .teachTable th {
   font-weight: 600;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachTable td:first-child {
   text-align: left;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .teachButtons {
@@ -283,7 +365,7 @@ video.camVideo {
   bottom: 6px;
   height: 2px;
   border-radius: 2px;
-  background: #bfd8ff;
+  background: var(--k-accent);
   transform: scaleX(0);
   transform-origin: left;
   pointer-events: none;
@@ -311,7 +393,7 @@ video.camVideo {
 
 .guideSub {
   font-size: 15px;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 /* Attract loop: which page of the "pamphlet" is showing. */
@@ -325,12 +407,12 @@ video.camVideo {
   width: 18px;
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--k-text) 18%, transparent);
   transition: background 300ms ease;
 }
 
 .attractDots span[data-on] {
-  background: #bfd8ff;
+  background: var(--k-accent);
 }
 
 /* ---- Topic hub ------------------------------------------------------------ */
@@ -341,10 +423,10 @@ video.camVideo {
   top: 22px;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -358,7 +440,7 @@ video.camVideo {
 
 .teamLink:hover,
 .teamLink[data-dwelling] {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 .topics {
@@ -375,17 +457,17 @@ video.camVideo {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
   padding: 0 0 6px 18px;
 }
 
 .topic {
   min-height: 68px;
   padding: 0 18px;
-  border-radius: 18px;
+  border-radius: calc(18px * var(--k-round, 1));
   border: 1px solid transparent;
   background: transparent;
-  color: #c9cedd;
+  color: var(--k-muted);
   font: inherit;
   text-align: left;
   display: flex;
@@ -396,14 +478,14 @@ video.camVideo {
 }
 
 .topic[data-current] {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(191, 216, 255, 0.55);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
+  color: var(--k-text);
 }
 
 .topic[data-dwelling] {
-  background: rgba(255, 255, 255, 0.04);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
+  color: var(--k-text);
 }
 
 .topicNum {
@@ -481,19 +563,72 @@ video.camVideo {
 .panel {
   position: absolute;
   right: 80px;
-  top: 150px;
-  width: 350px;
+  top: 64px;
+  width: 520px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   animation: rise 450ms ease-out both;
 }
 
+/* The current choice's pages, listed under the two choices (Overview: What it is · Why it's different · Where it's
+   used; Explore the parts: Parts · Specs). They turn like cards: a hand held over a name, a tap, or a swipe. */
+.pages {
+  margin: 10px 0 0 76px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page {
+  position: relative;
+  min-height: 46px;
+  padding: 0 14px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 calc(12px * var(--k-round, 1)) calc(12px * var(--k-round, 1)) 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--k-muted);
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.page[data-current] {
+  border-left-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 8%, transparent);
+  color: var(--k-text);
+}
+
+.page[data-dwelling] {
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
+  color: var(--k-text);
+}
+
+.page .dwellBar {
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+}
+
+.pageBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: rise 400ms ease-out both;
+}
+
 .panelKicker {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.22em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .panelTitle {
@@ -501,7 +636,7 @@ video.camVideo {
   font-size: 26px;
   font-weight: 600;
   line-height: 1.25;
-  color: #ffffff;
+  color: var(--k-text);
 }
 
 .rows {
@@ -513,9 +648,9 @@ video.camVideo {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 11px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  padding: 9px 0;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  color: var(--k-text);
   transition: color 150ms ease;
 }
 
@@ -526,7 +661,7 @@ video.camVideo {
 
 .rowB {
   font-size: 14px;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .backLink .dwellBar {
@@ -556,7 +691,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: #ffffff;
+  color: var(--k-text);
   cursor: pointer;
 }
 
@@ -569,44 +704,25 @@ video.camVideo {
 .leadCardBody {
   font-size: 16px;
   line-height: 1.5;
-  color: #c9cedd;
-}
-
-.scanBar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: #bfd8ff;
-  box-shadow: 0 0 16px #bfd8ff;
-  animation: scan 1.2s ease-in-out infinite alternate;
-}
-
-.qr {
-  width: 84px;
-  height: 84px;
-  border-radius: 12px;
-  background: #f8f3f1;
-  color: #131826;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  color: var(--k-muted);
 }
 
 .input {
   min-height: 56px;
   padding: 0 18px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
+  border-radius: calc(14px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 40%, transparent); /* at least 3:1 against the panel (WCAG 1.4.11) */
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
+  color: var(--k-text);
   font: inherit;
   font-size: 17px;
   user-select: text;
+}
+
+/* Placeholders such as you@company.com: white 60%, at least 4.5:1 on the form panel (WCAG 1.4.3). */
+.input::placeholder {
+  color: color-mix(in srgb, var(--k-text) 60%, transparent);
+  opacity: 1;
 }
 
 .input[aria-invalid] {
@@ -615,8 +731,8 @@ video.camVideo {
 
 .inputSmall {
   min-height: 48px;
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: color-mix(in srgb, var(--k-text) 40%, transparent);
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
   font-size: 16px;
 }
 
@@ -624,7 +740,7 @@ video.camVideo {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.2em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 /* ---- Hand pointer dwell ---------------------------------------------------- */
@@ -696,10 +812,10 @@ video.camVideo {
   position: relative;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -713,7 +829,7 @@ video.camVideo {
 
 .pillBtn:hover,
 .pillBtn[data-dwelling] {
-  background: rgba(191, 216, 255, 0.12);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 /* The exploded earbud, moved to the left half. */
@@ -733,56 +849,18 @@ video.camVideo {
   flex-direction: column;
   gap: 12px;
 }
-
-.badgeCard,
-.qrCard,
 .formCard {
   position: relative;
   box-sizing: border-box;
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(19, 24, 38, 0.45);
-  color: #eef0f6;
+  border-radius: calc(24px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 45%, transparent);
+  color: var(--k-text);
   font: inherit;
   text-align: left;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.badgeCard,
-.qrCard {
-  padding: 22px 28px;
-  gap: 10px;
-  cursor: pointer;
-  transition: background 200ms ease, border-color 200ms ease;
-}
-
-.badgeCard[data-selected],
-.badgeCard[data-dwelling],
-.qrCard[data-selected],
-.qrCard[data-dwelling] {
-  border-color: rgba(191, 216, 255, 0.6);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.badgeCard .dwellBar,
-.qrCard .dwellBar {
-  left: 28px;
-  right: 28px;
-  bottom: 10px;
-}
-
-.badgeHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.badgeTitle {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
 }
 
 .orText {
@@ -814,10 +892,10 @@ video.camVideo {
 .submitBtn {
   min-height: 48px;
   margin-top: 6px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 216, 255, 0.6);
-  background: rgba(19, 24, 38, 0.6);
-  color: #ffffff;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -830,17 +908,7 @@ video.camVideo {
 }
 
 .submitBtn:hover {
-  background: rgba(191, 216, 255, 0.12);
-}
-
-.qrCard {
-  position: absolute;
-  left: 266px;
-  top: 77px;
-  width: 349px;
-  min-height: 270px;
-  padding: 28px;
-  gap: 14px;
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
 }
 
 .contactIntro {
@@ -862,7 +930,7 @@ video.camVideo {
 .contactBody {
   font-size: 20px;
   line-height: 1.3;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .contactButtons {
@@ -902,7 +970,13 @@ video.camVideo {
 .confirmBody {
   font-size: 20px;
   line-height: 1.25;
-  color: #c9cedd;
+  color: var(--k-muted);
+}
+
+.confirmNote {
+  margin-top: 30px;
+  font-size: 16px;
+  color: var(--k-muted);
 }
 
 .countdown {
@@ -913,7 +987,7 @@ video.camVideo {
   padding: 0;
   border: none;
   background: none;
-  color: #ffffff;
+  color: var(--k-text);
   cursor: pointer;
 }
 
@@ -943,9 +1017,9 @@ video.camVideo {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(19, 24, 38, 0.6);
-  color: #a9b0c3;
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -967,12 +1041,12 @@ video.camVideo {
   width: 340px;
   box-sizing: border-box;
   padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(13, 17, 28, 0.96);
+  border-radius: calc(14px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-shade-2) 96%, transparent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   font-size: 12px;
-  color: #d6dae6;
+  color: var(--k-text);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
@@ -989,11 +1063,11 @@ video.camVideo {
 .tipStatus {
   margin-bottom: 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  color: #a9b0c3;
+  color: var(--k-muted);
 }
 
 .shortcutsTip dl {
@@ -1010,7 +1084,7 @@ video.camVideo {
 
 .shortcutsTip dd {
   margin: 0;
-  color: #c9cedd;
+  color: var(--k-muted);
 }
 
 .shortcutsTip kbd {
@@ -1018,8 +1092,8 @@ video.camVideo {
   min-width: 14px;
   padding: 2px 6px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--k-text) 25%, transparent);
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
   font: inherit;
   font-size: 11px;
   text-align: center;
@@ -1029,6 +1103,17 @@ video.camVideo {
   position: absolute;
   right: 72px;
   top: 80px;
+  z-index: 6;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--k-muted);
+}
+
+/* Staff: which camera C + N just switched to. Same quiet style as the debug line, just below it. */
+.camNotice {
+  position: absolute;
+  right: 72px;
+  top: 100px;
   z-index: 6;
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -1078,14 +1163,14 @@ video.camVideo {
   bottom: 10px;
   width: 3px;
   border-radius: 2px;
-  background: #bfd8ff;
+  background: var(--k-accent);
   transform: scaleY(0);
   transition: transform 200ms ease;
 }
 
 .row[data-active] {
   padding-left: 14px;
-  color: #bfd8ff;
+  color: var(--k-accent);
 }
 
 .row[data-active]::before {
@@ -1093,15 +1178,2702 @@ video.camVideo {
 }
 
 .row[data-active] .rowB {
-  color: #d6dae6;
+  color: var(--k-text);
 }
 
 /* How it works / Specs: parts of the model can be pointed at. */
 .modelWrap[data-interactive] .slice path {
   pointer-events: visiblePainted;
   cursor: pointer;
+  transition: fill 0.2s ease, stroke 0.2s ease, opacity 0.25s ease;
 }
 
 .modelPicture:has([data-live-model][data-ready]) {
   pointer-events: auto;
+}
+
+/* ---- "Try it" preview from the portal: only what is filled in ---- */
+.previewTag {
+  position: absolute;
+  z-index: 30;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid rgba(242, 194, 122, 0.55);
+  border-radius: var(--k-pill, 999px);
+  background: rgba(242, 194, 122, 0.14);
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  gap: 10px;
+  padding-right: 4px;
+  color: #f2c27a;
+}
+
+.previewClose {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(242, 194, 122, 0.18);
+  color: #f2c27a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.previewClose:hover,
+.previewClose:focus-visible {
+  background: #f2c27a;
+  color: var(--k-on-accent);
+  outline: none;
+}
+
+.panelTitle[data-empty] {
+  color: var(--k-muted);
+  font-weight: 400;
+}
+
+.noModel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.noModel span {
+  padding: 14px 22px;
+  border: 1px dashed color-mix(in srgb, var(--k-text) 25%, transparent);
+  border-radius: calc(16px * var(--k-round, 1));
+  font-size: 15px;
+  color: var(--k-muted);
+}
+
+/* ---- Hold and pinch on the model ---- */
+.model[data-paused] {
+  animation-play-state: paused;
+}
+
+/* The area the kiosk treats as "over the model" (hit-tested by position, so it never blocks the parts). */
+.modelZone {
+  position: absolute;
+  left: 90px;
+  top: 70px;
+  width: 560px;
+  height: 500px;
+  pointer-events: none;
+}
+
+.modelZoom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 160ms ease-out;
+}
+
+/* Zoomed in on a part: the right-hand panel shows just that part. */
+.modelZoom {
+  transition: transform 350ms ease-out;
+}
+
+.partDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
+}
+
+.partDetailLead {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--k-accent);
+}
+
+.partDetailBody {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--k-text);
+}
+
+.partDetailSpecs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  color: var(--k-muted);
+}
+
+.partDetailLabel {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--k-muted);
+}
+
+/* Zoomed in: only the model area shows the model, so other parts don't slide over the topics or the text. */
+/* The topic screen's model, larger and further left now there's no topic list (Kiosk.tsx MODEL_AREA matches).
+   Only here: the team / brochure screens show the model in their own place. */
+.modelZoomClip .modelPicture {
+  left: 90px;
+  top: 70px;
+  width: 560px;
+  height: 500px;
+}
+
+.modelZoomClip .modelWrap {
+  left: 140px;
+  top: 72px;
+}
+
+.modelZoomClip .modelShadow {
+  left: 170px;
+  top: 520px;
+  width: 400px;
+}
+
+.modelZoomClip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.modelZoomClip:has(> .modelZoom[data-zoomed]) {
+  /* Zoomed in: the model shows across its whole area on the left, fading out only at the edges, so the zoomed part
+     (sized to fit 440×420 around 370,320) is never cut off, and never runs into the text on the right. */
+  -webkit-mask-image: linear-gradient(to right, transparent 36px, #000 70px, #000 640px, transparent 676px),
+    linear-gradient(to bottom, transparent 40px, #000 70px, #000 590px, transparent 625px);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 36px, #000 70px, #000 640px, transparent 676px),
+    linear-gradient(to bottom, transparent 40px, #000 70px, #000 590px, transparent 625px);
+  mask-composite: intersect;
+}
+
+/* ---- Loading: shown until the published demo and its 3D model have arrived (never the demo earbud) ---- */
+.loadingScreen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.loadingSpinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid color-mix(in srgb, var(--k-accent) 20%, transparent);
+  border-top-color: var(--k-accent);
+  border-radius: 50%;
+  animation: loading-spin 900ms linear infinite;
+}
+
+.loadingTitle {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.loadingSub {
+  font-size: 15px;
+  color: var(--k-muted);
+}
+
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Typing without a physical keyboard: phone QR + on-screen keyboard (left of the details form) ---- */
+.input[data-active] {
+  border-color: var(--k-accent);
+  box-shadow: 0 0 0 3px rgba(200, 216, 255, 0.25);
+}
+
+.phoneLink {
+  position: relative;
+  height: 40px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 55%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: transparent;
+  color: var(--k-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* Fixed inside the scaled stage = placed on the stage, outside the form card. */
+.typingPanel {
+  position: fixed;
+  z-index: 15;
+  left: 40px;
+  top: 92px;
+  width: 572px;
+  height: 592px;
+  box-sizing: border-box;
+  padding: 16px 18px 18px;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 35%, transparent);
+  border-radius: calc(24px * var(--k-round, 1));
+  background: var(--k-panel);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: rise 250ms ease-out both;
+}
+
+.phoneRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 12%, transparent);
+}
+
+.phoneQr {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: #ffffff;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.phoneQr img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.phoneText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--k-muted);
+}
+
+.phoneText b {
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  color: var(--k-text);
+}
+
+.phoneText small {
+  font-size: 13px;
+  color: var(--k-muted);
+}
+
+.typingHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--k-accent);
+}
+
+.typingClose {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 40%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--k-text);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.suggestRow {
+  display: flex;
+  gap: 6px;
+  min-height: 42px;
+}
+
+.suggestRow .key {
+  flex: 1 1 auto;
+  font-size: 15px;
+  text-transform: none;
+}
+
+.suggestEmpty {
+  align-self: center;
+  font-size: 13px;
+  color: var(--k-muted);
+}
+
+.keyRows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keyRow {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.keyRows .keyRow {
+  flex: 1;
+}
+
+.key {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 28%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 6%, transparent);
+  color: var(--k-text);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.key[data-accent] {
+  border-color: color-mix(in srgb, var(--k-accent) 50%, transparent);
+  color: var(--k-accent);
+  font-size: 15px;
+}
+
+.key:hover,
+.key[data-dwelling] {
+  background: color-mix(in srgb, var(--k-accent) 14%, transparent);
+  border-color: var(--k-accent);
+}
+
+.key:active {
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+}
+
+/* Holding a hand over a key fills it from the bottom; when full, the key types. */
+.keyFill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: color-mix(in srgb, var(--k-accent) 35%, transparent);
+  pointer-events: none;
+}
+
+[data-dwelling] > .keyFill {
+  animation: key-fill var(--dwell, 650ms) linear forwards;
+}
+
+@keyframes key-fill {
+  to {
+    height: 100%;
+  }
+}
+
+.numPad {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.numPad .key {
+  font-size: 22px;
+}
+
+
+/* Phone typing isn't set up on this deployment: the row stays, greyed, so the option is never just missing. */
+.phoneRow[data-off] .phoneQr {
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
+  width: 72px;
+  height: 72px;
+}
+
+/* Editing in place (business portal preview only): the topic's text, styled as the kiosk shows it, with a light
+   outline so it reads as editable. */
+.editText {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  margin: -4px -8px;
+  padding: 3px 7px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 28%, transparent);
+  border-radius: calc(8px * var(--k-round, 1));
+  background: transparent;
+  font-family: inherit;
+  letter-spacing: inherit;
+  line-height: 1.3;
+  color: inherit;
+  resize: none;
+  overflow: hidden;
+  cursor: text;
+}
+
+.panelTitle.editText,
+.rowA.editText,
+.rowB.editText {
+  font-family: inherit;
+}
+
+/* Two classes each: the business portal resets fonts on every text box and button inside it. */
+.panelTitle.editText {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--k-text);
+}
+
+.rowA.editText {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.rowB.editText {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--k-muted);
+}
+
+.editText::placeholder {
+  color: color-mix(in srgb, var(--k-text) 32%, transparent);
+}
+
+.editText:hover {
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
+}
+
+.editText:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 7%, transparent);
+}
+
+.editRow {
+  position: relative;
+  gap: 8px;
+}
+
+.editRow .editRemove {
+  position: absolute;
+  right: -40px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
+  cursor: pointer;
+}
+
+.editRow .editRemove:hover,
+.editRow .editRemove:focus-visible {
+  color: var(--k-text);
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
+}
+
+.rows .editAdd,
+.addBlock .editAdd {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px dashed color-mix(in srgb, var(--k-accent) 50%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--k-accent);
+  cursor: pointer;
+}
+
+.rows .editAdd:hover,
+.addBlock .editAdd:hover {
+  background: color-mix(in srgb, var(--k-accent) 8%, transparent);
+}
+
+/* ---- Overview and Explore the parts ---------------------------------------------------------------------------- */
+
+/* Under the model: Explore the parts (from the Overview) or Back to overview (from Explore). */
+.stage .exploreBtn {
+  position: absolute;
+  left: 370px;
+  top: 566px;
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
+  color: var(--k-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage .exploreBtn:hover,
+.stage .exploreBtn[data-dwelling] {
+  background: color-mix(in srgb, var(--k-accent) 20%, transparent);
+}
+
+/* Explore: Key specs → / ← Parts, at the end of the list. */
+.stage .specsLink {
+  position: relative;
+  align-self: flex-start;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-text) 22%, transparent);
+  background: transparent;
+  color: var(--k-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+}
+
+.stage .specsLink:hover,
+.stage .specsLink[data-dwelling] {
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
+}
+
+/* Overview: the product's name, then its blocks. */
+.productName {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--k-accent);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.blocks .panelTitle {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* A selling point: a short accent bar beside it. */
+.block[data-type="feature"] {
+  padding-left: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--k-accent) 55%, transparent);
+}
+
+.blockDesc {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--k-muted);
+}
+
+.blockText {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--k-text);
+}
+
+.blockUse {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--k-text);
+}
+
+.block[data-type="use"] {
+  margin-top: -6px;
+}
+
+.blockSpec {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--k-text) 8%, transparent);
+  margin-top: -6px;
+}
+
+.blockSpecName {
+  font-size: 14px;
+  color: var(--k-muted);
+}
+
+.blockSpecValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--k-text);
+  text-align: right;
+}
+
+/* Above a run of use cases or specs. */
+.runLabel {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--k-muted);
+}
+
+/* ---- Editing the Overview's blocks in place (business portal preview only) ---- */
+.productName.editText {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--k-accent);
+}
+
+.blocks .panelTitle.editText {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.blockDesc.editText {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--k-muted);
+}
+
+.blockText.editText {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--k-text);
+}
+
+.blockUse.editText {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--k-text);
+}
+
+.blockSpecName.editText {
+  font-size: 14px;
+  color: var(--k-muted);
+}
+
+.blockSpecValue.editText {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--k-text);
+  text-align: right;
+}
+
+.blockSpec.editBlock .editText {
+  width: auto;
+  flex: 1;
+  margin: 0;
+}
+
+/* The block's tools sit just above its top-right corner, shown while it is hovered or being typed in. */
+.editBlock .blockTools {
+  position: absolute;
+  right: -8px;
+  top: -26px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: var(--k-raised);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.editBlock:hover .blockTools,
+.editBlock:focus-within .blockTools {
+  display: flex;
+}
+
+.blockKind {
+  margin-right: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.editBlock .blockTools button {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--k-text);
+  cursor: pointer;
+}
+
+.editBlock .blockTools .blockToolText {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.editBlock .blockTools button:hover:not(:disabled),
+.editBlock .blockTools button:focus-visible {
+  background: color-mix(in srgb, var(--k-text) 12%, transparent);
+}
+
+.editBlock .blockTools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.addBlock {
+  position: relative;
+  align-self: flex-start;
+}
+
+.addBlock .editAdd {
+  margin-top: 2px !important;
+}
+
+/* Opens upwards: the Overview's end is near the bottom of the screen. */
+.addMenu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: var(--k-raised);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+
+.addBlock .addMenu button {
+  padding: 9px 12px;
+  border: none;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--k-text);
+  cursor: pointer;
+}
+
+.addBlock .addMenu button:hover,
+.addBlock .addMenu button:focus-visible {
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
+}
+
+/* KioskCanvas (editor only): where the panel's text has to end, shown when it runs past. */
+.overflowLine {
+  position: absolute;
+  left: 700px;
+  right: 60px;
+  z-index: 5;
+  border-top: 2px dashed #ff9d7a;
+  pointer-events: none;
+}
+
+.overflowLine span {
+  position: absolute;
+  right: 0;
+  top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ff9d7a;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k-on-accent);
+}
+
+/* ---- Topic screen: three follow-up buttons along the bottom, and larger text ---------------------------------- */
+/* The follow-up buttons as a bottom nav bar: one strip across the kiosk, three equal buttons. */
+.stage .hubActions {
+  left: 40px;
+  right: 40px;
+  top: auto;
+  bottom: 16px;
+  height: 60px;
+  padding: 6px;
+  gap: 6px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 72%, transparent);
+}
+
+.hubActions .pillBtn {
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 16px;
+  gap: 10px;
+  border-color: transparent;
+  background: transparent;
+  letter-spacing: 0.16em;
+}
+
+.hubActions .pillBtn:hover,
+.hubActions .pillBtn[data-dwelling] {
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
+}
+
+/* A thin divider between the bar's buttons. */
+.hubActions .pillBtn + .pillBtn::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: color-mix(in srgb, var(--k-accent) 18%, transparent);
+}
+
+/* With the bar along the bottom, the Explore / Back button and the visitor instructions sit just above it, under the
+   model. */
+.stage .exploreBtn {
+  top: 524px;
+}
+
+.stage .guide {
+  left: 370px;
+  bottom: auto;
+  top: 582px;
+  transform: translateX(-50%);
+  align-items: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Larger, easier-to-read text in the panel: on the kiosk and in the editor's in-place text boxes alike. */
+.panel .panelKicker {
+  font-size: 13px;
+}
+
+.panel .panelTitle,
+.panel .panelTitle.editText {
+  font-size: 30px;
+}
+
+.panel .blocks .panelTitle,
+.panel .blocks .panelTitle.editText {
+  font-size: 34px;
+  line-height: 1.18;
+}
+
+.panel .productName,
+.panel .productName.editText {
+  font-size: 15px;
+}
+
+.panel .rowA,
+.panel .rowA.editText {
+  font-size: 18px;
+}
+
+.panel .rowB,
+.panel .rowB.editText {
+  font-size: 15.5px;
+}
+
+.panel .blockDesc,
+.panel .blockDesc.editText {
+  font-size: 19px;
+}
+
+.panel .blockText,
+.panel .blockText.editText,
+.panel .blockUse,
+.panel .blockUse.editText {
+  font-size: 17px;
+}
+
+.panel .blockSpecName,
+.panel .blockSpecName.editText,
+.panel .blockSpecValue,
+.panel .blockSpecValue.editText {
+  font-size: 16px;
+}
+
+.panel .runLabel {
+  font-size: 12px;
+}
+
+/* KioskCanvas footer (editor only): the page's warnings, where visitors see the follow-up bar. */
+.canvasFooter {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 10px 18px;
+  border-radius: calc(18px * var(--k-round, 1));
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== Hub layout (Overview centred with info either side; Explore: model left, info right) ===== */
+.hub {
+  position: absolute;
+  inset: 0;
+}
+
+/* Pages as tabs along the top, centred. */
+.hubTabs {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-shade-3) 55%, transparent);
+}
+
+.hubTab {
+  position: relative;
+  overflow: hidden;
+  height: 40px;
+  padding: 0 22px;
+  border: none;
+  border-radius: var(--k-pill, 999px);
+  background: transparent;
+  color: var(--k-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+
+.hubTab[data-current] {
+  background: color-mix(in srgb, var(--k-accent) 16%, transparent);
+  color: var(--k-text);
+}
+
+/* How to use it: one quiet line under the tabs. */
+.hubHint {
+  position: absolute;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 760px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--k-muted);
+}
+
+.hubHint b {
+  font-weight: 600;
+  color: var(--k-text);
+}
+
+.hubHint svg {
+  flex: none;
+  color: var(--k-accent);
+}
+
+/* Back and forward: the same size, on one line, in the same place on every page. */
+.navBtn {
+  position: absolute;
+  top: 556px;
+  z-index: 4;
+  height: 44px;
+  min-width: 190px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 55%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-surface) 60%, transparent);
+  color: var(--k-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.navBack {
+  left: 64px;
+}
+
+.navForward {
+  right: 80px;
+}
+
+/* The old in-panel and under-model buttons are replaced by .navBtn. */
+.hub .exploreBtn,
+.hub .specsLink {
+  display: none;
+}
+
+/* Explore the parts: the info panel sits below the tabs and hint. */
+.hub[data-view="explore"] .panel {
+  top: 116px;
+  width: 480px;
+}
+
+.partDetailHint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--k-muted);
+}
+
+/* ---- Overview: the product in the middle ---- */
+.overview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: rise 450ms ease-out both;
+}
+
+.overview > * {
+  pointer-events: auto;
+}
+
+.ovHead {
+  position: absolute;
+  left: 50%;
+  top: 128px;
+  width: 820px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+/* The headline: clearly the title, without shouting over the product. */
+.ovHead .panelTitle {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+}
+
+.ovHead .blockDesc {
+  font-size: 15px;
+  color: var(--k-muted);
+}
+
+.ovCol {
+  position: absolute;
+  top: 230px;
+  height: 320px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* both columns sit level with the product, however many points each has */
+}
+
+.ovLeft {
+  left: 96px;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ovRight {
+  right: 96px;
+}
+
+/* Each point on its own line, with a hairline between (no section labels). */
+.ovCol > .block,
+.ovCol > .blockSpec {
+  width: 100%;
+  padding: 11px 0;
+  border-left: none;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+}
+
+.ovCol > :first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.ovCol .rowA,
+.ovCol .blockUse,
+.ovCol .blockText,
+.ovCol .blockSpecName {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--k-text);
+}
+
+.ovCol .rowB,
+.ovCol .blockSpecValue {
+  font-size: 14px;
+  color: var(--k-muted);
+}
+
+.ovLeft .editBlock textarea,
+.ovLeft .editText {
+  text-align: right;
+}
+
+.hub[data-view="overview"] .runLabel {
+  display: none;
+}
+
+/* The product, centred and large, between the two columns. */
+.hub[data-view="overview"] .modelZoomClip .modelWrap {
+  left: 410px;
+  top: 190px;
+  transform: scale(0.92);
+  transform-origin: 50% 0;
+}
+
+.hub[data-view="overview"] .modelZoomClip .modelPicture {
+  left: 420px;
+  top: 190px;
+  width: 440px;
+  height: 440px;
+}
+
+.hub[data-view="overview"] .modelZoomClip .modelShadow {
+  left: 490px;
+  top: 548px;
+  width: 300px;
+}
+
+.hub[data-view="overview"] .modelZone {
+  left: 430px;
+  top: 200px;
+  width: 300px;
+  height: 350px;
+}
+
+/* Explore the parts: the model fills the left half. */
+.hub[data-view="explore"] .modelZoomClip .modelPicture {
+  left: 110px;
+  top: 60px;
+  width: 520px;
+  height: 520px;
+}
+
+/* ---- Contact our team: two choices ---- */
+.reachTitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 150px;
+  margin: 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.reachChoices {
+  position: absolute;
+  left: 50%;
+  top: 230px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 28px;
+}
+
+.reachCard {
+  position: relative;
+  overflow: hidden;
+  width: 360px;
+  min-height: 220px;
+  padding: 30px 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  border-radius: calc(24px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 4%, transparent);
+  color: var(--k-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.reachCard svg {
+  width: 28px;
+  height: 28px;
+  color: var(--k-accent);
+}
+
+.reachCard:hover,
+.reachCard[data-dwelling] {
+  border-color: color-mix(in srgb, var(--k-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--k-text) 7%, transparent);
+}
+
+/* Editing the Overview in the business preview: the headline and description stay centred and full width. */
+.ovHead .editBlock,
+.ovHead .editText {
+  width: 100%;
+  text-align: center;
+}
+
+/* Preview (from the portal): a clear way back to editing. */
+.previewTag {
+  height: 34px;
+  padding: 0 4px 0 14px;
+  gap: 12px;
+}
+
+.previewExit {
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--k-pill, 999px);
+  background: #f2c27a;
+  color: var(--k-on-accent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.previewExit:hover,
+.previewExit:focus-visible {
+  background: #ffffff;
+  outline: none;
+}
+
+/* The Overview is edited at the kiosk's own sizes (not enlarged), so what the business types sits exactly where
+   visitors will see it, and the Next button's place means the same in both. */
+
+/* Parts / Key specs rows are edited at the kiosk's own sizes and spacing too: each box's padding and border sit in a
+   negative margin, so a row takes the room it takes on the kiosk. */
+.hub[data-editing] .row.editRow {
+  gap: 2px;
+  padding: 9px 0;
+}
+
+.hub[data-editing] .editRow .editText {
+  padding: 1px 7px;
+  margin: -2px -8px;
+  width: calc(100% + 16px);
+}
+
+.hub[data-editing] .editAdd {
+  font-size: 15px;
+}
+
+.editAdd {
+  white-space: nowrap;
+}
+
+/* Top right, clear of the page tabs. */
+.previewTag {
+  left: auto;
+  right: 24px;
+  transform: none;
+}
+
+/* Editing: the larger text makes the columns taller, so they start below the headline and grow downwards (centring
+   them would push the top up into the description). */
+.hub[data-editing] .ovCol {
+  top: 236px;
+  height: auto;
+  max-height: 330px;
+  justify-content: flex-start;
+}
+
+/* ---- Editing the Overview: even spacing. Each point is its line and, under it, its description; the same gap
+   between those two everywhere, and a larger, equal gap between points (the boxes never overlap). ---- */
+.editText {
+  margin: 0 -8px;
+}
+
+.editBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ovLeft .editBlock {
+  align-items: flex-end;
+}
+
+.hub[data-editing] .ovCol {
+  gap: 14px;
+}
+
+.hub[data-editing] .ovCol > .block,
+.hub[data-editing] .ovCol > .blockSpec {
+  padding: 0;
+  border-top: none;
+}
+
+.hub[data-editing] .ovHead {
+  gap: 8px;
+}
+
+.ovLeft .addBlock {
+  align-self: flex-end;
+}
+
+/* The editor's footer, folded: a small pill in the corner (click to open it again). */
+/* Under the preview (the editor): the open notes stay short, scrolling if there are more. */
+.canvasFooter[data-below] {
+  max-height: none;
+  overflow: visible;
+  padding: 8px 16px;
+}
+
+/* Smaller notes there, so most fit on one line across the preview's width. */
+.canvasFooter[data-below] p,
+.canvasFooter[data-below] span {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.canvasFooterPill {
+  position: absolute;
+  z-index: 6;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  color: var(--k-text);
+  cursor: pointer;
+}
+
+.canvasFooterPill:hover {
+  border-color: color-mix(in srgb, var(--k-accent) 55%, transparent);
+}
+
+.footerToggle,
+.footerHide {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--k-accent);
+}
+
+.footerHide {
+  margin-left: auto;
+  align-self: flex-start;
+  flex: none;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--k-pill, 999px);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--k-accent);
+  cursor: pointer;
+}
+
+.footerHide:hover {
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
+}
+
+.canvasFooter .footerHide,
+.canvasFooterPill .footerToggle {
+  font-size: 12px !important;
+}
+
+/* Folded footer: flags a change in what needs attention until it's opened. */
+.footerNew {
+  height: 18px;
+  padding: 0 7px;
+  border-radius: var(--k-pill, 999px);
+  background: #f2c27a;
+  color: var(--k-on-accent);
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.canvasFooterPill[data-changed] {
+  border-color: rgba(242, 194, 122, 0.7);
+  animation: footerPulse 1.6s ease-in-out 3;
+}
+
+@keyframes footerPulse {
+  50% { box-shadow: 0 0 0 6px rgba(242, 194, 122, 0.18), 0 8px 24px rgba(0, 0, 0, 0.35); }
+}
+
+/* ===== Overview columns: one layout for the kiosk and every preview =====
+   Both columns start at the same height under the headline, text left-aligned in both, each point a line and its
+   description with the same spacing everywhere and a hairline between points. In the editor every box spans its
+   column, so the box edges line up. */
+.hub .overview .ovCol {
+  top: 236px;
+  width: 300px;
+  height: auto;
+  max-height: none;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  text-align: left;
+}
+
+.hub .overview .ovLeft {
+  left: 80px;
+}
+
+.hub .overview .ovRight {
+  right: 80px;
+}
+
+.hub .overview .ovCol > .block,
+.hub .overview .ovCol > .blockSpec {
+  width: 100%;
+  margin: 0;
+  padding: 14px 0;
+  border-left: none;
+  border-top: 1px solid color-mix(in srgb, var(--k-text) 10%, transparent);
+  gap: 4px;
+}
+
+.hub .overview .ovCol > :first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.hub .overview .ovLeft .editText,
+.hub .overview .ovLeft .editBlock textarea {
+  text-align: left;
+}
+
+.hub .overview .ovLeft .editBlock {
+  align-items: stretch;
+}
+
+.hub[data-editing] .overview .ovCol > :first-child {
+  padding-top: 0;
+}
+
+.hub .overview .addBlock,
+.hub .overview .ovLeft .addBlock {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+.hub .overview .ovCol .editBlock > .editText {
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  max-width: none;
+  align-self: stretch;
+  margin: 0 -8px;
+}
+
+.hub .ovHead .editText {
+  width: 100%;
+  margin: 0;
+}
+
+/* The same line height for a point's text on the kiosk and in its edit box, so both take the same room. */
+.hub .overview .ovCol .block > span,
+.hub .overview .ovCol .blockSpec > span {
+  line-height: 1.3;
+}
+
+/* Editing: each box's padding and border sit in a negative margin, so a point takes exactly the room it takes on the
+   kiosk (the gap between a line and its description keeps the boxes apart). */
+.hub .overview .ovCol .editBlock > .editText {
+  padding: 1px 7px;
+  margin: -2px -8px;
+}
+
+/* Editing: the product name is typed where the kiosk shows it, in the top-left corner. */
+.eyebrow .editText {
+  width: 300px;
+  margin: -4px -8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+/* Editing: where the kiosk's Next button sits (the editor leaves the real one out), so it's clear where the text has
+   to stop. */
+/* The editor draws the page's text larger than the kiosk does, so its Key specs / Explore the parts button sits
+   lower, clear of the rows (the editor has no follow-up bar along the bottom). */
+
+.navGhost {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--k-accent) 35%, transparent);
+  background: transparent;
+  color: color-mix(in srgb, var(--k-text) 45%, transparent);
+  pointer-events: none;
+}
+
+/* Editing the Overview: shown under a box when typing was refused because the kiosk has no room left above the Next
+   button. */
+.fitTip {
+  position: absolute;
+  left: -8px;
+  top: 100%;
+  z-index: 3;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: #f2c27a;
+  color: var(--k-on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.addBlock .editAdd:disabled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
+  cursor: default;
+}
+
+.addBlock .editAdd:disabled:hover {
+  background: transparent;
+}
+
+.ovRight .fitTip {
+  left: auto;
+  right: -8px;
+}
+
+.addFull,
+.addBlock[data-full] .addRoom,
+.editAdd[data-full] .addRoom {
+  display: none;
+}
+
+.addBlock[data-full] .addFull,
+.editAdd[data-full] .addFull {
+  display: inline;
+}
+
+/* ---- Editor: the larger typing box ---- */
+/* The kiosk preview, dimmed and softly blurred while the larger box is open (a click on it closes the box). Placed
+   over the preview's own box; the rest of the page stays as it is. */
+/* While the larger box is open, a clear layer over the whole page catches clicks, so no other box can be picked. */
+.bigEditCatch {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+
+.bigEditBackdrop {
+  position: fixed;
+  z-index: 999;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-surface) 55%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: bigEditFade 160ms ease-out both;
+}
+
+@keyframes bigEditFade {
+  from { opacity: 0; }
+}
+
+/* The small box whose text is being typed in the larger one. */
+.editText[data-big-open] {
+  border-style: solid;
+  border-color: var(--k-accent);
+  background: color-mix(in srgb, var(--k-accent) 10%, transparent);
+}
+
+.bigEdit {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--k-accent) 50%, transparent);
+  border-radius: calc(14px * var(--k-round, 1));
+  background: var(--k-panel-2);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  font-family: var(--k-font, var(--font-inter)), "Inter", system-ui, sans-serif;
+  color: var(--k-text);
+}
+
+.bigEditHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.bigEditCount {
+  letter-spacing: 0.04em;
+}
+
+.bigEditCount[data-near] {
+  color: #f2c27a;
+}
+
+.bigEditText {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--k-text);
+  resize: vertical;
+}
+
+.bigEditText:focus {
+  outline: none;
+  border-color: var(--k-accent);
+}
+
+.bigEditHint {
+  font-size: 12px;
+  color: var(--k-muted);
+}
+
+.bigEditTip {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: #f2c27a;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--k-on-accent);
+}
+
+/* Editor: the preview full screen, centred on black. */
+.canvasFull {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0e18;
+}
+
+.canvas > .fullBtn,
+.canvasFull .fullBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 7;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 18%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: color-mix(in srgb, var(--k-surface) 92%, transparent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--k-text);
+  cursor: pointer;
+}
+
+.canvas > .fullBtn:hover {
+  background: var(--k-raised);
+}
+
+/* + Add part / spec with no room left above the Next button. */
+.editAdd:disabled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: color-mix(in srgb, var(--k-text) 40%, transparent);
+  cursor: default;
+}
+
+.bigEditFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bigEdit .bigEditDone {
+  flex: none;
+  height: 30px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--k-pill, 999px);
+  background: var(--k-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-on-accent);
+  cursor: pointer;
+}
+
+.bigEdit .bigEditDone:hover {
+  background: #ffffff;
+}
+
+.bigEditNudge {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2c27a;
+}
+
+/* A click elsewhere while the box is open: a short shake. */
+.bigEdit[data-nudged] {
+  animation: bigEditShake 320ms ease-in-out;
+}
+
+@keyframes bigEditShake {
+  20% { translate: -6px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+
+/* ---- The idle tour (nobody at the kiosk) -------------------------------------------------------------------------
+   The kiosk walks through its own pages; only what's there for a visitor to press (the hint, back / forward and the
+   bottom buttons) makes way for an invitation to step up and raise a hand. */
+.hub > .hubHint,
+.hub > .navBtn,
+.hub > .hubActions {
+  transition: opacity 500ms ease;
+}
+
+.hub[data-attract] > .hubHint,
+.hub[data-attract] > .navBtn,
+.hub[data-attract] > .hubActions {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The product glides between its places: large on the left for the hero and specs, then back to its usual place,
+   pulled apart, for the parts. Zooming in on a part is slower than a visitor's zoom, like a camera move. */
+.hub[data-attract] .modelZoomClip .modelPicture,
+.hub[data-attract] .modelZoomClip .modelWrap,
+.hub[data-attract] .modelZoomClip .modelShadow {
+  transition: left 1.2s cubic-bezier(0.3, 0.7, 0.2, 1), top 1.2s cubic-bezier(0.3, 0.7, 0.2, 1),
+    width 1.2s cubic-bezier(0.3, 0.7, 0.2, 1), height 1.2s cubic-bezier(0.3, 0.7, 0.2, 1),
+    transform 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.hub[data-attract] .modelZoom {
+  transition: transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.hub[data-attract="hero"] .modelZoomClip .modelPicture,
+.hub[data-attract="specs"] .modelZoomClip .modelPicture {
+  left: 40px;
+  top: 50px;
+  width: 620px;
+  height: 580px;
+}
+
+.hub[data-attract="hero"] .modelZoomClip .modelWrap,
+.hub[data-attract="specs"] .modelZoomClip .modelWrap {
+  left: 120px;
+  top: 90px;
+  transform: scale(1.18);
+  transform-origin: 50% 40%;
+}
+
+.hub[data-attract="hero"] .modelZoomClip .modelShadow,
+.hub[data-attract="specs"] .modelZoomClip .modelShadow {
+  left: 150px;
+  top: 600px;
+  width: 420px;
+}
+
+/* The words on the right, centred in the space beside the product. */
+.attractSide {
+  position: absolute;
+  left: 720px;
+  right: 70px;
+  top: 40px;
+  bottom: 110px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.attractSide > * {
+  animation: attract-in 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.attractKicker {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--k-accent);
+}
+
+.attractTitle {
+  margin: 0;
+  font-size: 58px;
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--k-text);
+  animation-delay: 120ms;
+}
+
+.attractSide[data-kind="part"] .attractTitle,
+.attractSide[data-kind="inside"] .attractTitle,
+.attractSide[data-kind="specs"] .attractTitle {
+  font-size: 44px;
+}
+
+.attractSub {
+  margin: 0;
+  max-width: 460px;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--k-muted);
+  animation-delay: 380ms;
+}
+
+.attractSpecs {
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: none;
+}
+
+.attractSpec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--k-accent) 18%, transparent);
+  animation: attract-in 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.attractSpec dt {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--k-text);
+}
+
+.attractSpec dd {
+  margin: 0;
+  font-size: 18px;
+  color: var(--k-accent);
+  text-align: right;
+}
+
+@keyframes attract-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+.attractBeckon {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 28px 10px 18px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--k-surface) 80%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--k-text);
+  pointer-events: none;
+  overflow: hidden;
+  animation: attract-beckon 2.4s ease-in-out infinite;
+}
+
+/* A raised hand is being held up: the pill colours in from left to right while it waits (--raise long). */
+.beckonFill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k-accent) 18%, transparent), color-mix(in srgb, var(--k-accent) 42%, transparent));
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.attractBeckon[data-raising] {
+  border-color: var(--k-accent);
+}
+
+.attractBeckon[data-raising] .beckonFill {
+  animation: beckon-fill var(--raise, 900ms) linear forwards;
+}
+
+.attractBeckon .personIcon,
+.beckonText {
+  position: relative;
+}
+
+@keyframes beckon-fill {
+  to { transform: scaleX(1); }
+}
+
+/* With the camera view in the top-left corner, the follow-up screens' label and back link move clear of it. */
+.stage:has(.cam[data-on]) .eyebrow,
+.stage:has(.cam[data-on]) .backLink {
+  left: 264px;
+}
+
+.personIcon {
+  flex: none;
+  color: var(--k-accent);
+}
+
+.personArm {
+  transform-origin: 14px 16px;
+  animation: attract-wave 1.8s ease-in-out infinite;
+}
+
+@keyframes attract-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-22deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-14deg); }
+}
+
+@keyframes attract-beckon {
+  0%, 100% { box-shadow: 0 0 0 rgba(191, 216, 255, 0); }
+  50% { box-shadow: 0 0 22px rgba(191, 216, 255, 0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attractSide > *,
+  .attractSpec,
+  .attractBeckon,
+  .personArm {
+    animation: none;
+  }
+
+  /* The sample model's slow sway stops too. */
+  .model {
+    animation: none;
+  }
+
+  /* Still shows the hold filling, but in one step rather than a sweep. */
+  .attractBeckon[data-raising] .beckonFill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
+/* Kiosk: a row or point that would run into the Next / Back buttons is left out (Screens.tsx, Hub). */
+.hub [data-fit-item][hidden] {
+  display: none !important;
+}
+
+/* ---- Pages along the bottom, follow-up buttons along the top ----
+   The three page tabs sit at the bottom, under the Back / Next buttons; Get digital brochure and Contact our team move
+   to a bar at the top centre (clear of the camera view in the top-left corner), with the hint line under it. */
+/* Matched bookends: the contact bar at the top and the page tabs at the bottom are the same pill, 600 × 56, centred,
+   20 px from the edge, with the same border and background. */
+.hub .hubTabs {
+  top: auto;
+  bottom: 20px;
+  left: 50%;
+  right: auto;
+  width: 600px;
+  height: 56px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 55%, transparent);
+}
+
+.hub .hubTabs .hubTab {
+  flex: 1;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--k-muted);
+}
+
+.hub .hubTabs .hubTab[data-current] {
+  background: color-mix(in srgb, var(--k-text) 12%, transparent);
+  color: var(--k-text);
+}
+
+.stage .hubActions {
+  top: 20px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  width: 600px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0;
+  gap: 0;
+  align-items: center;
+  transform: translateX(-50%);
+  border: 1px solid color-mix(in srgb, var(--k-text) 14%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 55%, transparent);
+}
+
+.stage .hubActions .pillBtn {
+  height: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  border-radius: var(--k-pill, 999px);
+}
+
+.stage .hubActions .pillBtn + .pillBtn::before {
+  left: 0;
+  top: 19px;
+  bottom: 19px;
+  background: color-mix(in srgb, var(--k-text) 18%, transparent);
+}
+
+/* The hand instructions sit just above the page tabs, under the Back / Next buttons. */
+.hub .hubHint {
+  top: auto;
+  bottom: 88px;
+}
+
+/* Contact, brochure and talk-to-the-team screens: Back sits lower, level with the form's Submit button. */
+.navBtn.navBackLow {
+  top: 624px;
+}
+
+
+/* ===== C6 — follow-up buttons top right, hint pill above the tabs =====
+   Digital brochure and Contact our team are two separate outlined buttons in the top-right corner (the camera view
+   keeps the top-left); the headline moves up into the room they free; the hand instructions are a pill just above
+   the page tabs. */
+.stage .hubActions {
+  top: 24px;
+  right: 48px;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  gap: 10px;
+  transform: none;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.stage .hubActions .pillBtn {
+  flex: none;
+  height: 52px;
+  padding: 0 22px;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--k-text) 16%, transparent);
+  border-radius: var(--k-pill, 999px);
+  background: none;
+  color: var(--k-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.stage .hubActions .pillBtn:hover,
+.stage .hubActions .pillBtn[data-dwelling] {
+  background: color-mix(in srgb, var(--k-text) 8%, transparent);
+}
+
+.stage .hubActions .pillBtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.stage .hubActions .pillBtn + .pillBtn::before {
+  content: none;
+}
+
+/* The page tabs: a little taller and darker. */
+.hub .hubTabs {
+  height: 60px;
+  border-color: color-mix(in srgb, var(--k-text) 16%, transparent);
+  background: color-mix(in srgb, var(--k-shade-1) 70%, transparent);
+}
+
+.hub .hubTabs .hubTab {
+  height: 50px;
+  color: var(--k-muted);
+}
+
+.hub .hubTabs .hubTab[data-current] {
+  background: color-mix(in srgb, var(--k-text) 14%, transparent);
+  color: var(--k-text);
+}
+
+/* The hand instructions: a soft blue pill just above the tabs. */
+.hub .hubHint {
+  bottom: 96px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  gap: 10px;
+  border-radius: var(--k-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent);
+  font-size: 15px;
+  color: var(--k-muted);
+}
+
+.hub .hubHint b {
+  font-weight: 600;
+  color: var(--k-text);
+}
+
+.hub .hubHint svg {
+  width: 20px;
+  height: 20px;
+  color: var(--k-accent);
+}
+
+/* Overview: a bigger headline higher up, the columns a little wider and nearer the edges. */
+.hub .overview .ovHead {
+  top: 100px;
+  gap: 10px;
+}
+
+.hub .overview .ovHead .panelTitle {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hub .overview .ovHead .blockDesc {
+  font-size: 16px;
+  color: var(--k-muted);
+}
+
+.hub .overview .ovCol {
+  top: var(--ov-top, 218px);
+  width: 310px;
+}
+
+.hub .overview .ovLeft {
+  left: 72px;
+}
+
+.hub .overview .ovRight {
+  right: 72px;
+}
+
+.hub .overview .ovCol > .block,
+.hub .overview .ovCol > .blockSpec {
+  gap: 6px;
+  border-top-color: color-mix(in srgb, var(--k-text) 8%, transparent);
+}
+
+.hub .overview .ovCol .rowA,
+.hub .overview .ovCol .blockUse,
+.hub .overview .ovCol .blockText,
+.hub .overview .ovCol .blockSpecName {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--k-text);
+}
+
+.hub .overview .ovCol .rowB,
+.hub .overview .ovCol .blockSpecValue {
+  font-size: 14px;
+  color: var(--k-muted);
+}
+
+/* The hand instructions along the top: one short line, centred on the page (in line with the headline and the
+   tabs) and level with the follow-up buttons, clear of the camera view and the buttons. */
+.hub .hubHint {
+  top: 30px;
+  bottom: auto;
+  left: 50%;
+  max-width: 560px;
+}
+
+/* The model a little larger, in a bigger frame only where there's room: on Overview between the two columns, and on
+   Parts / Key specs in the left half, short of the text. The model is framed to its frame, so it never runs out
+   of it (the idle show keeps its own frames). */
+.hub[data-view="overview"]:not([data-attract]) .modelZoomClip .modelPicture {
+  left: 408px;
+  top: 174px;
+  width: 464px;
+  height: 464px; /* square: the 3D view is square, so it isn't stretched */
+}
+
+.hub[data-view="explore"]:not([data-attract]) .modelZoomClip .modelPicture {
+  left: 80px;
+  top: 38px;
+  width: 584px;
+  height: 584px; /* square, like the 3D view */
+}
+
+/* The hand instruction sits in the camera view's label strip (in place of "Fingertip moves the pointer"): one short
+   line in sentence case, wrapping to two if it must. */
+.cam .camLabel {
+  padding: 22px 10px 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  line-height: 1.25;
+  color: var(--k-text);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-shade-2) 95%, transparent) 55%, transparent);
+}
+
+.camHint {
+  font-weight: 600;
+  text-align: center;
+  animation: rise 300ms ease-out both;
+}
+
+.cam .camDot {
+  flex: none;
+}
+
+/* Preview from the portal: the preview tag sits top centre, clear of the follow-up buttons in the top-right corner
+   and the camera view in the top-left; without a camera, the hand hint pill sits just under it. */
+.stage .previewTag {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.stage:has(.previewTag) .hub .hubHint {
+  top: 56px;
+}
+
+/* ---- Typing on your phone: the QR code is on the screen, not hidden in the keyboard ----
+   Leave contact info: the code sits under the intro on the left (the keyboard covers that side while it's open).
+   Other forms: a small QR row of their own. */
+.contactIntro {
+  top: 151px;
+  width: 499px;
+  gap: 13px;
+}
+
+.contactBody b {
+  font-weight: 700;
+  color: var(--k-text);
+}
+
+.contactQr {
+  margin-top: 19px;
+  width: 209px;
+  height: 209px;
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: calc(12px * var(--k-round, 1));
+  background: #ffffff;
+}
+
+.contactQr img,
+.phoneInlineQr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.contactQr[data-off],
+.phoneInlineQr[data-off] {
+  display: none;
+}
+
+.stage:has(.typingPanel) .contactIntro {
+  visibility: hidden;
+}
+
+.phoneInline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.phoneInlineQr {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: calc(8px * var(--k-round, 1));
+  background: #ffffff;
+}
+
+.phoneInlineText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--k-muted);
+}
+
+.phoneInlineText b {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--k-accent);
+}
+
+/* The keyboard panel: no QR row any more, so it's shorter, below the camera view and clear of Back. */
+.typingPanel {
+  left: 51px;
+  top: 174px;
+  height: auto;
+  padding: 19px 19px 20px;
+}
+
+/* Suggestions with Close at the end of the same row; the × is centred in its circle. */
+.suggestBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.suggestBar .suggestRow {
+  flex: 1;
+  min-width: 0;
+}
+
+.typingClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 0;
+}
+
+/* Digital brochure: two QR codes side by side, where Leave contact info has its one. */
+.qrPair {
+  display: flex;
+  gap: 32px;
+  margin-top: 19px;
+}
+
+.qrTile {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 190px;
+}
+
+.qrTile .contactQr {
+  margin-top: 0;
+  width: 190px;
+  height: 190px;
+}
+
+.qrTile figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--k-muted);
+}
+
+.qrTile figcaption b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--k-text);
+}
+
+/* Leave contact info, Talk to our team, brochure: the form card is centred top to bottom on the screen. (No transform:
+   the keyboard panel inside it is position: fixed to the stage, and a transform would pin it to the card instead.) */
+.stage .contactForm {
+  top: 0;
+  bottom: 0;
+  height: fit-content;
+  margin: auto 0;
+}
+
+/* Leave contact info, Talk to our team, brochure: the form card, centred top to bottom on the right. (No transform: the keyboard panel in the form is position: fixed to the stage.) */
+.formColumn {
+  position: absolute;
+  left: 641px;
+  top: 0;
+  bottom: 0;
+  width: 528px;
+  height: fit-content;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+
+/* ---- Portal preview: link the business's brochure to the brochure screen's QR code ---- */
+.qrTileEdit {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 190px;
+  cursor: pointer;
+}
+
+.qrTileEditCode {
+  position: relative;
+  display: block;
+  width: 190px;
+  height: 190px;
+  border-radius: calc(12px * var(--k-round, 1));
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.qrTileEditCode .contactQr {
+  margin-top: 0;
+  width: 190px;
+  height: 190px;
+}
+
+.qrTileEdit:hover .qrTileEditCode,
+.qrTileEdit:focus-visible .qrTileEditCode {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 3px var(--k-accent), 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.qrTileEdit:focus-visible {
+  outline: none;
+}
+
+/* Not linked yet: a soft ring that breathes around the code, so it's the obvious next thing to click. */
+.qrTileEdit[data-unlinked] .qrTileEditCode {
+  animation: qr-link-pulse 1.8s ease-in-out infinite;
+}
+
+.qrTileEdit[data-unlinked]:hover .qrTileEditCode {
+  animation: none;
+}
+
+@keyframes qr-link-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-accent) 70%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--k-accent) 0%, transparent); }
+}
+
+.qrTileBadge {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: var(--k-pill, 999px);
+  background: var(--k-accent);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--k-on-accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease;
+}
+
+.qrTileEdit:hover .qrTileBadge {
+  transform: translateX(-50%) scale(1.05);
+}
+
+.qrTileEdit:not([data-unlinked]) .qrTileBadge {
+  background: color-mix(in srgb, var(--k-surface), var(--k-text) 12%);
+  color: var(--k-text);
+  font-weight: 600;
+}
+
+.qrTileCaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--k-muted);
+  overflow-wrap: anywhere;
+}
+
+.qrTileCaption b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--k-text);
+}
+
+/* The link box: the large typing box's look, with a one-line link field. */
+.linkEdit {
+  animation: link-edit-in 180ms ease-out both;
+}
+
+@keyframes link-edit-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+.linkEditInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--k-accent);
+  border-radius: calc(10px * var(--k-round, 1));
+  background: color-mix(in srgb, var(--k-text) 5%, transparent);
+  font: inherit;
+  font-size: 16px;
+  color: var(--k-text);
+}
+
+.linkEditInput:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-accent) 30%, transparent);
+}
+
+.linkEditUpload {
+  position: relative;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--k-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkEditUpload[data-busy] {
+  cursor: progress;
+  text-decoration: none;
+}
+
+.linkEditCancel {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k-muted);
+  cursor: pointer;
+}
+
+.qrTileEditCode .contactQr {
+  display: block;
+  margin: 0;
+}
+
+.qrTileEditCode .contactQr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The editor's preview: Full screen in the top-left corner (where the kiosk's camera view sits, not drawn here), clear
+   of the follow-up buttons in the top right. */
+.canvas > .fullBtn {
+  top: 10px;
+  right: auto;
+  left: 10px;
+}
+
+/* Editing the Overview takes exactly the room the kiosk's text takes: each box's padding and border sit in a negative
+   margin (so the description has the kiosk's full width and wraps where the kiosk wraps), and the lines are as tall as
+   the kiosk's. */
+.hub .ovHead .editText {
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  margin: -4px -8px;
+}
+
+.hub .overview .ovCol .editText {
+  line-height: 1.3;
 }

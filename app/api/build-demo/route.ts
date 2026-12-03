@@ -5,14 +5,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { aiErrorResponse, aiNotSetUp, docBlockFrom, MAX_ROWS, OVERVIEW_RULES, OverviewSchema, partsFrom, SECTION_IDS, trimOverview } from "@/lib/aiServer";
 
 export const maxDuration = 300; // reading a long PRD can take a minute or two
 
-const SECTION_IDS = ["what", "how", "different", "uses", "specs"] as const;
 const GESTURES = ["1 swipe right", "2 swipes right", "3 swipes right", "4 swipes right", "Swipe up", "Swipe down", "Swipe left", "Point / hover"] as const;
 const MODES = ["Slow turn", "Explode apart", "Highlight", "Zoom in", "Put back together"] as const;
-const SAMPLE_PARTS = ["Ear tip", "Driver", "Battery", "Chip board", "Microphones"];
-const MAX_DOC_BYTES = 4 * 1024 * 1024; // Vercel caps request bodies at 4.5 MB
 
 const SYSTEM = `You set up a touch-free product kiosk for an expo booth. Visitors use it like a digital pamphlet: it answers
 the general questions so the booth staff can spend their time on in-depth ones.
@@ -25,27 +23,36 @@ From the exhibitor's product document, write the kiosk's five sections:
 - specs: key specifications and compatibility (label + value rows)
 
 Kiosk copy is read standing up, from a few steps away, so keep it short and plain:
-- title: one headline sentence, at most about 60 characters
-- rows: 3 to 5 per section (for "how", one per main part, up to 6); "a" at most about 40 characters, "b" one short
+- title: one short headline sentence, at most about 40 characters, so it fits on one line beside the model
+- rows: 3 to ${MAX_ROWS} per section, never more than ${MAX_ROWS} (for "how", one per main part, the ${MAX_ROWS} most
+  important if there are more); "a" at most about 40 characters, "b" one short
   supporting line at most about 70 characters (it may be empty for "what")
 - Use only facts the document states. Where the document doesn't give a fact the section needs, write a bracketed
   placeholder such as [X] h or [competitor] and set needsReview to true, with a short reviewNote saying what is missing.
 - source: where in the document the section comes from, e.g. "p. 3" or "section 2.1".
 - quote: the shortest supporting excerpt from the document, at most about 160 characters, quoted exactly.
 
+Also write the Overview (overview), the kiosk's first screen, as one piece of copy (it is not shown as sections):
+${OVERVIEW_RULES}
+Same rules as the sections: only facts from the document, bracketed placeholders for anything missing.
+
 Then map the hand gestures. The kiosk shows a 3D model of the product; each gesture shows a section's text and
 highlights one part of the model. Build a swipe-right sequence that walks a visitor through the product:
 "1 swipe right" shows "what" on the Whole product with a Slow turn; "2 swipes right" to "4 swipes right" step through
 the most important parts named in "how" and "different", using the given part names exactly; "Swipe up" shows "specs";
-"Swipe left" goes back to "what" with Put back together. Use only part names from the list you are given.`;
+"Swipe left" goes back to "what" with Put back together. Use only part names from the list you are given.
+
+Finally, write what the kiosk shows when a visitor uses their hand on a part of the 3D model (partText), one entry for
+each part name you are given, using those names exactly (the whole product has no entry: on the Overview it just turns):
+- hover: shown while the visitor holds their hand over the part: a short label of what it does (at most about 30
+  characters), e.g. "Seals the sound in".
+- pinch: shown when they pinch to zoom in on the part: one or two plain sentences (at most about 140 characters).
+- specs: the part's key numbers, if the document gives any (at most about 60 characters), else empty.
+Same rules as the sections: only facts from the document, bracketed placeholders for anything missing.`;
 
 export async function POST(request: Request) {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
-    return Response.json(
-      { error: "AI isn't set up yet: add ANTHROPIC_API_KEY to this deployment's environment variables, then redeploy." },
-      { status: 503 },
-    );
-  }
+  const notSetUp = aiNotSetUp();
+  if (notSetUp) return notSetUp;
 
   let form: FormData;
   try {
@@ -55,26 +62,10 @@ export async function POST(request: Request) {
   }
   const doc = form.get("document");
   if (!(doc instanceof File)) return Response.json({ error: "Attach the product doc (PDF or text)." }, { status: 400 });
-  if (doc.size > MAX_DOC_BYTES) return Response.json({ error: "That file is over 4 MB. Try a smaller PDF." }, { status: 413 });
+  const docBlock = await docBlockFrom(doc);
+  if (docBlock instanceof Response) return docBlock;
 
-  let docBlock: Anthropic.Beta.BetaContentBlockParam;
-  if (/\.pdf$/i.test(doc.name) || doc.type === "application/pdf") {
-    const data = Buffer.from(await doc.arrayBuffer()).toString("base64");
-    docBlock = { type: "document", title: doc.name, source: { type: "base64", media_type: "application/pdf", data } };
-  } else if (/\.(txt|md|markdown)$/i.test(doc.name) || doc.type.startsWith("text/")) {
-    docBlock = { type: "document", title: doc.name, source: { type: "text", media_type: "text/plain", data: await doc.text() } };
-  } else {
-    return Response.json({ error: "Use a PDF or a .txt / .md file. Word files: save as PDF first." }, { status: 415 });
-  }
-
-  let modelParts: string[] = [];
-  try {
-    const raw = JSON.parse(String(form.get("parts") ?? "[]"));
-    if (Array.isArray(raw)) modelParts = raw.filter((p): p is string => typeof p === "string" && p.trim().length > 0).map((p) => p.slice(0, 80)).slice(0, 40);
-  } catch {
-    /* no parts: use the sample earbud's */
-  }
-  const parts = modelParts.length ? modelParts : SAMPLE_PARTS;
+  const parts = partsFrom(form);
   const productName = String(form.get("productName") ?? "").slice(0, 80);
 
   const Result = z.object({
@@ -90,6 +81,8 @@ export async function POST(request: Request) {
         reviewNote: z.string(),
       }),
     ),
+    overview: OverviewSchema,
+    partText: z.array(z.object({ part: z.string(), hover: z.string(), pinch: z.string(), specs: z.string() })),
     mappings: z.array(
       z.object({
         gesture: z.enum(GESTURES),
@@ -117,8 +110,10 @@ export async function POST(request: Request) {
             {
               type: "text",
               text: `Product name (as the exhibitor typed it): ${productName || "not given; take it from the document"}\n` +
-                `Parts in the 3D model: ${parts.join(", ")}${modelParts.length ? "" : " (sample model: no model uploaded yet)"}\n\n` +
-                "Write the five kiosk sections and the gesture sequence from this document.",
+                (parts.length
+                  ? `Parts in the 3D model: ${parts.join(", ")}\n\n`
+                  : "No 3D model has been uploaded yet: map every gesture to the Whole product.\n\n") +
+                "Write the five kiosk sections, the Overview and the gesture sequence from this document.",
             },
           ],
         },
@@ -133,21 +128,14 @@ export async function POST(request: Request) {
     }
     const out = response.parsed_output;
     // One entry per section, in kiosk order.
-    const sections = SECTION_IDS.map((id) => out.sections.find((s) => s.id === id)).filter((s) => s !== undefined);
-    return Response.json({ productName: out.productName, sections, mappings: out.mappings, model: response.model });
+    const sections = SECTION_IDS.map((id) => out.sections.find((s) => s.id === id))
+      .filter((s) => s !== undefined)
+      .map((s) => ({ ...s, rows: s.rows.slice(0, MAX_ROWS) }));
+    // Only the model's own parts.
+    const known = new Set(parts);
+    const partText = out.partText.filter((t) => known.has(t.part));
+    return Response.json({ productName: out.productName, sections, overview: trimOverview(out.overview), mappings: out.mappings, partText, model: response.model });
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) {
-      return Response.json({ error: "The Anthropic API key is missing or invalid." }, { status: 401 });
-    }
-    if (error instanceof Anthropic.RateLimitError) {
-      return Response.json({ error: "The AI is busy right now. Wait a moment and try again." }, { status: 429 });
-    }
-    if (error instanceof Anthropic.BadRequestError) {
-      return Response.json({ error: `The AI couldn't read this file: ${error.message}` }, { status: 400 });
-    }
-    if (error instanceof Anthropic.APIError) {
-      return Response.json({ error: `AI request failed (${error.status ?? "network"}). Try again.` }, { status: 502 });
-    }
-    throw error;
+    return aiErrorResponse(error);
   }
 }
