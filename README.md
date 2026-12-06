@@ -1,24 +1,14 @@
 # Playform, touch-free booth kiosk. P3.4: Prototype v2 & Ethical Audit
 
-Playform is a booth kiosk prototype that supports the people staffing an expo booth. It works like a digital
-pamphlet: it answers the general questions about a product so salespeople can spend their time on the in-depth ones,
-lets visitors ask for a team member, and collects leads. It has two sides:
+Playform is a touch-free expo booth kiosk. It answers the general questions about a product so the booth's
+salespeople can spend their time on the in-depth ones, lets visitors ask for a team member, and collects leads.
 
-- **Business side (the portal):** the exhibiting business inputs their own PRD (or writes / pastes each section) and
-  their own 3D model. AI turns the PRD into the kiosk's sections, the model is split into its own parts, the business
-  maps gestures to those parts, and then publishes the demo to the kiosk.
-- **Customer side (the kiosk):** what expo visitors use, with a hand in front of the camera, touch or a mouse. It shows
-  exactly what the business published.
+- **Business side (the portal):** the exhibiting business uploads its product doc and 3D model. AI writes the kiosk's
+  pages, the model is split into its parts, the business edits the pages, sets its look and gestures, and publishes.
+- **Customer side (the kiosk):** what expo visitors use, with a hand in front of the camera (or touch, or a mouse). It
+  shows exactly what the business published. Visitors can take a digital brochure home on their phone.
 
-Before anything has been published, the kiosk shows our built-in example, the **Radial Pneumatic Engine** (a sample
-product doc and 3D model in `public/samples/radial-engine/`, made for testing; not a real exhibitor's).
-
-Prototype v2 builds on Prototype v1 (iteration 3), which started from iteration 2
-([kkuang-max/p3iteration2](https://github.com/kkuang-max/p3iteration2)), with its full history, and was redesigned
-after user testing (R2 designs). v2 adds the changes from our team-to-team critique and ethical audit (see the change
-log). A webcam tracks the visitor's hand with
-[Google MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker); touch and a
-mouse work too.
+Before anything has been published, the kiosk shows a built-in sample product, the **Radial Pneumatic Engine**.
 
 ## Open the prototype
 
@@ -39,8 +29,6 @@ phones need one of these production addresses.)
   laptop. On a trackpad or touch screen, tapping or clicking works as well as a hand.
 - Hand tracking runs in the browser ([Google MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)),
   so it needs camera access (HTTPS or `localhost`). The camera can be switched off.
-- Staff shortcuts (camera on/off, swipe mode, start fresh) are listed under **Hand interaction** below. Hover the
-  keyboard icon at the top right of the kiosk for a reminder.
 
 ## Test login (business portal)
 
@@ -79,7 +67,7 @@ The kiosk, the digital brochure and the phone form need no login.
 
 **Real:**
 
-- Hand tracking from the webcam, pointing, hold-to-press, pinch to zoom, and swipes.
+- Hand tracking from the webcam: raise a hand to start, pointing, hold-to-press and pinch to zoom.
 - Reading the uploaded 3D model in the browser and splitting it into its own parts.
 - The AI (Claude): it reads the product doc and writes the kiosk's pages, with "Needs attention" wherever the doc is
   missing facts, and it reads an uploaded design system. The deployment has its API key set up.
@@ -184,227 +172,85 @@ address under the brochure QR code.
 
 ## Screens
 
-**Topic hub.** Visitors choose what to learn, in any order, rather than everyone sitting through the same sequence:
+**Three pages, picked from the tabs at the bottom** (in any order, rather than everyone sitting through the same
+sequence). The product's live 3D model sits in the middle of each:
 
-| Topic | Answers | The 3D earbud |
+| Page | Shows | The 3D model |
 | --- | --- | --- |
-| 01 What it is | What is this product, and what does it do? | barely apart |
-| 02 How it works | How does it work, and what are its main components? | fully exploded; pointing at a part's row lights that part up |
-| 03 What's different | What makes it different from competing products? | the parts behind the differentiators light up |
-| 04 Where it's used | What are its main applications or use cases? | barely apart |
-| 05 Specs | Key specifications and compatibility | battery lit up |
+| Overview | The headline, a sentence about the product and up to 3 points on each side | turns slowly; holding a hand over it stops it |
+| Parts | Each part and what it does | pointing at a part lights it up and pulls it out; pinching zooms in on it |
+| Key specs | The product's key specifications | the same as Parts |
 
-**Talk to our team** (top right). The visitor scans their badge (simulated in this prototype) or types their name,
-email and company to join the queue, then sees "Your spot is saved. Feel free to keep looking around. You have been
-emailed a ticket number and wait time to return." with a 10 s countdown back to the topics.
+**Explore the parts** (bottom right of the Overview) and **Key specs** move forward; **Back** goes back.
 
-**Get digital brochure** (bottom right). A QR code for the visitor's phone, a badge scan, or name + email (+ optional
-company), then a confirmation with the same countdown.
+**Parts and Key specs work both ways.** Pointing at a row (a hand, the mouse, or a tap) lights its part on the model;
+pointing at a part of the model shows just that part's details on the right. With an uploaded model, each row is
+matched to the model part with the closest name.
 
-**Give us your contact** (bottom right). "Connect with our team": a badge scan, or a form with name, one "mode of
-contact" field (an email address or a phone number), an optional company and any questions, for a follow-up later. It
-also links to the brochure. The confirmation says who the details went to and that they're deleted after [X days].
+**Follow-up buttons** (top right):
 
-Leads are saved in this browser's storage (`playform.leads`, with why they were left: brochure, team or contact) for
-the prototype; a real booth would send them to its CRM.
+- **Contact our team** asks **Talk to someone now** (join the queue; "Your spot is saved. Feel free to keep looking
+  around.") or **Contact me later** (name, one email-or-phone field, optional company and questions). The confirmation
+  says who the details went to and that they're deleted after [X days].
+- **Digital brochure:** two QR codes, **Open it on your phone** (the brochure page: the live 3D model, then
+  everything the kiosk says, to keep) and **Email it to me** (type an email on the phone). A business can link its own
+  brochure to this QR code instead.
 
-**Nobody around:** the hub flips through the topics every 5 s like a pamphlet on a stand to draw people in. After 45 s
-with nobody around (3 min on the "team member is coming" screen), the visitor's session is cleared and the kiosk
-starts over. Staff can press `r` to start fresh straight away.
+Each form has a QR code on the left to fill it in on the visitor's own phone. Confirmation screens go back to the
+pages after 10 s (or straight away with **Back to Home**).
 
-**How it works and Specs are interactive both ways.** Pointing at a row (a hand, the mouse, or a tap) lights it and its
-part on the model; pointing at a part of the model lights that part and every row about it (e.g. the chip board lights
-Bluetooth and Works with). In swipe mode, swiping up or down steps through the rows one at a time (stopping at the first
-and last). With an uploaded model, each row is matched to the model part with the closest name.
+**Nobody around:** the kiosk plays its idle show, walking through its own pages scene by scene like a short product
+video. A visitor takes over by raising a hand (or touching or clicking). After 45 s with nobody around (3 min after
+asking for a team member), the visitor's session is cleared and the kiosk starts over. Staff can press `r` to start
+fresh straight away.
 
-**Typing without a keyboard.** On Talk to our team, Get digital brochure and Leave contact info, picking a field
-(holding a hand over it, a tap or a click), or **Type on your phone or the screen**, opens a panel on the left:
-
-- **Type on your phone:** a QR code opens the same form on the visitor's own phone (`/type/<code>`). When they press
-  Send there, the kiosk picks the details up within a couple of seconds and sends them like any other lead. The details
-  are held for at most 15 minutes and deleted as soon as the kiosk reads them (needs Supabase; without it, only the
-  keyboard shows). Note: Vercel preview links are behind Vercel's login, so phones need the production address.
-- **On-screen keyboard:** keys are pressed by holding a hand over them (about 0.65 s; Delete repeats while held), a tap
-  or a click. Email shortcuts (@ . _ - .com @gmail @outlook), suggestions (email addresses from the name typed, email
-  domains, names and common words), a number pad for phone numbers (opens by itself when a phone number is started,
-  or with 123), and Next to move to the next field.
+**Typing without a keyboard.** Picking a form field opens the on-screen keyboard (keys pressed by holding a hand
+over them), with email shortcuts, suggestions and a number pad for phone numbers. Or scan the QR code to type on your
+own phone; the kiosk picks the details up within a couple of seconds.
 
 ## Hand interaction
 
-Two hand modes, switched with **C + S** (see the shortcuts below):
+A webcam follows the visitor's hand ([Google MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker),
+in the browser). Touch and a mouse or trackpad do everything a hand does.
 
-- **Point and hold (default, switch off):** a pointer follows the visitor's index fingertip. Holding it over a topic
-  opens it after 0.9 s (the ring around the topic number fills); holding over a button presses it after 1.2 s (a bar
-  fills under it, and the pointer's ring fills too). The mouse opens topics by resting on them as well, and clicks
-  everything else. Touch taps.
-- **Swipe (switch on):** swipes only work on How it works and Specs, where up and down step through the rows. They
-  never change topics or screens: the pointer stays on, and visitors pick topics and buttons by holding over them as in
-  point-and-hold mode (it just doesn't hover rows there, since swipes pick them).
+- **Raise a hand to start.** While the idle show plays, a hand only takes over when it's deliberately raised: upright,
+  in the top part of the camera's view, close enough to be someone at the kiosk (not someone walking past), and held
+  up for about 0.9 s. After that, any hand works.
+- **Point.** A pointer follows the index fingertip. Its reach follows how far away the visitor stands (judged by the
+  hand's size in the camera), so the same arm movement crosses the screen at a laptop or a few metres back from a big
+  screen, without big, tiring arm movements.
+- **Hold to press.** Hold the pointer over a button to press it: 0.6 s for the page tabs and Back / Next, 0.8 s for
+  other buttons, 0.65 s for on-screen keyboard keys (a ring fills while you hold). Tap or click works too.
+- **Hold over the model** to stop it turning. On Parts and Key specs, the part under the pointer lights up.
+- **Pinch to zoom** (Parts and Key specs): spread the thumb and index finger apart, on either hand, to zoom in on the
+  part nearest the pointer; it comes to the middle and the panel on the right shows just that part's details. It stays
+  zoomed in, even if the hand drops, until the visitor pinches the thumb and finger back together and **holds them
+  together** for a moment (0.6 s), so a hand relaxing or being lowered doesn't zoom out by accident. On a touchscreen,
+  spread / pinch two fingers; on a trackpad, pinch out / in or scroll up / down; on a keyboard, Escape zooms out.
+- **One thing at a time.** After any hand action (a press or a zoom), the kiosk waits 1 s before taking the next one,
+  so opening or closing the hand as it settles doesn't set off another (keyboard keys are exempt so typing stays
+  quick). A pinch only counts from a hand held fairly still and facing the camera.
+- **Instructions in the camera view.** The small camera view at the bottom carries one short instruction for the
+  page ("Hold a hand over a button", "Spread fingers on a piece to zoom", "Pinch and hold to zoom out"). If the hand
+  stays near an edge of the view, where the camera loses hands, it says so instead ("Raise your hand a little",
+  "Lower your hand a little", "Move your hand to the middle").
 
-If the hand stays near an edge of the camera view, the kiosk says so ("Raise your hand a little…"), because the camera
-loses hands near the edges.
+What each part says on a hover and a pinch is written on the business side's **Gestures** step (Gesture → Does → What
+it says), where each gesture can also be turned off for a part.
 
-**Hold and pinch on the model.** Holding a hand (or the mouse, or a finger) over the 3D model stops it turning. On
-What it is, What's different and Where it's used, that's all it does (no description). On How it works and Specs, the
-part under the pointer also pulls out, and pinching zooms in, the way people zoom on a phone: spread the thumb and
-index finger apart in front of the camera, spread two fingers on a touchscreen, or pinch out / scroll up on a
-trackpad. The zoom picks the part closest to where the visitor is pointing, brings it to the middle, and the panel on
-the right shows just that part's details (its label, a sentence or two, and specs). It stays zoomed in, even if the
-hand drops, until the visitor does the reverse: pinches the thumb and finger back together (or two fingers on a
-touchscreen, or pinches in / scrolls down). What each part says is written on the business side's Interactions screen
-(Gesture → Does → What it says).
-
-## How swipes are read
-
-- Each movement is judged as one whole stroke, from when the hand speeds up to when it slows down, so fast flicks,
-  slower deliberate swipes and curved swipes all work. A movement is split wherever the hand reverses direction, and
-  measured to its furthest point, so a quick flick that springs back still counts in full.
-- Many ways of swiping work: quick flicks, normal swipes, slow sweeps, angled and arcing swipes, small swipes. Up /
-  down swipes need less travel than left / right ones (people swipe shorter vertically): 0.10 vs 0.13 of the camera
-  frame's height.
-- A slow sweep counts once the hand comes back to where it started (that's what makes it deliberate rather than the
-  hand drifting); the hand coming back never fires on its own.
-- A fast swipe that starts from a resting hand fires the moment it's clearly done (as the hand slows down), with no
-  waiting. Other movements that follow each other closely (a wind-up the other way, the swipe, a quick return) are
-  judged together as one burst, ~0.3 s after the hand calms down and never more than ~0.4 s after the first move. The
-  first move wins unless a later one is clearly bigger, so a wind-up never fires instead of the swipe after it.
-- Three back-and-forths, or four moves of any kind, within 1.5 s is waving or fidgeting, not a swipe.
-- Bringing the hand back after a swipe is ignored (even a couple of seconds later) unless it's much faster *and*
-  longer than the movement before it (then it's a real swipe, e.g. after a small wind-up), as are raising a hand into view,
-  lowering an arm out of view, slow movement, small jiggles and clearly diagonal moves.
-- Start swipes with your hand already in view (around chest height): a swipe that starts below the view doesn't count.
-
-**Keep the hand in the middle of the camera view.** MediaPipe loses a hand that sits near the edge of the view, and
-swipes arc downward, so a hand held low drops out of the bottom mid-swipe and the swipe is never seen. If the hand
-stays near an edge, the kiosk says so ("Raise your hand a little…"), and teach mode warns when the camera saw the hand
-less than 80% of the time. Tracking confidence is set below MediaPipe's defaults so a blurry, fast-moving hand is held
-on to rather than dropped.
-
-**Teach swipes (`t`):** walks you through swiping up, down, left and right 5 times each and records exactly how your
-hand moves, including how you bring it back. A large live camera view sits beside the prompts with your tracked hand drawn on it and a
-dashed box showing where the camera tracks a hand reliably, so you can keep your hand inside it. The review screen replays the recording with the default settings and with
-settings derived from your swipes, so you can see which recognises you better:
-
-- `USE MY SWIPES` keeps the derived settings on this machine (browser storage); `BACK TO DEFAULT` undoes it.
-- `DOWNLOAD RECORDING` saves the raw recording as a small JSON file, which can be turned into permanent defaults and
-  regression tests.
-- Very small swipes need loose settings, and loose settings can also be set off by waving; a long wave still turns at
-  most one page.
-
-Logic lives in `lib/swipeTeach.ts`; the screen in
-`app/kiosk/TeachSwipes.tsx`.
-
-Staff shortcuts (there are no on-screen camera buttons; hover the keyboard icon at the top right for a reminder and the
-tracking status). Camera chords hold `C` so visitors can't trigger them by accident:
+**Staff shortcuts** (hover the keyboard icon at the top right of the kiosk for a reminder). Camera shortcuts hold `C`
+so visitors can't trigger them by accident:
 
 | Keys | Does |
 | --- | --- |
 | `C` + `Space` | Camera on / off (off releases the webcam; touch and mouse keep working) |
 | `C` + `Option`/`Alt` + `Space` | Show / hide the camera view (a small preview with the tracked hand drawn on it) |
 | `C` + `N` | Next camera, like switching cameras in a video call (its name shows for a moment; remembered on this machine) |
-| `C` + `S` | Swipe mode on / off |
-| arrow keys | Act as swipes |
-| `t` | Teach the kiosk your swipes (swipe mode) |
-| `d` | Tracking FPS, how often the hand is found and the last swipe |
+| `Space` twice | Start over, back to the idle show |
+| `Escape` | Zoom back out of a part |
+| `d` | Tracking FPS and how often the hand is found |
 | `r` | Start fresh for the next visitor |
 | `f` | Fullscreen |
-
-Every screen is drawn on a 1280×720 artboard and scaled to fit the window, so the kiosk and the business portal fit any
-screen size or resolution (other shapes get dark bars at the sides or top and bottom).
-
-## Business portal: 3D model upload and AI setup
-
-- **3D model:** upload a `.glb`, `.gltf` (self-contained), `.obj`, `.fbx` or `.stl` on the business page. It is read in
-  the browser with three.js: the model's own pieces (its named meshes or groups, up to the 24 largest) become the parts
-  the interactions page scrolls through, each rendered on its own and lit up in context. STEP files need exporting to
-  GLB or OBJ first. The file is kept in this browser (IndexedDB), so a refresh doesn't lose it.
-- **AI setup:** "Build my demo" sends the product doc (PDF up to 4 MB, `.txt` or `.md`) and the model's part names to
-  `POST /api/build-demo`, where Claude (`claude-opus-5-5`, structured output) writes the five sections (with the page
-  and a quote it used, and "Needs attention" where the doc is missing facts) and a gesture → part sequence.
-  It needs an Anthropic API key on the server: add `ANTHROPIC_API_KEY` in Vercel → Project → Settings → Environment
-  Variables (or `.env.local` for `npm run dev`) and redeploy. Without it the page says so, and the sections can still be written by hand.
-- **Manual setup with AI:** instead of one PRD, each manual section has a "Type, paste, or upload here" box. Type or
-  paste notes and/or attach a PDF, `.txt` or `.md`, then press **Submit**: `POST /api/build-section` has Claude format
-  just that section into a headline and rows, shown in the AI preview where it can be edited. Same API key.
-- **Rows:** every section has a headline and at most 5 rows, in the portal, from the AI and on the kiosk.
-- **Try it:** opens the kiosk (`/?preview=1`) on the portal's current draft, unpublished, marked "Preview · not
-  published". It shows exactly what is filled in: empty sections read "Not filled in yet" and with no model the
-  middle says "No 3D model uploaded yet". Pressing Try it again updates an open preview tab; the × on the tag
-  closes the preview and goes back to the portal.
-- **No stand-in content:** the portal starts empty. Sections are only filled by what the exhibitor uploads, types or
-  asks the AI for; the parts views stay empty until a 3D model is uploaded, and publishing waits until every section
-  has a headline and a row and at least one interaction exists.
-
-## Business accounts (Supabase)
-
-When the deployment has Supabase keys, the business portal asks the business to **sign in or create an account**
-(email and password) before anything else. Without them, the portal works the old way: everything stays in that
-browser.
-
-- **Saved to the account:** the portal's draft and the uploaded PRD and 3D model, so a business can pick up on any
-  device. Signing out clears the browser for the next person. Restart clears the account's draft and uploads too.
-- **Kiosk insights** (top right, between Restart and Account): visitors, average time, how many left their details or
-  asked for the team, time on each page, the most explored parts, and every lead tagged with what they were interested
-  in. **Booths & leads** (a booth link for each booth, `/?booth=…`, and how many days leads are kept) opens from the
-  Published dialog.
-- **Publish** sends the demo to every booth on the account. A kiosk opened with a booth link shows only that
-  business's published demo, saves leads to that business, and records each visit (topics, time on each, parts zoomed
-  in on; no names or contact details). The contact confirmation says the real number of days before deletion, and
-  expired leads are deleted every night.
-- **Security:** each business can only read and change its own data (row-level security in the database). Kiosks don't
-  sign in: they send leads and visits to the app's server, which checks the booth and saves them.
-
-**Setting it up (once):** create a Supabase project, connect it to the Vercel project (Supabase → Project Settings →
-Integrations → Vercel; tick the variables for Preview too), run `supabase/schema.sql` in Supabase's SQL Editor, and in
-Authentication → URL Configuration set the Site URL to the Vercel site and add `https://aixdp3iteration3-*.vercel.app/**`
-to the redirect URLs.
-
-## Publishing to the kiosk
-
-**Publish to kiosk** (last step of the business portal) saves the sections, gesture mappings, product name and pictures
-of the uploaded model (the whole model, and each mapped part lit up). The kiosk loads it on start and checks again every
-minute: topic text and the product name come from it. An uploaded model is drawn live in 3D (three.js) in the
-middle of the hub: it sways or turns, the part mapped to the topic lights up and the rest dims, and the gesture's
-model action plays (Explode apart, Put back together, Zoom in, Slow turn). Pictures of the model show while the file
-loads, or if the device can't draw it.
-
-- **Same browser:** always saved in this browser (IndexedDB), so a kiosk opened in the same browser shows it at once.
-- **Other devices:** connect a Vercel Blob store (Vercel → Project → Storage → Create → Blob → connect to the project;
-  this adds `BLOB_READ_WRITE_TOKEN`) and redeploy. The demo is then saved through `/api/kiosk-config`, the model file
-  is uploaded straight from the browser through `/api/model-upload` (up to 200 MB), and every kiosk picks it up.
-
-**Restart** (top right of the business portal) clears every section, gesture and uploaded file in that browser. The
-kiosk keeps the last published demo until you publish again.
-
-## Code map
-
-- `lib/product.ts` — product name, the five topics and their copy, the earbud's parts, staff placeholders. Swap this to
-  demo another product.
-- `lib/model3d.ts` — turns 2D part outlines into a sliced 3D model that can come apart and highlight parts.
-- `lib/session.ts` — what the current visitor explored and for how long, pricing interest, contact details; lead storage.
-- `lib/useHandTracking.ts` — webcam + MediaPipe loop; reports the fingertip and palm each frame; can be switched off.
-- `lib/swipe.ts` / `lib/swipeTeach.ts` — swipe detection and teach mode.
-- `app/kiosk/Kiosk.tsx` — screens, pointing and hold-to-press, swipes, attract loop, session reset, staff shortcuts.
-- `lib/modelParts.ts` — reads an uploaded 3D model, splits it into parts and renders each one. `lib/fileStore.ts` keeps
-  uploads in the browser.
-- `app/kiosk/LiveModel.tsx` — the uploaded model drawn live on the kiosk.
-- `lib/published.ts` + `app/api/kiosk-config/route.ts` — the published demo (browser copy + Vercel Blob, or a booth's
-  demo from Supabase).
-- `lib/supabase.ts` (browser) / `lib/supabaseServer.ts` (server) and `app/business/Account.tsx` — business accounts,
-  booths and leads. `app/api/publish`, `app/api/leads`, `app/api/visits` — the routes kiosks and the portal call.
-  `supabase/schema.sql` — the database.
-- `app/api/build-demo/route.ts` — the AI route (Claude reads the product doc and drafts the demo).
-- `app/api/build-section/route.ts` — manual setup's AI route (Claude formats one section from typed notes or a file).
-- `lib/aiServer.ts` — shared by both AI routes: the 5-row cap, reading the attached file, error messages.
-- `app/business/page.tsx` — business portal (`/business`): auto setup (default) or manual setup, then gesture mapping.
-  Timing constants are at the top.
-- `app/kiosk/Screens.tsx` — the hub, team, brochure and contact screens. `Model3D.tsx` renders the earbud.
-- `app/kiosk/Keyboard.tsx` — the on-screen keyboard and "type on your phone" panel; `app/type/[code]` is the phone's
-  form and `app/api/handoff/[code]` passes its details to the kiosk.
-
-The hand model ships in `public/models/`, and `npm run dev` / `npm run build` copy the MediaPipe WASM runtime into
-`public/mediapipe/`, so the kiosk works without internet once built (expo Wi-Fi is unreliable).
-Camera access needs `localhost` or HTTPS.
 
 ## Run locally
 
@@ -415,10 +261,10 @@ npm run dev
 
 Open http://localhost:3000 (kiosk) or http://localhost:3000/business (portal) and allow camera access. Needs Node 20+.
 
-Locally, without keys, the kiosk and hand tracking work as-is and the portal keeps everything in the browser (no sign
-in). For the rest, put these in `.env.local` (never commit it):
+Without keys, the kiosk and hand tracking work and the portal keeps everything in the browser (no sign in). For the
+rest, put these in `.env.local` (never commit it):
 
 - `ANTHROPIC_API_KEY`: the AI (building the demo, regenerating, reading a design system).
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`: business accounts,
-  booths, leads and Kiosk insights (see **Business accounts** above).
+  booths, leads and Kiosk insights. Run `supabase/schema.sql` in the Supabase project once.
 - `BLOB_READ_WRITE_TOKEN`: publishing to other devices and uploading brochures.
