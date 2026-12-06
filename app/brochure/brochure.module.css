@@ -482,3 +482,23 @@ button.partTile {
     animation: none;
   }
 }
+
+/* Part cards: with a picture, the number pill sits on the picture's corner. Without one, it takes its own line at the
+   top of the card, so a long name can never run underneath it. Long words break rather than spilling out. */
+.partTile:not(:has(img)) .badge {
+  position: static;
+  align-self: flex-start;
+  order: -1;
+}
+
+.partTile b {
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the model's hint stays one short line, so it doesn't stack up over the model. */
+.page[data-layout="phone"] .hint {
+  white-space: nowrap;
+  padding: 6px 12px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
