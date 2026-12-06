@@ -8,7 +8,9 @@ salespeople can spend their time on the in-depth ones, lets visitors ask for a t
 - **Customer side (the kiosk):** what expo visitors use, with a hand in front of the camera (or touch, or a mouse). It
   shows exactly what the business published. Visitors can take a digital brochure home on their phone.
 
-Before anything has been published, the kiosk shows a built-in sample product, the **Radial Pneumatic Engine**.
+Until a business publishes something, the kiosk shows a built-in sample product, the **Radial Pneumatic Engine**. Once
+you upload your own product doc and 3D model on the business side and open the kiosk from there (**Preview**, or
+**Publish to kiosk** then **Open kiosk**), the kiosk shows your product instead, with your own text, model and look.
 
 ## Open the prototype
 
@@ -88,8 +90,9 @@ The kiosk, the digital brochure and the phone form need no login.
 - **Nothing is emailed or pushed to staff.** "Ask our team" tells the visitor they've been emailed a ticket number and
   wait time, but no email is sent; staff see the request as a lead in the portal rather than getting a notification.
   The brochure's "Email it to me" saves the email address as a lead; it doesn't send the brochure.
-- **The built-in example** (shown before anything is published) is a sample product, the **Radial Pneumatic Engine**:
-  its product doc and 3D model (`public/samples/radial-engine/`) are test material, not a real exhibitor's.
+- **The built-in sample product** (the **Radial Pneumatic Engine**) is test material, not a real exhibitor's. It only
+  shows until a business uploads its own product and opens the kiosk from the business side (Preview, or Publish then
+  Open kiosk); from then on the kiosk shows that business's real content.
 
 ## Change log: v1 → v2
 
