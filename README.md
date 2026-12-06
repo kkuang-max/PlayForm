@@ -10,8 +10,8 @@ lets visitors ask for a team member, and collects leads. It has two sides:
 - **Customer side (the kiosk):** what expo visitors use, with a hand in front of the camera, touch or a mouse. It shows
   exactly what the business published.
 
-Before anything has been published, the kiosk shows our built-in example, **Orbit Earbuds**, filled with made-up
-dummy values for testing (brand "Lumen Audio", booth 214, specs, staff names); none of it is real.
+Before anything has been published, the kiosk shows our built-in example, the **Radial Pneumatic Engine** (a sample
+product doc and 3D model in `public/samples/radial-engine/`, made for testing; not a real exhibitor's).
 
 Prototype v2 builds on Prototype v1 (iteration 3), which started from iteration 2
 ([kkuang-max/p3iteration2](https://github.com/kkuang-max/p3iteration2)), with its full history, and was redesigned
@@ -84,23 +84,24 @@ The kiosk, the digital brochure and the phone form need no login.
 - The AI (Claude): it reads the product doc and writes the kiosk's pages, with "Needs attention" wherever the doc is
   missing facts, and it reads an uploaded design system. The deployment has its API key set up.
 - Business accounts (Supabase): the draft, uploads, booths and leads are saved to the account.
-- Publishing: the kiosk shows exactly what was published.
-- The QR codes: the phone form and the digital brochure really open on the visitor's phone. Details typed on the
+- Publishing: the kiosk shows exactly what was published, on any device (the published demo and model are stored
+  online, in Vercel Blob).
+- Leads and visits: a kiosk opened with a booth link sends each lead (name, email or phone, company, questions, and
+  what the visitor explored) and each visit (pages, time on each, parts zoomed in on; no names) to the business's
+  account. Leads are deleted after the account's retention period, every night. The kiosk at the plain address (no
+  booth link) keeps them in that browser, for trying it out.
+- Kiosk insights: built from those real visits and leads, and updated live for a kiosk open in the same browser.
+  Before a kiosk has had any visitors it shows a clearly labelled sample, so the page isn't empty.
+- The QR codes: the phone form and the digital brochure really open on the visitor's phone, and details typed on the
   phone are sent to the kiosk.
-- Kiosk insights from the open demo in that browser and from the account's booth kiosks.
 
 **Still faked:**
 
-- **Nothing is sent to anyone.** No ticket number, wait time, email or brochure is actually sent, and no team member
-  is actually notified when a visitor asks for one. A real booth would connect leads to its CRM.
-- **Leads on a kiosk without a booth link** stay in that browser and aren't deleted automatically. Leads from a booth
-  kiosk go to the business's account and are deleted after the account's retention period (every night).
-- **Kiosk insights shows clearly labelled sample data** ("Sample data · real visits replace it…") until real visits
-  come in.
-- **The built-in example** (Orbit Earbuds, shown before anything is published): the brand, booth, staff names, wait
-  time and specs are made-up dummy values.
-- **Publishing to other devices** needs a Vercel Blob store connected to the deployment (it is, on playform.space).
-  Without one, the kiosk only picks up a demo published from the same browser.
+- **Nothing is emailed or pushed to staff.** "Ask our team" tells the visitor they've been emailed a ticket number and
+  wait time, but no email is sent; staff see the request as a lead in the portal rather than getting a notification.
+  The brochure's "Email it to me" saves the email address as a lead; it doesn't send the brochure.
+- **The built-in example** (shown before anything is published) is a sample product, the **Radial Pneumatic Engine**:
+  its product doc and 3D model (`public/samples/radial-engine/`) are test material, not a real exhibitor's.
 
 ## Change log: v1 → v2
 
