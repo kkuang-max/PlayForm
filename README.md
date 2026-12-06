@@ -22,53 +22,85 @@ mouse work too.
 
 ## Open the prototype
 
+Nothing to install: it runs in the browser.
+
 | Side | Link | Device |
 | --- | --- | --- |
-| Customer (kiosk) | https://aixdp3iteration3-qgbq.vercel.app/ | A laptop or a screen at the booth with a webcam, in Chrome. Allow camera access. |
-| Business (portal) | https://aixdp3iteration3-qgbq.vercel.app/business | A laptop or desktop browser. |
+| Customer (kiosk) | https://playform.space/ | A laptop, or a large landscape screen at the booth, with a webcam, in **Chrome**. Allow camera access. |
+| Business (portal) | https://playform.space/business | A laptop or desktop browser (Chrome, Safari or Edge). Not built for phones. |
+| Digital brochure (what visitors take home) | https://playform.space/brochure | A **phone** (scan the QR code on the kiosk's Digital brochure screen), or a laptop. |
+| Phone form (type on your phone) | Opened by scanning the QR code on the kiosk's contact screens | A phone. |
+
+(The same app is also at https://aixdp3iteration3-qgbq.vercel.app/. Vercel preview links sit behind Vercel's login, so
+phones need one of these production addresses.)
 
 - The kiosk is meant for a large landscape screen with a webcam above or below it, with the visitor standing about an
   arm's length or two away. Every screen is drawn on a 1280×720 artboard and scaled to fit, so it also works on a
-  laptop.
+  laptop. On a trackpad or touch screen, tapping or clicking works as well as a hand.
 - Hand tracking runs in the browser ([Google MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)),
-  so it needs camera access (HTTPS or `localhost`). Touch and a mouse work too, and the camera can be switched off.
+  so it needs camera access (HTTPS or `localhost`). The camera can be switched off.
 - Staff shortcuts (camera on/off, swipe mode, start fresh) are listed under **Hand interaction** below. Hover the
   keyboard icon at the top right of the kiosk for a reminder.
 
+## Test login (business portal)
+
+The portal asks you to sign in first. Either:
+
+- **Create your own account** (any email and a password). You start with an empty portal and set up a demo from
+  scratch. Supabase sends a confirmation link to that email; open it before signing in.
+- **Or sign in to the test account**, which already has a product doc, a 3D model and a finished demo uploaded:
+
+  | Email | Password |
+  | --- | --- |
+  | `katherinekuang8@gmail.com` | `123456` |
+
+  Please don't press **Restart** on the test account: it clears the uploaded content for everyone using it.
+
+The kiosk, the digital brochure and the phone form need no login.
+
 **To try the core use case end to end:**
 
-1. Open the business portal. In **Auto** (the default), upload a product doc (PDF up to 4 MB, `.txt` or `.md`) and a 3D
-   model (`.glb`, `.gltf`, `.obj`, `.fbx` or `.stl`), then press **Build my demo**. Or switch to **Manual** and write
-   or paste each section, pressing **Submit** to have the AI format it.
-2. Review each section. Anything marked **Needs attention** or **Insufficient** still needs filling in.
-3. On **Interactions**, scroll through the model's parts and map the gestures. **Try it** opens the kiosk on the draft
-   (nothing is published yet). **Publish to kiosk** sends it to the kiosk.
-4. Open the kiosk in the same browser. Pick topics by holding a hand over them (or tapping / clicking), point at the
-   model's parts, and try **Talk to our team**, **Get digital brochure** and **Give us your contact**.
+1. Open the business portal and sign in. On **Upload**, add a product doc (PDF up to 4 MB, `.txt` or `.md`) and a 3D
+   model (`.glb`, `.gltf`, `.obj`, `.fbx` or `.stl`), then press **Build my demo** (or **Continue without a doc** to
+   write everything yourself). The test account already has both.
+2. **Edit your demo:** click any text in the kiosk preview to change it. Anything marked **Needs attention** or
+   **Insufficient** (the pill under the preview) still needs filling in. Under **Visitor follow-up**, check the
+   **Digital brochure** on a phone or a laptop, and link your own brochure to the kiosk's QR code if you have one.
+3. **Design system:** optionally upload your brand's design system (tokens, CSS, a PDF brand guide or a screenshot);
+   the AI picks the kiosk's colours, font and corners. **Reset to default** goes back to Playform's look.
+4. **Gestures:** scroll through the model's parts and set what each gesture says. **Preview** opens the kiosk on the
+   draft (nothing is published yet). **Publish to kiosk** sends it to the kiosk.
+5. Open the kiosk. Hold a hand over a button to press it (or tap / click), point at the model's parts, pinch to zoom
+   in, and try **Contact our team** and **Digital brochure** (scan its QR code with your phone).
+6. Back in the portal, **Kiosk insights** (top right) shows what visitors did: time on each page, the most explored
+   parts, and each lead tagged with what they were interested in.
 
 ## What's real and what's still faked
 
 **Real:**
 
-- Hand tracking from the webcam, pointing and hold-to-press, and swipes (How it works and Specs).
+- Hand tracking from the webcam, pointing, hold-to-press, pinch to zoom, and swipes.
 - Reading the uploaded 3D model in the browser and splitting it into its own parts.
-- The AI: Claude reads the product doc (auto) or the exhibitor's notes / file (manual) and writes the sections, with
-  the passage it used and "Needs attention" wherever the doc is missing facts. The deployment has its API key set up.
-- Publishing: the kiosk shows exactly what was published. Nothing is filled in with sample content. Before anything
-  has been published, the kiosk shows the built-in Orbit Earbuds demo.
+- The AI (Claude): it reads the product doc and writes the kiosk's pages, with "Needs attention" wherever the doc is
+  missing facts, and it reads an uploaded design system. The deployment has its API key set up.
+- Business accounts (Supabase): the draft, uploads, booths and leads are saved to the account.
+- Publishing: the kiosk shows exactly what was published.
+- The QR codes: the phone form and the digital brochure really open on the visitor's phone. Details typed on the
+  phone are sent to the kiosk.
+- Kiosk insights from the open demo in that browser and from the account's booth kiosks.
 
 **Still faked:**
 
-- **Badge scanning** is simulated: after a few seconds it acts as if a badge was read.
-- **Nothing is sent to anyone.** Leads (name, email or phone, company, questions) are only saved in that browser's
-  storage (`playform.leads`). A real booth would send them to its CRM. No ticket number, wait time or brochure is
-  actually emailed.
+- **Nothing is sent to anyone.** No ticket number, wait time, email or brochure is actually sent, and no team member
+  is actually notified when a visitor asks for one. A real booth would connect leads to its CRM.
 - **Leads on a kiosk without a booth link** stay in that browser and aren't deleted automatically. Leads from a booth
   kiosk go to the business's account and are deleted after the account's retention period (every night).
-- **The brochure QR code** is a placeholder (`[QR]`). In the built-in example, the brand, booth, staff names, wait
+- **Kiosk insights shows clearly labelled sample data** ("Sample data · real visits replace it…") until real visits
+  come in.
+- **The built-in example** (Orbit Earbuds, shown before anything is published): the brand, booth, staff names, wait
   time and specs are made-up dummy values.
-- **Publishing to other devices** needs a Vercel Blob store connected to the deployment. Without one, the kiosk only
-  picks up a demo published from the same browser.
+- **Publishing to other devices** needs a Vercel Blob store connected to the deployment (it is, on playform.space).
+  Without one, the kiosk only picks up a demo published from the same browser.
 
 ## Change log: v1 → v2
 
@@ -310,9 +342,10 @@ browser.
 
 - **Saved to the account:** the portal's draft and the uploaded PRD and 3D model, so a business can pick up on any
   device. Signing out clears the browser for the next person. Restart clears the account's draft and uploads too.
-- **Booths & leads** (top right): make a kiosk link for each booth (`/?booth=…`), set how many days leads are kept,
-  and see the account's leads (with when each one is deleted) and visit stats (visits, leads, average visit, the
-  topic that held people longest).
+- **Kiosk insights** (top right, between Restart and Account): visitors, average time, how many left their details or
+  asked for the team, time on each page, the most explored parts, and every lead tagged with what they were interested
+  in. **Booths & leads** (a booth link for each booth, `/?booth=…`, and how many days leads are kept) opens from the
+  Published dialog.
 - **Publish** sends the demo to every booth on the account. A kiosk opened with a booth link shows only that
   business's published demo, saves leads to that business, and records each visit (topics, time on each, parts zoomed
   in on; no names or contact details). The contact confirmation says the real number of days before deletion, and
@@ -379,4 +412,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and allow camera access.
+Open http://localhost:3000 (kiosk) or http://localhost:3000/business (portal) and allow camera access. Needs Node 20+.
+
+Locally, without keys, the kiosk and hand tracking work as-is and the portal keeps everything in the browser (no sign
+in). For the rest, put these in `.env.local` (never commit it):
+
+- `ANTHROPIC_API_KEY`: the AI (building the demo, regenerating, reading a design system).
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`: business accounts,
+  booths, leads and Kiosk insights (see **Business accounts** above).
+- `BLOB_READ_WRITE_TOKEN`: publishing to other devices and uploading brochures.
