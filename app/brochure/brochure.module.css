@@ -502,3 +502,10 @@ button.partTile {
   font-size: 10px;
   letter-spacing: 0.06em;
 }
+
+/* Every part card has its number in the same place: the top-left corner (over the picture's corner when there is one,
+   on its own line above the name when there isn't). */
+.partTile .badge {
+  left: 16px;
+  right: auto;
+}
