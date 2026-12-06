@@ -1739,14 +1739,21 @@ function PartViewer({ slides, index, onIndex, inContext, onToggleContext, overla
       }
     };
     const touchEnd = () => { startY = null; };
-    const area = card.current ?? el;
-    area.addEventListener("wheel", wheel, { passive: false });
+    // Any scroll with the pointer over the card moves the parts: caught on the window, first (capture), so it doesn't
+    // matter which element inside the card (the 3D model, a playing gesture) the browser sends it to, or which element
+    // a trackpad gesture latched onto when it began. No click or pointer move needed first.
+    const overCard = (e: WheelEvent) => {
+      const r = card.current?.getBoundingClientRect();
+      return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    };
+    const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && overCard(e)) wheel(e); };
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     el.addEventListener("touchstart", touchStart, { passive: true });
     el.addEventListener("touchmove", touchMove, { passive: false });
     el.addEventListener("touchend", touchEnd);
     el.addEventListener("touchcancel", touchEnd);
     return () => {
-      area.removeEventListener("wheel", wheel);
+      window.removeEventListener("wheel", onWheel, { capture: true });
       el.removeEventListener("touchstart", touchStart);
       el.removeEventListener("touchmove", touchMove);
       el.removeEventListener("touchend", touchEnd);
