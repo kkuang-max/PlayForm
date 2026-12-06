@@ -33,7 +33,7 @@ export default function BrochureStudio(props: {
   /** The brochure's text, editable in place. */
   edit?: BrochureEdit;
 }) {
-  const [device, setDevice] = useState<"laptop" | "phone">("laptop");
+  const [device, setDevice] = useState<"laptop" | "phone">("phone"); // most visitors open it on their phone
 
   // The chosen device, as large as fits under the header.
   const roomW = props.width - PAD * 2;
