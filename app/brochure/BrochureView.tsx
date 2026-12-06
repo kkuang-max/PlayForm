@@ -196,7 +196,9 @@ export default function BrochureView({ demo, file, layout, embedded = false, edi
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={pic} alt="" />
                     )}
-                    <span className={styles.badge}>{two(i)}</span>
+                    {/* Every card's number in the top-left corner: over the picture's corner when there is one (set here, not in
+                        the stylesheet, which the kiosk shares), on its own line above the name when there isn't. */}
+                    <span className={styles.badge} style={pic ? { left: 16, right: "auto" } : undefined}>{two(i)}</span>
                     {edit ? (
                       <>
                         <b><Edit value={p.name} placeholder="Part" label={`Part ${i + 1}`} onChange={(v) => edit.onPart(p.row, { a: v })} /></b>
